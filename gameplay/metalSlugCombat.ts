@@ -106,6 +106,18 @@ export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
   loader.image("ms_trestle_plank", "metal-slug-v1/trestle-plank.webp");
   loader.image("ms_lantern", "metal-slug-v1/lantern.webp");
   loader.image("ms_pennant", "metal-slug-v1/pennant.webp");
+  loader.image("ms_miniboss_l1", "metal-slug-v1/miniboss-l1.webp");
+  loader.image("ms_miniboss_l2", "metal-slug-v1/miniboss-l2.webp");
+  loader.image("ms_miniboss_l3", "metal-slug-v1/miniboss-l3.webp");
+  loader.image("ms_miniboss_l4", "metal-slug-v1/miniboss-l4.webp");
+  loader.image("ms_miniboss_l6", "metal-slug-v1/miniboss-l6.webp");
+  loader.image("ms_captive_ally", "metal-slug-v1/captive-ally.webp");
+  loader.image("ms_riot_shield", "metal-slug-v1/riot-shield.webp");
+  loader.image("ms_miniboss_shell", "metal-slug-v1/miniboss-shell.webp");
+  loader.image("ms_doodle_slug_idle", "metal-slug-v1/doodle-slug-idle.webp");
+  loader.image("ms_doodle_slug_piloted", "metal-slug-v1/doodle-slug-piloted.webp");
+  loader.image("ms_doodle_slug_mortar", "metal-slug-v1/doodle-slug-mortar.webp");
+  loader.image("ms_doodle_slug_wreck", "metal-slug-v1/doodle-slug-wreck.webp");
 }
 
 /** Generate crisp doodle-styled battlefield prop & drop textures once per scene if not preloaded. */
@@ -688,6 +700,22 @@ export class MetalSlugBattlefield {
       this.destroyProp(entry);
     }
     return true;
+  }
+
+  hasMeleeTargetInRect(rect: Phaser.Geom.Rectangle): boolean {
+    for (const entry of this.props) {
+      if (entry.destroyed || !entry.sprite.active || entry.plan.kind === "barrel") continue;
+      const body = entry.sprite.body as Phaser.Physics.Arcade.StaticBody;
+      if (
+        Phaser.Geom.Rectangle.Overlaps(
+          rect,
+          new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height)
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   damagePropsInRect(rect: Phaser.Geom.Rectangle, damage: number): boolean {

@@ -2,7 +2,12 @@ import { isCharacterId, ROSTER_UNLOCK_STORAGE_KEY } from "../characters";
 import { FINAL_LEVEL } from "../campaign";
 import { CharacterId, DifficultyMode, GameStats } from "../types";
 import { createLoadout } from "./powerups";
-import { readThanksgivingEnabled, storeThanksgivingEnabled } from "./seasonalTheme";
+import {
+  readThanksgivingEnabled,
+  readWorldTheme,
+  resolveSeasonalTheme,
+  storeThanksgivingEnabled
+} from "./seasonalTheme";
 import {
   acceptsTurkeyKingCode,
   readTurkeyKingSelected,
@@ -262,11 +267,11 @@ export const getInitialStats = (): GameStats => {
 
   return {
     ...DEFAULT_STATS,
-    seasonalTheme: isChristmasAvailable()
-      ? "christmas"
-      : readThanksgivingEnabled()
-        ? "thanksgiving"
-        : undefined,
+    seasonalTheme: resolveSeasonalTheme({
+      worldTheme: readWorldTheme(),
+      characterId: selectedCharacterId,
+      christmasPreview: readChristmasPreview()
+    }),
     klauseInvincible,
     level: Number.isFinite(levelParam) ? clamp(levelParam, 1, maxLevel) : DEFAULT_STATS.level,
     health:

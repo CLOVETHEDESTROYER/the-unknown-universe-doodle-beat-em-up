@@ -34,7 +34,11 @@ try {
 
   const initial = await read();
   assert.deepEqual(initial.failedAssets, [], `Failed assets: ${initial.failedAssets}`);
+  assert.equal(initial.seasonalTheme ?? null, null, `Expected Core Biomes default (no seasonal override), got ${initial.seasonalTheme}`);
   assert.equal(initial.battlefield.bombs, 6, "X-God starts with 6 Ink Grenades");
+  assert(initial.setPieces.captivesTotal >= 3, `Expected >=3 captive allies in L1, got ${initial.setPieces.captivesTotal}`);
+  assert.equal(initial.miniBoss?.id, "l1-iron-dozer", `Expected L1 Iron Dozer mini-boss, got ${JSON.stringify(initial.miniBoss)}`);
+  assert.equal(initial.doodleSlug?.id, "l1-doodle-slug", `Expected L1 Doodle Slug mech, got ${JSON.stringify(initial.doodleSlug)}`);
   assert(
     initial.battlefield.barrelsLeft >= 8,
     `Expected >=8 barrels in L1, got ${initial.battlefield.barrelsLeft}`
@@ -113,6 +117,81 @@ try {
   );
   assert.equal(afterBomb.battlefield.grenadesThrown, 1, "Grenade throw recorded");
 
+  // 4b. X-God Ink Dash (Shift) burst movement + invulnerability + counter-shot window
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(300, 480));
+  await page.waitForTimeout(100);
+  const beforeDash = await read();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ShiftLeft");
+  await page.waitForTimeout(260);
+  const afterDash = await read();
+  assert(
+    afterDash.xgodDash && afterDash.xgodDash.dashesUsed >= 1,
+    `Expected X-God Ink Dash to trigger, got ${JSON.stringify(afterDash.xgodDash)}`
+  );
+  assert(
+    afterDash.player.x > beforeDash.player.x + 55,
+    `Expected Ink Dash forward burst from ${beforeDash.player.x}, got ${afterDash.player.x}`
+  );
+  assert(
+    afterDash.xgodDash.counterWindowMs > 0,
+    `Expected post-dash Counter-Shot window, got ${JSON.stringify(afterDash.xgodDash)}`
+  );
+
+  // 4c. Rescue Captive Ally #1 at x=1460 via X-God close-quarters auto-slash
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(1395, 480));
+  await page.waitForTimeout(80);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(260);
+  const afterRescue = await read();
+  assert(
+    afterRescue.setPieces.captivesRescued >= 1,
+    `Expected captive ally rescue, got ${JSON.stringify(afterRescue.setPieces)}`
+  );
+
+  // 4d. Engage & damage Iron Dozer MK-I mid-level War-Machine Mini-Boss (x=6120)
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(5920, 480));
+  await page.waitForTimeout(120);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(650);
+  await page.keyboard.up("Space");
+  const afterMiniBossHit = await read();
+  assert(
+    afterMiniBossHit.miniBoss && afterMiniBossHit.miniBoss.engaged && afterMiniBossHit.miniBoss.hp < afterMiniBossHit.miniBoss.maxHp,
+    `Expected Iron Dozer mini-boss engaged and damaged, got ${JSON.stringify(afterMiniBossHit.miniBoss)}`
+  );
+
+  // 4e. Board Rideable Doodle Slug Mech (x=8070), fire Vulcan + Mortar, and Kamikaze Eject!
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(8070, 480));
+  await page.waitForTimeout(120);
+  await page.keyboard.press("KeyE", { delay: 110 });
+  await page.waitForFunction(
+    () => {
+      try {
+        return Boolean(JSON.parse(window.render_game_to_text()).doodleSlug?.piloted);
+      } catch {
+        return false;
+      }
+    },
+    {},
+    { timeout: 5000 }
+  );
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(350);
+  await page.keyboard.up("Space");
+  await page.waitForTimeout(420);
+  await page.keyboard.press("KeyG", { delay: 110 });
+  await page.waitForTimeout(260);
+  const midSlug = await read();
+  assert(midSlug.doodleSlug.vulcanShots >= 1, `Expected Doodle Slug vulcan fire, got ${JSON.stringify(midSlug.doodleSlug)}`);
+  assert(midSlug.doodleSlug.mortarsFired >= 1, `Expected Doodle Slug mortar fire, got ${JSON.stringify(midSlug.doodleSlug)}`);
+  await page.keyboard.press("ShiftLeft", { delay: 110 });
+  await page.waitForTimeout(240);
+  const afterEject = await read();
+  assert.equal(afterEject.doodleSlug.ejected, true, `Expected Doodle Slug kamikaze eject, got ${JSON.stringify(afterEject.doodleSlug)}`);
+
   // 5. Breach Blast Gate #1 (x=2560)
   await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(2440, 480));
   await page.waitForTimeout(100);
@@ -155,6 +234,23 @@ try {
   assert(
     afterBarrel.setPieces.towersDestroyed >= 1,
     `Expected watchtower collapse, got ${JSON.stringify(afterBarrel.setPieces)}`
+  );
+
+  // 6b. Enter L1 Stage Boss Yard and verify BossArenaCombat deploys tactical barrels + lock gate
+  const l1Boss = afterBarrel.enemies.find((e) => e.kind === "boss");
+  assert(l1Boss, "Expected L1 Stage Boss");
+  await page.evaluate((b) => window.__unknownPlatformerSetPlayerPosition(b.x - 240, b.floorY), l1Boss);
+  await page.waitForFunction(
+    () => {
+      try {
+        const s = JSON.parse(window.render_game_to_text());
+        return Boolean(s.bossArenaCombat?.active && s.bossArenaCombat.barrelsActive >= 2);
+      } catch {
+        return false;
+      }
+    },
+    {},
+    { timeout: 6000 }
   );
 
   // 7. Shoot drawbridge #1 winch switch at x=3945 (standing on left bank x=3800) with diagonal-up shot

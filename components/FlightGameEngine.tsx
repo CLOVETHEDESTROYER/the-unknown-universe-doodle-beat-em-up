@@ -25,6 +25,7 @@ import {XGOD_FROST_FOLDER} from '../gameplay/xgodFrost';
 import {SHADOW_ART} from '../gameplay/shadowKid';
 import {ELYTRON_ART} from '../gameplay/elytron';
 import {FlightSupplyCrates} from '../gameplay/flightSupplyCrates';
+import { readVirtualControls } from '../gameplay/controlPreferences';
 
 const WEAPON_HUD_TOP = 44;
 const ROUTE_HUD_TOP = 93;
@@ -129,7 +130,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     const lerp=Phaser.Math.Linear;
     let deathPreviewTriggered=false;
     const input=()=>{
-      const touch=window.__unknownUniverseTouchControls ?? {};
+      const touch=readVirtualControls();
       return {x:(Number(Boolean(keys?.right.isDown||keys?.d.isDown))-Number(Boolean(keys?.left.isDown||keys?.a.isDown))) || touch.axisX || Number(Boolean(touch.right))-Number(Boolean(touch.left)),
         y:(Number(Boolean(keys?.down.isDown||keys?.s.isDown))-Number(Boolean(keys?.up.isDown||keys?.w.isDown))) || touch.axisY || Number(Boolean(touch.down))-Number(Boolean(touch.up)),
         fire:Boolean(keys?.fire.isDown||keys?.alternate.isDown||touch.attack||touch.shoot)};

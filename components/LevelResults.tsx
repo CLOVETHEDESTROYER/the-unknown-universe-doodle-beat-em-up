@@ -51,9 +51,17 @@ export default function LevelResults({result,gold,error,onContinue,outcome='clea
     <div className="results-paper">
       <header className="results-header">
         <span className="results-stamp">{defeated?'GAME OVER':`LEVEL ${result.level} COMPLETE`}</span>
+        {!defeated&&result.rank&&<span className={`results-rank rank-${result.rank.toLowerCase()}`} data-testid="result-rank" aria-label={`Stage rank ${result.rank}`}><em>RANK</em>{result.rank}</span>}
         <h1 id="results-heading">{defeated?'Another draft?':'Nice work!'}</h1>
         <p>{defeated?`Level ${result.level} unfinished. Here’s how far you got.`:'Your haul is in. Take a look before the next adventure.'}</p>
       </header>
+      {!defeated&&result.metrics&&<div className="results-highlights" aria-label="Combat highlights">
+        {result.metrics.captivesTotal>0&&<span>Rescues {result.metrics.captivesRescued}/{result.metrics.captivesTotal}</span>}
+        {result.metrics.maxCombo>=2&&<span>Best Chain {result.metrics.maxCombo}×</span>}
+        {result.metrics.miniBossDefeated&&<span>War Machine Destroyed</span>}
+        {result.metrics.structuresDestroyed>0&&<span>Structures {result.metrics.structuresDestroyed}</span>}
+        {result.metrics.deaths===0&&<span>No-Death Clear</span>}
+      </div>}
       <div className="results-totals">
         <div className="results-points"><span>POINTS EARNED</span><strong data-testid="result-points" aria-label={`${number(result.points)} points earned`}>{number(count(result.points))}</strong><small>{number(count(result.totalPoints))} campaign total</small><i className="tally-glints" aria-hidden="true">✦</i></div>
         <div className="results-gems"><span><span aria-hidden="true">◆ </span>GEMS COLLECTED</span><strong data-testid="result-gems" aria-label={`${result.gems} gems collected`}>{number(count(result.gems))}</strong><small>{number(count(result.monsters))} {result.monsters===1?'enemy':'enemies'} defeated</small></div>

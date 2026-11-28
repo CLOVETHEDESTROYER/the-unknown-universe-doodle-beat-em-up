@@ -7,7 +7,7 @@ import AlleyRescue from "./components/AlleyRescue";
 import RosterUnlockPad from "./components/RosterUnlockPad";
 import SecretCodeEntry from './components/SecretCodeEntry';
 import {readTurkeyKingUnlocked,unlockTurkeyKing,selectTurkeyKing} from './gameplay/turkeyKingUnlock';
-import {readThanksgivingEnabled,storeThanksgivingEnabled} from './gameplay/seasonalTheme';
+import {readThanksgivingEnabled,readWorldTheme,resolveSeasonalTheme,storeThanksgivingEnabled,storeWorldTheme,type WorldThemeChoice} from './gameplay/seasonalTheme';
 import {isChristmasAvailable,readChristmasPreview,storeChristmasPreview,watchChristmasAvailability,readSpiritOfChristmasUnlock,unlockSpiritOfChristmas} from './gameplay/christmasEvent';
 import UIOverlay from "./components/UIOverlay";
 import { CHARACTER_CONFIGS, CHARACTER_IDS, ROSTER_UNLOCK_STORAGE_KEY } from "./characters";
@@ -51,6 +51,7 @@ import {openWorkshopCrate,collectCrateReward} from './gameplay/workshopCrates';
 import {equippedSpecial,SPECIALS} from './gameplay/shopCatalog';
 import { LEVEL_EXIT_STORIES, STORY_CHAPTERS, type StoryChapterId } from './story/campaignStory';
 import { getAudioSettings, installGameAudio, installAudioDebug, subscribeAudioSettings, setEffectsPaused } from './audio/gameAudio';
+import { getConnectedGamepadName, installGamepadControls, subscribeGamepadStatus } from './gameplay/gamepadControls';
 
 const CombatGallery = lazy(() => import("./components/CombatGallery"));
 const loadPlatformer = () => import('./components/PlatformerGameEngine');
@@ -107,10 +108,16 @@ const App: React.FC = () => {
       setAlleyCompleted(true);
     }
   }, [alleyCampaign, alleyCompleted]);
+  const [worldTheme, setWorldTheme] = useState<WorldThemeChoice>(readWorldTheme);
   const [thanksgivingEnabled,setThanksgivingEnabled] = useState(readThanksgivingEnabled);
   const [turkeyKingUnlocked,setTurkeyKingUnlocked] = useState(readTurkeyKingUnlocked);
-  const activateTurkeyKing=()=>{unlockTurkeyKing();setTurkeyKingUnlocked(true);setSelectedCharacterId('turkey_king');storeThanksgivingEnabled(true);setThanksgivingEnabled(true);};
-  const changeThanksgiving = (enabled:boolean) => {storeThanksgivingEnabled(enabled);setThanksgivingEnabled(enabled);};
+  const changeWorldTheme = (choice: WorldThemeChoice) => {
+    storeWorldTheme(choice);
+    setWorldTheme(choice);
+    setThanksgivingEnabled(choice === "thanksgiving");
+  };
+  const activateTurkeyKing=()=>{unlockTurkeyKing();setTurkeyKingUnlocked(true);setSelectedCharacterId('turkey_king');changeWorldTheme('thanksgiving');};
+  const changeThanksgiving = (enabled:boolean) => {storeThanksgivingEnabled(enabled);setThanksgivingEnabled(enabled);if(enabled)setWorldTheme('thanksgiving');else if(worldTheme==='thanksgiving')setWorldTheme('classic');};
   const [christmasAvailable,setChristmasAvailable]=useState(isChristmasAvailable);
   const [christmasPreview,setChristmasPreview]=useState(readChristmasPreview);
   const [spiritOfChristmasUnlocked,setSpiritOfChristmasUnlocked]=useState(readSpiritOfChristmasUnlock);
@@ -122,7 +129,7 @@ const App: React.FC = () => {
     else if(!available&&selectedCharacterId==='killer_klause')setSelectedCharacterId('xgod');
   };
   const activateSpiritOfChristmas=()=>{unlockSpiritOfChristmas();setSpiritOfChristmasUnlocked(true);changeChristmasPreview(true);setSelectedCharacterId('killer_klause');};
-  const newRunTheme=():GameStats['seasonalTheme']=>isChristmasAvailable()?'christmas':thanksgivingEnabled?'thanksgiving':undefined;
+  const newRunTheme=(charId:CharacterId=selectedCharacterId):GameStats['seasonalTheme']=>resolveSeasonalTheme({worldTheme,characterId:charId,christmasPreview});
   const secretCodeProps={enabled:thanksgivingEnabled,onChange:changeThanksgiving,onTurkeyKing:activateTurkeyKing,
     christmasActive:christmasAvailable,christmasPreview,onChristmasPreview:changeChristmasPreview,onSpiritOfChristmas:activateSpiritOfChristmas};
   const [appPhase, setAppPhase] = useState<AppPhase>(() => initialResults?initialResults.stage==='shop'?'workshop':'results':shouldBypassStartFlow() ? "game" : "start");
@@ -306,6 +313,31 @@ const App: React.FC = () => {
     };
   }, [appPhase, titlePanel, savedCampaign, confirmNewRun,workshopOpen]);
 
+  const togglePauseRef = React.useRef<() => void>(() => {});
+  const [gamepadToast, setGamepadToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const uninstallPad = installGamepadControls({
+      onTogglePause: () => togglePauseRef.current()
+    });
+    let toastTimer = 0;
+    let lastPad = getConnectedGamepadName();
+    const unsubPad = subscribeGamepadStatus(() => {
+      const nextPad = getConnectedGamepadName();
+      if (nextPad && nextPad !== lastPad) {
+        setGamepadToast(`Controller connected: ${nextPad}`);
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => setGamepadToast(null), 3200);
+      }
+      lastPad = nextPad;
+    });
+    return () => {
+      window.clearTimeout(toastTimer);
+      unsubPad();
+      uninstallPad();
+    };
+  }, []);
+
   useEffect(() => {
     const handleFullscreenToggle = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
@@ -480,6 +512,7 @@ const App: React.FC = () => {
 
     setIsPaused((previous) => !previous);
   };
+  togglePauseRef.current = togglePause;
 
   const jumpToLevelForTesting = (level: number) => {
     setCampaignActive(false);
@@ -499,7 +532,7 @@ const App: React.FC = () => {
     setStats({
       ...DEFAULT_STATS,
       level: targetLevel,
-      seasonalTheme: newRunTheme(),
+      seasonalTheme: newRunTheme(selectedCharacterId),
       equipment:createLoadout(hasSword?'sword':selectedCharacterId==='xgod'||selectedCharacterId==='killer_kai'?'blaster':'hands'),
       score: 0,
       souls: targetLevel >= 2 ? 3 : 0,
@@ -544,7 +577,7 @@ const App: React.FC = () => {
     setStats({
       ...DEFAULT_STATS,
       level: currentLevel,
-      seasonalTheme: newRunTheme(),
+      seasonalTheme: newRunTheme(characterId),
       equipment:createLoadout(xGodPowered?'sword':characterId==='xgod'||characterId==='killer_kai'?'blaster':'hands'),
       health: DEFAULT_STATS.maxHealth,
       lives: DEFAULT_STATS.maxLives,
@@ -601,7 +634,7 @@ const App: React.FC = () => {
       ...DEFAULT_STATS,
       selectedCharacterId: characterId,
       klauseInvincible:characterId==='killer_klause'&&spiritOfChristmasUnlocked,
-      seasonalTheme: newRunTheme(),
+      seasonalTheme: newRunTheme(characterId),
       characterPowerUnlocked: characterId === 'zgod',
       equipment:createLoadout(characterId==='xgod'||characterId==='killer_kai'?'blaster':'hands')
     });
@@ -849,10 +882,12 @@ const App: React.FC = () => {
               <TitleOptionsModal
                 panel={titlePanel}
                 difficulty={difficulty}
+                worldTheme={worldTheme}
                 audioSettings={audioSettings}
                 cameraMotionOption={cameraMotionOption}
                 useLegacyBrawler={useLegacyBrawler}
                 onSelectDifficulty={setDifficulty}
+                onSelectWorldTheme={changeWorldTheme}
                 onClose={() => setTitlePanel(null)}
               />
             )}
@@ -994,6 +1029,14 @@ const App: React.FC = () => {
           <LevelResults result={unfinishedLevelResult(stats)} gold={wallet.gold} error="" outcome="defeat" onContinue={restartGame} />
         )}
 
+        {gamepadToast && (
+          <div
+            role="status"
+            className="pointer-events-none absolute bottom-4 left-1/2 z-[75] -translate-x-1/2 rounded-full border-2 border-emerald-300 bg-slate-950/90 px-5 py-2 font-['Gochi_Hand'] text-lg font-bold text-emerald-200 shadow-xl backdrop-blur"
+          >
+            {gamepadToast}
+          </div>
+        )}
         <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 ${useLegacyDesktopControls ? "lg:block" : ""}`}>
           <div className="rounded-full border border-white/10 bg-slate-900/60 px-6 py-2 backdrop-blur">
             <p className="text-sm text-white/60 font-['Indie_Flower']">

@@ -3,11 +3,13 @@ import { parseCampaignSave, type CampaignSave } from './campaignSave';
 import {DEFAULT_COSMETICS,isPermanentShopItem,isSupply,restoreCosmetics,type CosmeticLoadout,type ShopItemId,type SupplyId} from './shopCatalog';
 import {restoreCrateCollection,type CrateReveal} from './workshopCrates';
 import type {CardId} from './collectibleCards';
+import {computeArcadeRank,recordBestRank,type ArcadeRank,type StageClearMetrics} from './stageRanks';
 
 export const WALLET_KEY = 'unknownUniverse.wallet.v1';
 export interface LevelResult {
   receiptId: string; level: number; points: number; totalPoints: number; gems: number; monsters: number;
   pickupGold: number; clearGold: number; performanceGold: number; earnedGold: number;
+  rank?: ArcadeRank; metrics?: StageClearMetrics;
 }
 export interface PendingResult { result: LevelResult; campaign: CampaignSave;stage?:'results'|'shop';purchases?:SupplyId[] }
 export interface Wallet { version: 1; gold: number; receipts: string[]; pending: PendingResult | null;owned:ShopItemId[];equipped:CosmeticLoadout;
@@ -32,9 +34,11 @@ export function levelResult(before: GameStats, after: GameStats): LevelResult {
   const pickupGold=gems*5,clearGold=100;
   // Coins already grant 100 points; don't turn their points or the clear bonus into a second payout.
   const performanceGold=Math.min(150,Math.floor(Math.max(0,points-gems*100-900)/1000)*10);
+  const metrics=after.stageMetrics;
+  const rank=computeArcadeRank({points,metrics});
   return {receiptId:`${start.runId}:${before.level}`,level:before.level,points,totalPoints:after.score,gems,
     monsters:Math.max(0,after.monstersDefeated-start.startMonsters),pickupGold,clearGold,performanceGold,
-    earnedGold:pickupGold+clearGold+performanceGold};
+    earnedGold:pickupGold+clearGold+performanceGold,rank,...(metrics?{metrics}:{})};
 }
 
 /** An unfinished attempt can show its tally without crediting completion rewards. */
@@ -71,6 +75,7 @@ export function readWallet(defaults: GameStats): Wallet {
 /** Credit and pending results are one atomic storage write, so reload cannot split them. */
 export function bankLevelResult(wallet: Wallet, pending: PendingResult): Wallet {
   const claimed=wallet.receipts.includes(pending.result.receiptId);
+  if(pending.result.rank)recordBestRank(pending.result.level,pending.result.rank);
   const next:Wallet={...wallet,version:1,gold:wallet.gold+(claimed?0:pending.result.earnedGold),
     receipts:claimed?wallet.receipts:[...wallet.receipts,pending.result.receiptId],pending};
   localStorage.setItem(WALLET_KEY,JSON.stringify(next));

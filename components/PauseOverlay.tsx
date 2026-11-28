@@ -5,6 +5,7 @@ import { HERO_MOBILITY, hasNewMobilityArt } from "../gameplay/heroMobility";
 import type { CharacterId } from "../types";
 import DisplayControls from "./DisplayControls";
 import SoundControls from "./SoundControls";
+import ControlsPreferenceCard from "./ControlsPreferenceCard";
 
 interface PauseOverlayProps {
   campaignActive: boolean;
@@ -96,7 +97,7 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
             Hold Down / S to crouch and shoot low. Hold W (or Up in midair) to aim up/diagonal, and
             hold Down while firing in midair to shoot downward. Press G or E to toss an Ink Grenade.
             {selectedCharacterId === "xgod"
-              ? " Firing right next to an enemy snaps into a fast close-quarters slash."
+              ? " Press Shift or Q (LT on gamepad) for an invulnerable Ink Dash / Air-Dash with a Counter-Shot bonus, and fire up close to slash enemies, crates, or barricades."
               : ""}
           </p>
         )}
@@ -106,6 +107,7 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
           </p>
         )}
         <SoundControls settings={audioSettings} />
+        <ControlsPreferenceCard showQuickReference />
         {cameraMotionOption}
         <DisplayControls />
         <button

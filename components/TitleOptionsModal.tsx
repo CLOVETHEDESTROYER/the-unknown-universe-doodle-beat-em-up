@@ -1,26 +1,38 @@
 import React from "react";
 import type { AudioSettings } from "../audio/gameAudio";
 import { DIFFICULTY_OPTIONS } from "../gameplay/appBootstrap";
+import type { WorldThemeChoice } from "../gameplay/seasonalTheme";
 import type { DifficultyMode } from "../types";
 import SoundControls from "./SoundControls";
+import ControlsPreferenceCard from "./ControlsPreferenceCard";
+
+const WORLD_THEMES: { id: WorldThemeChoice; label: string; subtitle: string }[] = [
+  { id: "classic", label: "Core Biomes", subtitle: "Default Unknown Universe worlds" },
+  { id: "thanksgiving", label: "Autumn", subtitle: "Fall leaves & harvest skies" },
+  { id: "christmas", label: "Winter Holiday", subtitle: "Snowy holiday overlay" }
+];
 
 interface TitleOptionsModalProps {
   panel: "options" | "credits";
   difficulty: DifficultyMode;
+  worldTheme: WorldThemeChoice;
   audioSettings: AudioSettings;
   cameraMotionOption: React.ReactNode;
   useLegacyBrawler: boolean;
   onSelectDifficulty: (mode: DifficultyMode) => void;
+  onSelectWorldTheme: (choice: WorldThemeChoice) => void;
   onClose: () => void;
 }
 
 const TitleOptionsModal: React.FC<TitleOptionsModalProps> = ({
   panel,
   difficulty,
+  worldTheme,
   audioSettings,
   cameraMotionOption,
   useLegacyBrawler,
   onSelectDifficulty,
+  onSelectWorldTheme,
   onClose
 }) => (
   <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
@@ -64,7 +76,34 @@ const TitleOptionsModal: React.FC<TitleOptionsModalProps> = ({
               );
             })}
           </div>
+          <section aria-label="World theme" className="my-4 rounded-xl border-2 border-slate-200 bg-slate-100 p-3 text-left">
+            <p className="mb-2 text-base font-bold text-slate-900">World Theme</p>
+            <div className="grid grid-cols-3 gap-2">
+              {WORLD_THEMES.map((theme) => {
+                const active = worldTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectWorldTheme(theme.id)}
+                    className={`rounded-xl border-2 px-2.5 py-2 text-center transition ${
+                      active
+                        ? "border-violet-800 bg-violet-700 text-white"
+                        : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
+                    }`}
+                  >
+                    <span className="block text-base font-bold leading-tight">{theme.label}</span>
+                    <span className={`block text-xs leading-tight ${active ? "text-violet-100" : "text-slate-500"}`}>
+                      {theme.subtitle}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
           <SoundControls settings={audioSettings} />
+          <ControlsPreferenceCard showQuickReference />
           {cameraMotionOption}
         </>
       ) : (

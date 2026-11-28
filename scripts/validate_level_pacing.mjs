@@ -16,6 +16,9 @@ const entrySource = `
 export { LEVELS } from "./gameplay/platformerLevels";
 export { battlefieldPropsForLevel } from "./gameplay/battlefieldLayouts";
 export { setPiecesForLevel } from "./gameplay/interactiveSetPieces";
+export { captivesForLevel } from "./gameplay/captiveRescues";
+export { miniBossForLevel } from "./gameplay/miniBosses";
+export { doodleSlugForLevel } from "./gameplay/doodleSlug";
 export { encountersForLevel } from "./gameplay/routeEncounters";
 `;
 
@@ -43,7 +46,7 @@ await build({
 });
 
 try {
-  const { LEVELS, battlefieldPropsForLevel, setPiecesForLevel, encountersForLevel } = await import(
+  const { LEVELS, battlefieldPropsForLevel, setPiecesForLevel, captivesForLevel, miniBossForLevel, doodleSlugForLevel, encountersForLevel } = await import(
     pathToFileURL(tmpFile).href
   );
 
@@ -61,7 +64,28 @@ try {
     assert(plan, `Missing LevelPlan for L${lvl}`);
     const props = battlefieldPropsForLevel(lvl, plan.endX);
     const setPieces = setPiecesForLevel(lvl, plan.endX);
+    const captives = captivesForLevel(lvl);
+    const miniBoss = miniBossForLevel(lvl);
+    const doodleSlug = doodleSlugForLevel(lvl);
     const encounters = encountersForLevel(lvl, plan.endX);
+
+    if (doodleSlug && !hasSupportAt(plan.platforms, doodleSlug.x, doodleSlug.floor)) {
+      errors.push(`L${lvl} doodle slug "${doodleSlug.id}" at (${doodleSlug.x}, floor=${doodleSlug.floor}) has no supporting platform`);
+    }
+
+    if (miniBoss) {
+      for (const checkX of [miniBoss.minX, miniBoss.x, miniBoss.maxX]) {
+        if (!hasSupportAt(plan.platforms, checkX, miniBoss.floor)) {
+          errors.push(`L${lvl} mini-boss "${miniBoss.id}" patrol point (${checkX}, floor=${miniBoss.floor}) has no supporting platform`);
+        }
+      }
+    }
+
+    for (const pow of captives) {
+      if (!hasSupportAt(plan.platforms, pow.x, pow.floor)) {
+        errors.push(`L${lvl} captive "${pow.id}" at (${pow.x}, floor=${pow.floor}) has no supporting platform`);
+      }
+    }
 
     for (const prop of props) {
       if (!hasSupportAt(plan.platforms, prop.x, prop.floor)) {
@@ -104,7 +128,7 @@ try {
     }
 
     console.log(
-      `[validate] L${lvl} "${plan.title}": endX=${plan.endX}, platforms=${plan.platforms.length}, props=${props.length}, towers=${setPieces.towers.length}, gates=${setPieces.blastGates.length}, bridges=${setPieces.drawbridges.length}, trestles=${setPieces.collapsingBridges.length}, strongpoints=${strongpoints.length}`
+      `[validate] L${lvl} "${plan.title}": endX=${plan.endX}, platforms=${plan.platforms.length}, props=${props.length}, towers=${setPieces.towers.length}, gates=${setPieces.blastGates.length}, bridges=${setPieces.drawbridges.length}, trestles=${setPieces.collapsingBridges.length}, captives=${captives.length}, miniBoss=${miniBoss?.name ?? "none"}, strongpoints=${strongpoints.length}`
     );
   }
 

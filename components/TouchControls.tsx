@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { TouchControlKey, TouchControlState } from '../types';
+import {
+  getLastInputDevice,
+  getTouchControlsMode,
+  setLastInputDevice,
+  shouldShowTouchControlsVisually,
+  subscribeInputDevice,
+  subscribeTouchControlsMode
+} from "../gameplay/controlPreferences";
 
 const CONTROL_KEYS: TouchControlKey[] = ["left", "right", "up", "down", "attack", "shoot", "jump", "dash", "recall", "bomb"];
 const activePointers = new Map<number, Set<TouchControlKey>>();
@@ -190,8 +198,33 @@ const TouchButton: React.FC<{
 };
 
 const TouchControls: React.FC<{ isPaused: boolean; flightMode?: boolean; isPlatformer?: boolean; autoRun?: boolean; canCrouch?: boolean; canShoot?: boolean; turkeyControls?:boolean; blasterEquipped?: boolean; teleportControls?:boolean; starControls?:boolean; specialName?:string; slamName?:string }> = ({ isPaused, flightMode = false, isPlatformer = false, autoRun = false, canCrouch = false, canShoot = false, turkeyControls=false,blasterEquipped = false,teleportControls=false,starControls=false,specialName,slamName }) => {
+  const [controlsMode, setControlsMode] = useState(() => getTouchControlsMode());
+  const [inputDevice, setInputDevice] = useState(() => getLastInputDevice());
+  const [, setViewportTick] = useState(0);
   const airborneMoves = isPlatformer && (starControls || canCrouch);
   const downLabel = airborneMoves ? `Crouch / airborne ${slamName??(starControls?'ground punch':'butt bomb')}` : 'Crouch';
+
+  useEffect(() => {
+    const unsubMode = subscribeTouchControlsMode(() => setControlsMode(getTouchControlsMode()));
+    const unsubDevice = subscribeInputDevice(() => setInputDevice(getLastInputDevice()));
+    const onTouch = () => setLastInputDevice("touch");
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Meta" || event.key === "Control" || event.key === "Alt") return;
+      setLastInputDevice("keyboard");
+    };
+    const onResize = () => setViewportTick((n) => n + 1);
+    window.addEventListener("touchstart", onTouch, { passive: true, capture: true });
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      unsubMode();
+      unsubDevice();
+      window.removeEventListener("touchstart", onTouch, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
   useEffect(() => {
     resetControls();
 
@@ -230,8 +263,21 @@ const TouchControls: React.FC<{ isPaused: boolean; flightMode?: boolean; isPlatf
     resetControls();
   }, [flightMode, isPlatformer]);
 
+  if (controlsMode === "off") {
+    return null;
+  }
+
+  const showVisually = shouldShowTouchControlsVisually(controlsMode, inputDevice);
+
   return (
-    <div aria-hidden={isPaused || undefined} inert={isPaused || undefined} className={`touch-controls pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${isPlatformer ? "touch-controls-platformer" : ""}`}>
+    <div
+      aria-hidden={isPaused || undefined}
+      inert={isPaused || undefined}
+      data-touch-visible={showVisually ? "true" : "false"}
+      className={`touch-controls pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-200 ${
+        showVisually ? "opacity-100" : "opacity-0"
+      } ${isPlatformer ? "touch-controls-platformer" : ""}`}
+    >
       {isPlatformer && autoRun ? (
         airborneMoves ? <div className="pointer-events-auto"><TouchButton control="down" label="v" accessibleLabel={downLabel} compact /></div> : <div className="w-10" aria-hidden="true" />
       ) : (

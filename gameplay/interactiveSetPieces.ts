@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
+import { CaptiveRescueRuntime } from "./captiveRescues";
 
 export interface DrawbridgePlan {
   id: string;
@@ -391,6 +392,7 @@ export class InteractiveSetPiecesRuntime {
   private blastGates: BlastGateState[] = [];
   private collapsingSegments: CollapsingSegmentState[] = [];
   private ambient: AmbientState[] = [];
+  private captives: CaptiveRescueRuntime;
   private reducedMotion: MediaQueryList;
   private bridgesDropped = 0;
   private cratesDropped = 0;
@@ -423,6 +425,7 @@ export class InteractiveSetPiecesRuntime {
     for (const plan of plans.blastGates) this.addBlastGate(plan);
     for (const plan of plans.collapsingBridges) this.addCollapsingBridge(plan);
     for (const [i, plan] of plans.ambient.entries()) this.addAmbient(plan, i * 1.3);
+    this.captives = new CaptiveRescueRuntime(scene, level, this.switchGroup, host);
 
     scene.physics.add.collider(host.player, this.bridgeColliders);
     scene.physics.add.collider(host.enemies, this.bridgeColliders);
@@ -784,6 +787,26 @@ export class InteractiveSetPiecesRuntime {
       this.damageBlastGate(entry, damage);
       return true;
     }
+    if (kind === "captive") {
+      return this.captives.damageById(id, damage);
+    }
+    return false;
+  }
+
+  hasBlastGateInRect(rect: Phaser.Geom.Rectangle): boolean {
+    if (this.captives.hasCaptiveInRect(rect)) return true;
+    for (const gate of this.blastGates) {
+      if (gate.destroyed || !gate.hitTarget.active) continue;
+      const body = gate.hitTarget.body as Phaser.Physics.Arcade.StaticBody;
+      if (
+        Phaser.Geom.Rectangle.Overlaps(
+          rect,
+          new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height)
+        )
+      ) {
+        return true;
+      }
+    }
     return false;
   }
 
@@ -866,7 +889,8 @@ export class InteractiveSetPiecesRuntime {
 
       const cx = entry.plan.x;
       const cy = entry.plan.floor - entry.height * 0.5;
-      playSfx("explosion", { volume: 0.85, pitch: 0.68 });
+      playSfx("explosion", { volume: 0.9, pitch: 0.66 });
+      playSfx("stomp", { volume: 0.62, pitch: 0.65 });
       this.host.onTriggerHitStop(60);
       if (this.host.cameraMotion() && !this.reducedMotion.matches) {
         this.scene.cameras.main.shake(210, 0.0095);
@@ -908,7 +932,8 @@ export class InteractiveSetPiecesRuntime {
     entry.hp = Math.max(0, entry.hp - damage);
     entry.flashUntil = this.scene.time.now + 115;
     this.spawnSparks(entry.plan.x, entry.plan.floor - entry.height * 0.5, 0xffd166, 7);
-    playSfx("swordHit", { volume: 0.6, pitch: 1.15 });
+    playSfx("swordHit", { volume: 0.65, pitch: 1.28 });
+    playSfx("shield", { volume: 0.28, pitch: 1.35 });
 
     if (entry.sprite && !entry.destroyed) {
       this.scene.tweens.add({
@@ -943,11 +968,24 @@ export class InteractiveSetPiecesRuntime {
 
       const cx = entry.plan.x;
       const cy = entry.plan.floor - entry.height * 0.5;
-      playSfx("explosion", { volume: 0.82, pitch: 0.82 });
+      playSfx("explosion", { volume: 0.88, pitch: 0.78 });
+      playSfx("slamBarrett", { volume: 0.55, pitch: 0.75 });
       this.host.onTriggerHitStop(50);
       if (this.host.cameraMotion() && !this.reducedMotion.matches) {
-        this.scene.cameras.main.shake(170, 0.008);
+        this.scene.cameras.main.shake(175, 0.0085);
       }
+      const ring = this.scene.add
+        .circle(cx, cy, 26, 0xffe066, 0.45)
+        .setStrokeStyle(5, 0xfff8dc, 0.95)
+        .setDepth(25);
+      this.scene.tweens.add({
+        targets: ring,
+        scale: 3.0,
+        alpha: 0,
+        duration: 260,
+        ease: "quad.out",
+        onComplete: () => ring.destroy()
+      });
       this.spawnDebrisPlanks(cx, cy, 0x64748b, 10);
       this.spawnSparks(cx, cy, 0xffe066, 12);
       this.host.onGrantScore(250);
@@ -968,7 +1006,8 @@ export class InteractiveSetPiecesRuntime {
     entry.switchSprite.destroy();
     entry.prompt.destroy();
     this.spawnSparks(sx, sy, 0xffe066, 9);
-    playSfx("explosion", { volume: 0.52, pitch: 1.35 });
+    playSfx("spring", { volume: 0.58, pitch: 1.2 });
+    playSfx("explosion", { volume: 0.48, pitch: 1.38 });
     this.host.onGrantScore(200);
     this.host.onPopupCallout(sx, sy - 10, "BRIDGE RELEASED! +200", "#ffe066");
 
@@ -982,7 +1021,8 @@ export class InteractiveSetPiecesRuntime {
         entry.settled = true;
         (entry.deck.body as Phaser.Physics.Arcade.StaticBody).enable = true;
         this.renderDrawbridge(entry);
-        playSfx("landing", { volume: 0.75, pitch: 0.65 });
+        playSfx("stomp", { volume: 0.68, pitch: 0.65 });
+        playSfx("landing", { volume: 0.72, pitch: 0.65 });
         this.spawnSparks(entry.plan.bridgeX + entry.plan.width - 10, entry.plan.floor, 0xe2e8f0, 8);
         if (this.host.cameraMotion() && !this.reducedMotion.matches) {
           this.scene.cameras.main.shake(120, 0.005);
@@ -1143,6 +1183,7 @@ export class InteractiveSetPiecesRuntime {
     const dt = delta / 1000;
     const px = this.host.player.x;
     const pBody = this.host.player.body as Phaser.Physics.Arcade.Body;
+    this.captives.update(now);
 
     for (const entry of this.drawbridges) {
       if (entry.released) continue;
@@ -1176,7 +1217,8 @@ export class InteractiveSetPiecesRuntime {
         if (standing) {
           seg.state = "shaking";
           seg.timer = 0;
-          playSfx("landing", { volume: 0.45, pitch: 1.25 });
+          playSfx("landing", { volume: 0.55, pitch: 1.35 });
+          playSfx("swordHit", { volume: 0.24, pitch: 1.5 });
         }
       } else if (seg.state === "shaking") {
         seg.timer += delta;
@@ -1186,7 +1228,8 @@ export class InteractiveSetPiecesRuntime {
           seg.vy = 110;
           this.planksCollapsed += 1;
           (seg.collider.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-          this.spawnSparks(seg.x + seg.w / 2, seg.y + 10, 0xb97b4c, 5);
+          playSfx("stomp", { volume: 0.45, pitch: 0.78 });
+          this.spawnSparks(seg.x + seg.w / 2, seg.y + 10, 0xb97b4c, 6);
         }
       } else if (seg.state === "falling") {
         seg.vy = Math.min(920, seg.vy + 1450 * dt);
@@ -1305,11 +1348,13 @@ export class InteractiveSetPiecesRuntime {
       blastGatesTotal: this.blastGates.length,
       gatesBreached: this.gatesBreached,
       collapsingPlanksTotal: this.collapsingSegments.length,
-      planksCollapsed: this.planksCollapsed
+      planksCollapsed: this.planksCollapsed,
+      ...this.captives.read()
     };
   }
 
   destroy() {
+    this.captives.destroy();
     for (const b of this.drawbridges) {
       b.chain.destroy();
       b.deckArt.destroy();
