@@ -81,8 +81,8 @@ try {
     `Expected hanging crush-crate drop, got ${JSON.stringify(afterCrush.setPieces)}`
   );
 
-  // 3. Sprint across 6-plank Collapsing Trestle Bridge (x=4940..5264, floor=438) before entering camera-locked strongpoints
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(4915, 436));
+  // 3. Sprint across 6-plank Collapsing Trestle Bridge (shifted +660 past l1-bridge-1: x=5600..5924, floor=438)
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(5575, 436));
   await page.waitForTimeout(80);
   await page.keyboard.down("ArrowRight");
   await page.waitForFunction(
@@ -150,8 +150,8 @@ try {
     `Expected captive ally rescue, got ${JSON.stringify(afterRescue.setPieces)}`
   );
 
-  // 4d. Engage & damage Iron Dozer MK-I mid-level War-Machine Mini-Boss (x=6120)
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(5920, 480));
+  // 4d. Engage & damage Iron Dozer MK-I mid-level War-Machine Mini-Boss (shifted +660: x=6780)
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(6580, 480));
   await page.waitForTimeout(120);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.down("Space");
@@ -163,8 +163,8 @@ try {
     `Expected Iron Dozer mini-boss engaged and damaged, got ${JSON.stringify(afterMiniBossHit.miniBoss)}`
   );
 
-  // 4e. Board Rideable Doodle Slug Mech (x=8070), fire Vulcan + Mortar, and Kamikaze Eject!
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(8070, 480));
+  // 4e. Board Rideable Doodle Slug Mech (shifted +1310 past bridge-1 & bridge-2: x=9380), fire Vulcan + Mortar, and Kamikaze Eject!
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(9380, 480));
   await page.waitForTimeout(120);
   await page.keyboard.press("KeyE", { delay: 110 });
   await page.waitForFunction(
@@ -253,7 +253,7 @@ try {
     { timeout: 6000 }
   );
 
-  // 7. Shoot drawbridge #1 winch switch at x=3945 (standing on left bank x=3800) with diagonal-up shot
+  // 7. Shoot drawbridge #1 winch switch (x=3970, y=285) from left cliff (x=3800), wait for 860px twin-leaf lock, and sprint across the 840px chasm!
   await page.goto(`${origin}/?autostart=1&level=1&character=xgod`);
   await page.waitForFunction(
     () => {
@@ -267,21 +267,37 @@ try {
     {},
     { timeout: 60000 }
   );
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(3800, 480));
+  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(3730, 480));
   await page.waitForTimeout(120);
   await page.keyboard.down("KeyW");
   await page.keyboard.down("ArrowRight");
   await page.keyboard.down("Space");
-  await page.waitForTimeout(520);
-  await page.keyboard.up("Space");
+  await page.waitForTimeout(240);
   await page.keyboard.up("ArrowRight");
+  await page.waitForTimeout(140);
+  await page.keyboard.up("Space");
   await page.keyboard.up("KeyW");
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(750);
   const afterBridge = await read();
   assert(
     afterBridge.setPieces.bridgesDropped >= 1,
     `Expected drawbridge drop, got ${JSON.stringify(afterBridge.setPieces)}`
   );
+  // Now sprint across the locked 860px twin-leaf drawbridge onto the far cliff (x >= 4700)
+  await page.keyboard.down("ArrowRight");
+  await page.waitForFunction(
+    () => {
+      try {
+        const s = JSON.parse(window.render_game_to_text());
+        return s.player?.x >= 4700 && s.player?.y <= 490;
+      } catch {
+        return false;
+      }
+    },
+    {},
+    { timeout: 10000 }
+  );
+  await page.keyboard.up("ArrowRight");
 
   // 8. Verify Levels 2, 3, 4, and 6 boot cleanly with full Metal Slug architecture, set-pieces & strongpoints
   for (const lvl of [2, 3, 4, 6]) {

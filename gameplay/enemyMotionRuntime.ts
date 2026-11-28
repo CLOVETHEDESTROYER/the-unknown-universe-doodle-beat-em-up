@@ -21,6 +21,7 @@ export function localEnemyMove(kind:GroundFoe,level:number){
 
 /** A telegraph locks aim; it cannot turn into a tracking attack after the player dodges. */
 export function updateLocalEnemy(scene:Phaser.Scene,enemy:Phaser.Physics.Arcade.Sprite,kind:GroundFoe,now:number,env:LocalEnvironment){
+  if(!enemy.active||!enemy.body)return;
   const body=enemy.body as Phaser.Physics.Arcade.Body;
   const tuning=difficultyCombatTuning(env.difficulty??'EASY');
   const state=String(enemy.getData('attackState'));
@@ -53,7 +54,10 @@ export function updateLocalEnemy(scene:Phaser.Scene,enemy:Phaser.Physics.Arcade.
       if(kind==='walker'){
         const strike=new Phaser.Geom.Rectangle(body.center.x+(direction>0?0:-108),body.top+8,108,Math.max(36,body.height-8));
         const playerBody=env.player.body as Phaser.Physics.Arcade.Body;
-        if(env.clearLine(enemy)&&Phaser.Geom.Intersects.RectangleToRectangle(strike,new Phaser.Geom.Rectangle(playerBody.x,playerBody.y,playerBody.width,playerBody.height)))env.damage(10);
+        if(env.clearLine(enemy)&&Phaser.Geom.Intersects.RectangleToRectangle(strike,new Phaser.Geom.Rectangle(playerBody.x,playerBody.y,playerBody.width,playerBody.height))){
+          env.damage(10);
+          if(!enemy.active||!enemy.body)return;
+        }
       }
       if(kind==='alien'){
         const spread=tuning.extraVolley?[-46,0,46]:[-30,30];

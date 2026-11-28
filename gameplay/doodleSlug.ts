@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
+import { shiftBridgeX } from "./bridgeChasms";
 import { spawnShellCasing, type AimVector } from "./metalSlugCombat";
 
 export interface DoodleSlugPlan {
@@ -10,11 +11,17 @@ export interface DoodleSlugPlan {
 }
 
 export function doodleSlugForLevel(level: number): DoodleSlugPlan | null {
-  if (level === 1) return { id: "l1-doodle-slug", level: 1, x: 8070, floor: 480 };
-  if (level === 2) return { id: "l2-doodle-slug", level: 2, x: 7680, floor: 480 };
-  if (level === 3) return { id: "l3-doodle-slug", level: 3, x: 5540, floor: 520 };
-  if (level === 4) return { id: "l4-doodle-slug", level: 4, x: 6820, floor: 520 };
-  if (level === 6) return { id: "l6-doodle-slug", level: 6, x: 5620, floor: 520 };
+  const mk = (id: string, x: number, floor: number): DoodleSlugPlan => ({
+    id,
+    level,
+    x: shiftBridgeX(level, x),
+    floor
+  });
+  if (level === 1) return mk("l1-doodle-slug", 8070, 480);
+  if (level === 2) return mk("l2-doodle-slug", 7680, 480);
+  if (level === 3) return mk("l3-doodle-slug", 5540, 520);
+  if (level === 4) return mk("l4-doodle-slug", 6820, 520);
+  if (level === 6) return mk("l6-doodle-slug", 5620, 520);
   return null;
 }
 

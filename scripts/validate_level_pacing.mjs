@@ -102,6 +102,43 @@ try {
         errors.push(`L${lvl} blast gate "${gate.id}" at (${gate.x}, floor=${gate.floor}) has no supporting platform`);
       }
     }
+    for (const b of setPieces.drawbridges) {
+      const groundBanks = plan.platforms
+        .filter((p) => p.h >= 40 && Math.abs(p.y - b.floor) <= 14)
+        .sort((a, c) => a.x - c.x);
+      const leftBank = [...groundBanks].reverse().find((p) => p.x + p.w <= b.bridgeX + 24);
+      const rightBank = groundBanks.find((p) => p.x >= b.bridgeX + 200);
+      if (!leftBank || !rightBank) {
+        errors.push(`L${lvl} drawbridge "${b.id}" at x=${b.bridgeX} is missing a cliff abutment`);
+        continue;
+      }
+      const leftEdge = leftBank.x + leftBank.w;
+      const rightEdge = rightBank.x;
+      const gap = rightEdge - leftEdge;
+      if (gap < 800) {
+        errors.push(`L${lvl} drawbridge "${b.id}" gap is only ${gap}px (must be >= 800px so it cannot be jumped)`);
+      }
+      if (b.width < gap) {
+        errors.push(`L${lvl} drawbridge "${b.id}" width ${b.width}px is shorter than chasm gap ${gap}px`);
+      }
+      if (b.bridgeX > leftEdge + 4 || b.bridgeX + b.width < rightEdge - 4) {
+        errors.push(
+          `L${lvl} drawbridge "${b.id}" span [${b.bridgeX}..${b.bridgeX + b.width}] does not rest on both cliffs [${leftEdge}..${rightEdge}]`
+        );
+      }
+      const bypassPlatforms = plan.platforms.filter(
+        (p) => p !== leftBank && p !== rightBank && p.x + p.w > leftEdge + 80 && p.x < rightEdge - 80
+      );
+      if (bypassPlatforms.length > 0) {
+        errors.push(`L${lvl} drawbridge "${b.id}" chasm [${leftEdge}..${rightEdge}] has bypass platform(s): ${JSON.stringify(bypassPlatforms)}`);
+      }
+      const bypassMoving = (plan.movingPlatforms ?? []).filter(
+        (p) => p.x + p.w > leftEdge + 80 && p.x < rightEdge - 80
+      );
+      if (bypassMoving.length > 0) {
+        errors.push(`L${lvl} drawbridge "${b.id}" chasm [${leftEdge}..${rightEdge}] has moving bypass platform(s)`);
+      }
+    }
     for (const cp of plan.checkpoints) {
       const supported = plan.platforms.some((p) => cp.x >= p.x && cp.x <= p.x + p.w && p.y >= cp.y);
       if (!supported) {

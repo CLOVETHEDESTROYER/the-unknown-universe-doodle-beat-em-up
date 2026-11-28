@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { DifficultyMode } from "../types";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
+import { shiftBridgeX } from "./bridgeChasms";
 import { difficultyCombatTuning } from "./metalSlugCombat";
 
 export interface MiniBossPlan {
@@ -20,8 +21,14 @@ export interface MiniBossPlan {
 }
 
 export function miniBossForLevel(level: number): MiniBossPlan | null {
+  const applyShift = (plan: MiniBossPlan): MiniBossPlan => ({
+    ...plan,
+    x: shiftBridgeX(level, plan.x),
+    minX: shiftBridgeX(level, plan.minX),
+    maxX: shiftBridgeX(level, plan.maxX)
+  });
   if (level === 1) {
-    return {
+    return applyShift({
       id: "l1-iron-dozer",
       level: 1,
       name: "IRON DOZER MK-I",
@@ -34,10 +41,10 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       accentColor: 0xf59e0b,
       weaponDrop: "fan",
       bonusDrop: "grenades"
-    };
+    });
   }
   if (level === 2) {
-    return {
+    return applyShift({
       id: "l2-phantom-hearse",
       level: 2,
       name: "PHANTOM HEARSE TANK",
@@ -50,10 +57,10 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       accentColor: 0x34d399,
       weaponDrop: "homing",
       bonusDrop: "medkit"
-    };
+    });
   }
   if (level === 3) {
-    return {
+    return applyShift({
       id: "l3-magma-drill",
       level: 3,
       name: "MAGMA DRILL RIG",
@@ -66,10 +73,10 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       accentColor: 0xfb923c,
       weaponDrop: "rapid",
       bonusDrop: "medkit"
-    };
+    });
   }
   if (level === 4) {
-    return {
+    return applyShift({
       id: "l4-thorn-walker",
       level: 4,
       name: "THORN WALKER",
@@ -82,10 +89,10 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       accentColor: 0xa3e635,
       weaponDrop: "homing",
       bonusDrop: "grenades"
-    };
+    });
   }
   if (level === 6) {
-    return {
+    return applyShift({
       id: "l6-dread-interceptor",
       level: 6,
       name: "DREAD INTERCEPTOR",
@@ -98,7 +105,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       accentColor: 0xc084fc,
       weaponDrop: "fan",
       bonusDrop: "medkit"
-    };
+    });
   }
   return null;
 }

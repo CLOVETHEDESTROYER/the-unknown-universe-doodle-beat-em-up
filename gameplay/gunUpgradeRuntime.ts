@@ -68,21 +68,21 @@ export function makeGunUpgradeTextures(scene:Phaser.Scene){
 }
 
 export function steerGunSeekers(projectiles:Phaser.Physics.Arcade.Group,enemies:Phaser.Physics.Arcade.Group,delta:number){
-  for(const shot of projectiles.getChildren() as Phaser.Physics.Arcade.Sprite[]){
-    if(!shot.active||shot.getData('gunUpgrade')!=='homing')continue;
+  for(const shot of [...projectiles.getChildren()] as Phaser.Physics.Arcade.Sprite[]){
+    if(!shot.active||!shot.body||shot.getData('gunUpgrade')!=='homing')continue;
     const body=shot.body as Phaser.Physics.Arcade.Body;
     let target=shot.getData('gunTarget') as Phaser.Physics.Arcade.Sprite|undefined;
-    if(!target?.active||Number(target.getData('hp'))<=0){
+    if(!target?.active||!target.body||Number(target.getData('hp'))<=0){
       const direction=Number(shot.getData('gunDirection'))||1;
       const candidates=(enemies.getChildren() as Phaser.Physics.Arcade.Sprite[])
-        .filter(e=>e.active&&Number(e.getData('hp'))>0&&Phaser.Math.Distance.Between(shot.x,shot.y,e.x,e.y)<920);
+        .filter(e=>e.active&&e.body&&Number(e.getData('hp'))>0&&Phaser.Math.Distance.Between(shot.x,shot.y,e.x,e.y)<920);
       // Prefer forward enemies first, falling back to any nearby aerial/watchtower threat
       const forward=candidates.filter(e=>direction*(e.x-shot.x)>-60);
       const pool=forward.length?forward:candidates;
       target=pool.sort((a,b)=>Phaser.Math.Distance.Between(shot.x,shot.y,a.x,a.y)-Phaser.Math.Distance.Between(shot.x,shot.y,b.x,b.y))[0];
       shot.setData('gunTarget',target);
     }
-    if(!target)continue;
+    if(!target||!target.active||!target.body)continue;
     const b=target.body as Phaser.Physics.Arcade.Body;
     const desired=Math.atan2(b.center.y-shot.y,b.center.x-shot.x),angle=Math.atan2(body.velocity.y,body.velocity.x);
     const turn=Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(desired-angle),-5.2*Math.min(delta,50)/1000,5.2*Math.min(delta,50)/1000);

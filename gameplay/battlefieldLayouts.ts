@@ -1,3 +1,5 @@
+import { shiftBridgeX } from "./bridgeChasms";
+
 export type BattlefieldPropKind = "barrel" | "barricade" | "ammo_crate";
 export type BattlefieldDropKind = "medal" | "grenades" | "medkit" | "rapid" | "fan" | "homing";
 
@@ -15,8 +17,12 @@ export interface BattlefieldPropPlan {
  * end-relative boss approaches.
  */
 export function battlefieldPropsForLevel(level: number, endX: number): BattlefieldPropPlan[] {
+  const sx = (x: number) => shiftBridgeX(level, x);
+  const shiftNonBoss = (list: BattlefieldPropPlan[]) =>
+    list.map((p) => (p.x >= endX - 2000 ? p : { ...p, x: sx(p.x) }));
+
   if (level === 1) {
-    return [
+    return shiftNonBoss([
       // Zone 1: Roomy opening approach — ammo crate + barrel spaced cleanly ahead of outpost bunker
       { id: "l1-crate-open", kind: "ammo_crate", x: 640, floor: 480, drop: "rapid" },
       { id: "l1-barrel-open", kind: "barrel", x: 790, floor: 480 },
@@ -48,11 +54,11 @@ export function battlefieldPropsForLevel(level: number, endX: number): Battlefie
       { id: "l1-barrel-boss-1", kind: "barrel", x: endX - 1215, floor: 480 },
       { id: "l1-barrel-boss-2", kind: "barrel", x: endX - 1140, floor: 480 },
       { id: "l1-crate-boss", kind: "ammo_crate", x: endX - 1015, floor: 480, drop: "grenades" }
-    ];
+    ]);
   }
 
   if (level === 2) {
-    return [
+    return shiftNonBoss([
       { id: "l2-crate-open", kind: "ammo_crate", x: 680, floor: 480, drop: "rapid" },
       { id: "l2-barrel-open", kind: "barrel", x: 850, floor: 480 },
       { id: "l2-barrel-pow-1", kind: "barrel", x: 2160, floor: 480 },
@@ -70,11 +76,11 @@ export function battlefieldPropsForLevel(level: number, endX: number): Battlefie
       { id: "l2-barricade-boss", kind: "barricade", x: endX - 1340, floor: 480, drop: "homing" },
       { id: "l2-barrel-boss-1", kind: "barrel", x: endX - 1245, floor: 480 },
       { id: "l2-barrel-boss-2", kind: "barrel", x: endX - 1170, floor: 480 }
-    ];
+    ]);
   }
 
   if (level === 3) {
-    return [
+    return shiftNonBoss([
       { id: "l3-crate-open", kind: "ammo_crate", x: 620, floor: 520, drop: "rapid" },
       { id: "l3-barrel-1", kind: "barrel", x: 780, floor: 520 },
       { id: "l3-barricade-smelter", kind: "barricade", x: 2060, floor: 472, drop: "grenades" },
@@ -88,11 +94,11 @@ export function battlefieldPropsForLevel(level: number, endX: number): Battlefie
       { id: "l3-barricade-boss", kind: "barricade", x: endX - 1350, floor: 520, drop: "homing" },
       { id: "l3-barrel-boss-1", kind: "barrel", x: endX - 1235, floor: 520 },
       { id: "l3-barrel-boss-2", kind: "barrel", x: endX - 1160, floor: 520 }
-    ];
+    ]);
   }
 
   if (level === 4) {
-    return [
+    return shiftNonBoss([
       { id: "l4-crate-open", kind: "ammo_crate", x: 640, floor: 520, drop: "rapid" },
       { id: "l4-barrel-1", kind: "barrel", x: 840, floor: 520 },
       { id: "l4-barricade-ruins", kind: "barricade", x: 3780, floor: 472, drop: "grenades" },
@@ -106,11 +112,11 @@ export function battlefieldPropsForLevel(level: number, endX: number): Battlefie
       { id: "l4-barricade-boss", kind: "barricade", x: endX - 1360, floor: 520, drop: "homing" },
       { id: "l4-barrel-boss-1", kind: "barrel", x: endX - 1255, floor: 520 },
       { id: "l4-barrel-boss-2", kind: "barrel", x: endX - 1180, floor: 520 }
-    ];
+    ]);
   }
 
   if (level === 6) {
-    return [
+    return shiftNonBoss([
       { id: "l6-crate-open", kind: "ammo_crate", x: 620, floor: 520, drop: "rapid" },
       { id: "l6-barrel-1", kind: "barrel", x: 780, floor: 520 },
       { id: "l6-barricade-outer", kind: "barricade", x: 2060, floor: 468, drop: "grenades" },
@@ -124,7 +130,7 @@ export function battlefieldPropsForLevel(level: number, endX: number): Battlefie
       { id: "l6-barricade-boss", kind: "barricade", x: endX - 1360, floor: 520, drop: "homing" },
       { id: "l6-barrel-boss-1", kind: "barrel", x: endX - 1245, floor: 520 },
       { id: "l6-barrel-boss-2", kind: "barrel", x: endX - 1165, floor: 520 }
-    ];
+    ]);
   }
 
   return [];

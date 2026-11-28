@@ -160,7 +160,7 @@ export class AirborneMoves {
         angle: direction*55, alpha: 0, duration: 550, ease: 'Quad.out',
         onComplete: () => { this.knockouts.delete(copy); copy.destroy(); } });
     }
-    if (enemy.active && enemy.getData('kind') !== 'boss') {
+    if (enemy.active && enemy.body && enemy.getData('kind') !== 'boss') {
       const move=HERO_MOBILITY[this.hero];
       enemy.setData('specialStunUntil', this.scene.time.now+move.stun);
       if(this.hero==='teleportation_c')enemy.setData('slamPullX',this.body.center.x).setData('slamPullUntil',this.scene.time.now+move.stun);

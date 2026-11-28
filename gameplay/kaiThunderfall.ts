@@ -88,7 +88,7 @@ export class KaiThunderfall {
       this.targets[column.wave].add(enemy);
       if(this.hooks.damage(enemy,3)){
         this.hits++;
-        if(enemy.active&&enemy.getData('kind')!=='boss'){
+        if(enemy.active&&enemy.body&&enemy.getData('kind')!=='boss'){
           enemy.setData('specialStunUntil',now+300).setVelocityX(0);
           if(body.allowGravity)enemy.setVelocityY(-160);
         }

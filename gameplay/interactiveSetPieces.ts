@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
+import { shiftBridgeX, TARGET_BRIDGE_WIDTH } from "./bridgeChasms";
 import { CaptiveRescueRuntime } from "./captiveRescues";
 
 export interface DrawbridgePlan {
@@ -65,6 +66,28 @@ export interface LevelSetPieces {
 }
 
 export function setPiecesForLevel(level: number, endX: number): LevelSetPieces {
+  const raw = rawSetPiecesForLevel(level, endX);
+  const sx = (x: number) => (x >= endX - 2000 ? x : shiftBridgeX(level, x));
+  return {
+    drawbridges: raw.drawbridges.map((b) => {
+      const bridgeX = shiftBridgeX(level, b.bridgeX);
+      return {
+        ...b,
+        bridgeX,
+        width: TARGET_BRIDGE_WIDTH,
+        switchX: bridgeX + 115,
+        switchY: b.floor - 195
+      };
+    }),
+    hangingCrates: raw.hangingCrates.map((c) => ({ ...c, x: sx(c.x) })),
+    towers: raw.towers.map((t) => ({ ...t, x: sx(t.x) })),
+    blastGates: raw.blastGates.map((g) => ({ ...g, x: sx(g.x) })),
+    collapsingBridges: raw.collapsingBridges.map((cb) => ({ ...cb, startX: sx(cb.startX) })),
+    ambient: raw.ambient.map((a) => ({ ...a, x: sx(a.x) }))
+  };
+}
+
+function rawSetPiecesForLevel(level: number, endX: number): LevelSetPieces {
   if (level === 1) {
     return {
       drawbridges: [
@@ -278,7 +301,8 @@ interface DrawbridgeState {
   switchSprite: Phaser.Types.Physics.Arcade.SpriteWithStaticBody;
   chain: Phaser.GameObjects.Graphics;
   deck: Phaser.GameObjects.Rectangle;
-  deckSprite: Phaser.GameObjects.Image | null;
+  leftLeaf: Phaser.GameObjects.Container | null;
+  rightLeaf: Phaser.GameObjects.Container | null;
   deckArt: Phaser.GameObjects.Graphics;
   prompt: Phaser.GameObjects.Text;
   released: boolean;
@@ -490,19 +514,50 @@ export class InteractiveSetPiecesRuntime {
       plan.switchY,
       "ms_winch_switch"
     ) as Phaser.Types.Physics.Arcade.SpriteWithStaticBody;
-    switchSprite.setDisplaySize(54, 54).setDepth(16).setData("setPieceKind", "drawbridge").setData("setPieceId", plan.id);
-    (switchSprite.body as Phaser.Physics.Arcade.StaticBody).setSize(60, 60, true);
+    switchSprite.setDisplaySize(56, 56).setDepth(16).setData("setPieceKind", "drawbridge").setData("setPieceId", plan.id);
     switchSprite.refreshBody();
+    const sBody = switchSprite.body as Phaser.Physics.Arcade.StaticBody;
+    sBody.setSize(76, 76, true);
+    sBody.position.set(plan.switchX - 38, plan.switchY - 38);
+    sBody.updateCenter();
 
     const chain = this.scene.add.graphics().setDepth(10);
     const deckArt = this.scene.add.graphics().setDepth(12);
-    const deckSprite = this.scene.textures.exists("ms_drawbridge_deck")
-      ? this.scene.add
-          .image(plan.bridgeX, plan.floor + 8, "ms_drawbridge_deck")
-          .setOrigin(0.06, 0.36)
-          .setDisplaySize(plan.width + 16, 36)
-          .setDepth(12)
-      : null;
+    const halfW = plan.width / 2;
+    let leftLeaf: Phaser.GameObjects.Container | null = null;
+    let rightLeaf: Phaser.GameObjects.Container | null = null;
+    if (this.scene.textures.exists("ms_drawbridge_deck")) {
+      const segW = halfW / 2;
+      const lSeg1 = this.scene.add
+        .image(0, 0, "ms_drawbridge_deck")
+        .setOrigin(0, 0.36)
+        .setDisplaySize(segW + 10, 38);
+      const lSeg2 = this.scene.add
+        .image(segW, 0, "ms_drawbridge_deck")
+        .setOrigin(0, 0.36)
+        .setDisplaySize(segW + 6, 38);
+      if (this.themeTint !== 0xffffff) {
+        lSeg1.setTint(this.themeTint);
+        lSeg2.setTint(this.themeTint);
+      }
+      leftLeaf = this.scene.add.container(plan.bridgeX, plan.floor + 8, [lSeg1, lSeg2]).setDepth(12);
+
+      const rSeg1 = this.scene.add
+        .image(0, 0, "ms_drawbridge_deck")
+        .setOrigin(1, 0.36)
+        .setFlipX(true)
+        .setDisplaySize(segW + 10, 38);
+      const rSeg2 = this.scene.add
+        .image(-segW, 0, "ms_drawbridge_deck")
+        .setOrigin(1, 0.36)
+        .setFlipX(true)
+        .setDisplaySize(segW + 6, 38);
+      if (this.themeTint !== 0xffffff) {
+        rSeg1.setTint(this.themeTint);
+        rSeg2.setTint(this.themeTint);
+      }
+      rightLeaf = this.scene.add.container(plan.bridgeX + plan.width, plan.floor + 8, [rSeg1, rSeg2]).setDepth(12);
+    }
 
     const deck = this.scene.add.rectangle(plan.bridgeX + plan.width / 2, plan.floor + 14, plan.width, 28, 0x000000, 0);
     this.scene.physics.add.existing(deck, true);
@@ -510,7 +565,7 @@ export class InteractiveSetPiecesRuntime {
     this.bridgeColliders.add(deck);
 
     const prompt = this.scene.add
-      .text(plan.switchX, plan.switchY - 40, "SHOOT!", {
+      .text(plan.switchX, plan.switchY - 42, "SHOOT WINCH!", {
         fontFamily: "Gochi Hand, sans-serif",
         fontSize: "19px",
         color: "#ffe46b",
@@ -526,12 +581,13 @@ export class InteractiveSetPiecesRuntime {
       switchSprite,
       chain,
       deck,
-      deckSprite,
+      leftLeaf,
+      rightLeaf,
       deckArt,
       prompt,
       released: false,
       settled: false,
-      angle: -Math.PI * 0.44
+      angle: -Math.PI * 0.41
     };
     this.drawbridges.push(entry);
     this.renderDrawbridge(entry);
@@ -1014,18 +1070,21 @@ export class InteractiveSetPiecesRuntime {
     this.scene.tweens.add({
       targets: entry,
       angle: 0,
-      duration: 420,
+      duration: 500,
       ease: "bounce.out",
       onUpdate: () => this.renderDrawbridge(entry),
       onComplete: () => {
         entry.settled = true;
         (entry.deck.body as Phaser.Physics.Arcade.StaticBody).enable = true;
         this.renderDrawbridge(entry);
-        playSfx("stomp", { volume: 0.68, pitch: 0.65 });
-        playSfx("landing", { volume: 0.72, pitch: 0.65 });
-        this.spawnSparks(entry.plan.bridgeX + entry.plan.width - 10, entry.plan.floor, 0xe2e8f0, 8);
+        playSfx("stomp", { volume: 0.72, pitch: 0.62 });
+        playSfx("landing", { volume: 0.76, pitch: 0.62 });
+        const seamX = entry.plan.bridgeX + entry.plan.width / 2;
+        this.spawnSparks(seamX, entry.plan.floor, 0xffe066, 12);
+        this.spawnSparks(entry.plan.bridgeX + 12, entry.plan.floor, 0xe2e8f0, 6);
+        this.spawnSparks(entry.plan.bridgeX + entry.plan.width - 12, entry.plan.floor, 0xe2e8f0, 6);
         if (this.host.cameraMotion() && !this.reducedMotion.matches) {
-          this.scene.cameras.main.shake(120, 0.005);
+          this.scene.cameras.main.shake(160, 0.007);
         }
       }
     });
@@ -1110,32 +1169,68 @@ export class InteractiveSetPiecesRuntime {
 
   private renderDrawbridge(entry: DrawbridgeState) {
     const { bridgeX, width, floor } = entry.plan;
+    const halfW = width / 2;
     const cos = Math.cos(entry.angle);
     const sin = Math.sin(entry.angle);
-    const tipX = bridgeX + cos * width;
-    const tipY = floor + sin * width;
+    // Left leaf pivots at (bridgeX, floor+8); right leaf mirrors at (bridgeX + width, floor+8)
+    const leftTipX = bridgeX + cos * halfW;
+    const leftTipY = floor + 8 + sin * halfW;
+    const rightPivotX = bridgeX + width;
+    const rightTipX = rightPivotX - cos * halfW;
+    const rightTipY = floor + 8 + sin * halfW;
 
-    if (entry.deckSprite) {
-      entry.deckSprite.setPosition(bridgeX, floor + 8).setRotation(entry.angle);
-      entry.deckArt.clear();
+    const g = entry.deckArt;
+    g.clear();
+    if (entry.leftLeaf && entry.rightLeaf) {
+      entry.leftLeaf.setPosition(bridgeX, floor + 8).setRotation(entry.angle);
+      entry.rightLeaf.setPosition(rightPivotX, floor + 8).setRotation(-entry.angle);
     } else {
-      const g = entry.deckArt;
-      g.clear();
-      const thick = 24;
-      const p0 = { x: bridgeX, y: floor };
-      const p1 = { x: tipX, y: tipY };
-      const p2 = { x: p1.x - sin * thick, y: p1.y + cos * thick };
-      const p3 = { x: p0.x - sin * thick, y: p0.y + cos * thick };
-      g.fillStyle(0x8c5a34).fillPoints([p0, p1, p2, p3], true);
-      g.lineStyle(4, 0x1e1828).strokePoints([p0, p1, p2, p3], true);
+      const thick = 26;
+      const drawLeaf = (px: number, py: number, tx: number, ty: number, dir: 1 | -1) => {
+        const nx = -sin * dir * thick;
+        const ny = cos * thick;
+        const pts = [
+          { x: px, y: py },
+          { x: tx, y: ty },
+          { x: tx + nx, y: ty + ny },
+          { x: px + nx, y: py + ny }
+        ];
+        g.fillStyle(0x8c5a34).fillPoints(pts, true);
+        g.lineStyle(4, 0x1e1828).strokePoints(pts, true);
+      };
+      drawLeaf(bridgeX, floor, leftTipX, leftTipY - 8, 1);
+      drawLeaf(rightPivotX, floor, rightTipX, rightTipY - 8, -1);
+    }
+
+    // Riveted iron abutment hinges on both cliff edges + central lock clasp when settled
+    g.fillStyle(0x334155).fillCircle(bridgeX, floor + 12, 11).fillCircle(rightPivotX, floor + 12, 11);
+    g.lineStyle(3, 0x181326).strokeCircle(bridgeX, floor + 12, 11).strokeCircle(rightPivotX, floor + 12, 11);
+    g.fillStyle(0xcbd5e1).fillCircle(bridgeX, floor + 12, 4).fillCircle(rightPivotX, floor + 12, 4);
+    if (entry.settled) {
+      const seamX = bridgeX + halfW;
+      g.fillStyle(0x475569).fillRoundedRect(seamX - 18, floor + 2, 36, 18, 4);
+      g.lineStyle(3, 0x181326).strokeRoundedRect(seamX - 18, floor + 2, 36, 18, 4);
+      g.fillStyle(0xffe066).fillCircle(seamX - 8, floor + 11, 3).fillCircle(seamX + 8, floor + 11, 3);
     }
 
     entry.chain.clear();
     if (!entry.released) {
+      const rightPulleyX = rightPivotX - 115;
+      const pulleyY = entry.plan.switchY;
+      // Overhead steel gantry cable linking near winch to far counterweight pulley
+      entry.chain.lineStyle(3, 0x262133, 0.9);
+      entry.chain.lineBetween(entry.plan.switchX + 20, pulleyY, rightPulleyX - 14, pulleyY);
+      entry.chain.lineStyle(2, 0xcbd5e1, 0.72);
+      entry.chain.lineBetween(entry.plan.switchX, 0, entry.plan.switchX, pulleyY - 20);
+      entry.chain.lineBetween(rightPulleyX, 0, rightPulleyX, pulleyY - 14);
+      // Heavy lift chains holding both raised drawbridge leaves
       entry.chain.lineStyle(4, 0x262133, 0.95);
-      entry.chain.lineBetween(entry.plan.switchX, entry.plan.switchY + 18, tipX, tipY);
-      entry.chain.lineStyle(2, 0xcbd5e1, 0.75);
-      entry.chain.lineBetween(entry.plan.switchX, 0, entry.plan.switchX, entry.plan.switchY - 18);
+      entry.chain.lineBetween(entry.plan.switchX, pulleyY + 20, leftTipX, leftTipY);
+      entry.chain.lineBetween(rightPulleyX, pulleyY + 14, rightTipX, rightTipY);
+      // Far-side pulley wheel
+      entry.chain.fillStyle(0x334155).fillCircle(rightPulleyX, pulleyY, 14);
+      entry.chain.lineStyle(3, 0x181326).strokeCircle(rightPulleyX, pulleyY, 14);
+      entry.chain.fillStyle(0xe2e8f0).fillCircle(rightPulleyX, pulleyY, 5);
     }
   }
 
@@ -1187,9 +1282,9 @@ export class InteractiveSetPiecesRuntime {
 
     for (const entry of this.drawbridges) {
       if (entry.released) continue;
-      const near = Math.abs(px - entry.plan.switchX) < 440;
+      const near = Math.abs(px - entry.plan.switchX) < 540;
       entry.prompt.setVisible(near);
-      if (near) entry.prompt.setY(entry.plan.switchY - 40 + Math.sin(now / 180) * 4);
+      if (near) entry.prompt.setY(entry.plan.switchY - 42 + Math.sin(now / 180) * 4);
     }
 
     for (const t of this.towers) {
@@ -1358,7 +1453,8 @@ export class InteractiveSetPiecesRuntime {
     for (const b of this.drawbridges) {
       b.chain.destroy();
       b.deckArt.destroy();
-      b.deckSprite?.destroy();
+      b.leftLeaf?.destroy(true);
+      b.rightLeaf?.destroy(true);
       b.prompt.destroy();
     }
     for (const c of this.hangingCrates) {

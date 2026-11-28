@@ -111,6 +111,7 @@ function warning(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnemyKind,env:Environ
   enemy.setData('tellVisual',g);
 }
 export function updateUniqueEnemy(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnemyKind,now:number,env:Environment){
+  if(!enemy.active||!enemy.body)return;
   const def=UNIQUE_ENEMIES[kind],body=enemy.body as Phaser.Physics.Arcade.Body;
   const tuning=difficultyCombatTuning(env.difficulty??'EASY');
   const tellMs=Math.round(def.tell*tuning.cadenceScale);
@@ -150,7 +151,7 @@ export function updateUniqueEnemy(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnem
 /** Scene-clock projectile phases pause with the game and share normal retry cleanup. */
 export function updateUniqueProjectiles(scene:Phaser.Scene,projectiles:Phaser.Physics.Arcade.Group,now:number){
   for(const object of [...projectiles.getChildren()]){
-    const p=object as Shot;if(!p.active||!isUniqueEnemy(String(p.getData('sourceKind'))))continue;
+    const p=object as Shot;if(!p.active||!p.body||!isUniqueEnemy(String(p.getData('sourceKind'))))continue;
     const pattern=p.getData('pattern'),armAt=Number(p.getData('armAt')??0);
     if(armAt&&now>=armAt){
       p.setData('armAt',0).setAlpha(1);p.body.enable=true;
@@ -171,7 +172,7 @@ export function updateUniqueProjectiles(scene:Phaser.Scene,projectiles:Phaser.Ph
   }
 }
 function explodeCoal(scene:Phaser.Scene,p:Shot){
-  if(p.getData('pattern')!=='coal_mortar')return;
+  if(!p.active||!p.body||p.getData('pattern')!=='coal_mortar')return;
   p.setTexture('unique_burst').setData('pattern','coal_burst').setData('bossShotExpiresAt',scene.time.now+280).setVelocity(0,0)
     .setDisplaySize(108,70).setAlpha(.9);
   p.body.setSize(p.width*.8,p.height*.8,true);
@@ -198,6 +199,7 @@ function wheelChalkDust(scene:Phaser.Scene,x:number,y:number,direction:number){
 }
 
 export function uniqueProjectileWall(scene:Phaser.Scene,p:Shot){
+  if(!p||!p.active||!p.body)return;
   if(p.getData('pattern')==='rebound_wheel'){
     if((!p.body.blocked.left&&!p.body.blocked.right)||scene.time.now-Number(p.getData('lastBounceAt')??-100)<65)return;
     const direction=p.body.blocked.left?1:-1;

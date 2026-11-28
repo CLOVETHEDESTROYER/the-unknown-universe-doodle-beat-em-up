@@ -5,6 +5,7 @@ import type { CrumblingPlatformPlan, TimedVentPlan } from './groundObstacles';
 import type { PlatformSupport } from './levelArchitecture';
 import { KILINA_HEALTH, KILINA_NEW_MOVES } from './kilinaCombat';
 import { PLATFORM_ROUTES, type PlatformRoute } from './platformRoutes';
+import { widenLevelBridgeChasms } from './bridgeChasms';
 import type { EquippedPowerup } from './powerups';
 import { RESTORED_ENEMY_BODIES } from './restoredEnemyBodies';
 import { TURKEY_MOVES } from './turkeyBoss';
@@ -286,13 +287,13 @@ export const LEVELS: Record<LevelNumber, LevelPlan> = {
       { x: 7260, y: 502, w: 460, h: 218, support: "cliff" },
       { x: 7720, y: 480, w: 120, h: 240, support: "cliff" },
       { x: 7060, y: 336, w: 300, h: 42, support: "truss", railing: true },
-      { x: 7690, y: 375, w: 260, h: 42, support: "cantilever-left", railing: true },
+      { x: 7620, y: 375, w: 180, h: 42, support: "cantilever-left", railing: true },
       // Zone 6: Spacious Scrap Bunker Citadel & Double Overpass (8030..9080)
       { x: 8030, y: 480, w: 1050, h: 240, support: "cliff" },
       { x: 8140, y: 416, w: 120, h: 38, support: "cantilever-right", railing: true },
       { x: 8290, y: 397, w: 92, h: 83, support: "none" },
       { x: 8440, y: 345, w: 290, h: 42, support: "bunker", ladderSide: "left" },
-      { x: 8990, y: 390, w: 290, h: 42, support: "truss", railing: true },
+      { x: 8820, y: 390, w: 210, h: 42, support: "truss", railing: true },
       // Stepped Fortress Turret Approach before Rooftop Runout & Boss Yard
       { x: 9290, y: 480, w: 590, h: 240, support: "cliff" },
       { x: 9540, y: 407, w: 100, h: 73, support: "none" },
@@ -305,7 +306,7 @@ export const LEVELS: Record<LevelNumber, LevelPlan> = {
     ],
     crumblingPlatforms: [{ x: 7590, y: 305, w: 120, h: 34, crumbleMs: 850 }, { x: 8890, y: 296, w: 128, h: 34 }],
     movingPlatforms: [
-      { x: 3810, y: 392, w: 200, h: 42, travel: 28, period: 3400 },
+      { x: 3560, y: 392, w: 180, h: 42, travel: 28, period: 3400 },
       { x: 7420, y: 375, w: 165, h: 42, travel: 42, period: 4200 },
       { x: 8740, y: 375, w: 180, h: 42, travel: 48, period: 4600, phase: 0.5 }
     ],
@@ -417,7 +418,7 @@ export const LEVELS: Record<LevelNumber, LevelPlan> = {
       { x: 7690, y: 416, w: 120, h: 38, support: "cantilever-right", railing: true },
       { x: 7840, y: 397, w: 92, h: 83, support: "none" },
       { x: 7920, y: 340, w: 280, h: 42, support: "bunker", ladderSide: "left" },
-      { x: 8620, y: 388, w: 290, h: 42, support: "truss", railing: true },
+      { x: 8440, y: 388, w: 210, h: 42, support: "truss", railing: true },
       { x: 8894, y: 480, w: 906, h: 240, support: "cliff" },
       { x: 9260, y: 350, w: 240, h: 42, support: "cantilever-left", railing: true },
       { x: 9540, y: 410, w: 95, h: 70, support: "none" },
@@ -939,6 +940,10 @@ for(const [key,course] of Object.entries(PLATFORM_ROUTES)){
     const shift=end+500-enemy.left;
     enemy.x+=shift;enemy.left+=shift;enemy.right+=shift;
   }
+}
+
+for (const levelNum of [1, 2, 3, 4, 6] as const) {
+  widenLevelBridgeChasms(levelNum, LEVELS[levelNum]);
 }
 
 export const CHARACTER_FEEL: Record<CharacterId, {

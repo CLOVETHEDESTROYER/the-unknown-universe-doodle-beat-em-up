@@ -1,4 +1,5 @@
 import type { GroundFoe } from './enemyMotion';
+import { shiftBridgeX } from './bridgeChasms';
 
 export const ENCOUNTER_IDS = [
   'rooftop_runout',
@@ -305,8 +306,24 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
   return [];
 }
 
+function shiftEncounterPlan(plan: RouteEncounterPlan, endX?: number): RouteEncounterPlan {
+  // End-relative boss approaches already follow widened plan.endX automatically.
+  if (endX !== undefined && plan.entry >= endX - 2000) return plan;
+  const sx = (x: number) => shiftBridgeX(plan.level, x);
+  return {
+    ...plan,
+    entry: sx(plan.entry),
+    exit: sx(plan.exit),
+    marker: { ...plan.marker, x: sx(plan.marker.x) },
+    ...(plan.gate ? { gate: { ...plan.gate, x: sx(plan.gate.x) } } : {}),
+    waves: plan.waves.map((wave) =>
+      wave.map((e) => ({ ...e, x: sx(e.x), left: sx(e.left), right: sx(e.right) }))
+    )
+  };
+}
+
 export const encountersForLevel=(level:number,endX?:number)=>[
   ...ROUTE_ENCOUNTERS.filter(plan=>plan.level===level),
   ...(endX!==undefined?campaignStrongpoints(level,endX):[])
-];
+].map(plan=>shiftEncounterPlan(plan,endX));
 export const isEncounterId=(id:unknown):id is EncounterId=>typeof id==='string'&&(ENCOUNTER_IDS as readonly string[]).includes(id);

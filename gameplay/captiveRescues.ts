@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
+import { shiftBridgeX } from "./bridgeChasms";
 
 export interface CaptiveRescuePlan {
   id: string;
@@ -11,36 +12,37 @@ export interface CaptiveRescuePlan {
 }
 
 export function captivesForLevel(level: number): CaptiveRescuePlan[] {
+  const shift = (list: CaptiveRescuePlan[]) => list.map((c) => ({ ...c, x: shiftBridgeX(level, c.x) }));
   if (level === 1) {
-    return [
+    return shift([
       { id: "l1-pow-1", x: 1460, floor: 480, name: "SKETCH PAL", drop: "fan" },
       { id: "l1-pow-2", x: 5620, floor: 480, name: "DOODLE SCOUT", drop: "grenades" },
       { id: "l1-pow-3", x: 8660, floor: 480, name: "INK TECH", drop: "homing" }
-    ];
+    ]);
   }
   if (level === 2) {
-    return [
+    return shift([
       { id: "l2-pow-1", x: 3480, floor: 480, name: "CRYPT SCOUT", drop: "rapid" },
       { id: "l2-pow-2", x: 7540, floor: 480, name: "LANTERN PAL", drop: "grenades" }
-    ];
+    ]);
   }
   if (level === 3) {
-    return [
+    return shift([
       { id: "l3-pow-1", x: 1580, floor: 520, name: "FORGE PAL", drop: "fan" },
       { id: "l3-pow-2", x: 5440, floor: 520, name: "EMBER SCOUT", drop: "homing" }
-    ];
+    ]);
   }
   if (level === 4) {
-    return [
+    return shift([
       { id: "l4-pow-1", x: 1680, floor: 520, name: "GROVE PAL", drop: "rapid" },
       { id: "l4-pow-2", x: 7000, floor: 520, name: "MOON SCOUT", drop: "grenades" }
-    ];
+    ]);
   }
   if (level === 6) {
-    return [
+    return shift([
       { id: "l6-pow-1", x: 1620, floor: 520, name: "STAR PAL", drop: "fan" },
       { id: "l6-pow-2", x: 5520, floor: 520, name: "VOID SCOUT", drop: "homing" }
-    ];
+    ]);
   }
   return [];
 }

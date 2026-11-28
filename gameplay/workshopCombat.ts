@@ -102,11 +102,12 @@ export class WorkshopCombat {
     if(isNewBuddy(id)){
       const targets=this.hooks.enemies.getChildren().map(object=>object as Actor).filter(enemy=>enemy.active&&enemy.body?.enable&&this.hooks.clearLine(enemy)).map(enemy=>({
         x:(enemy.body as Body).center.x,y:(enemy.body as Body).center.y,hp:Number(enemy.getData('hp')),boss:enemy.getData('kind')==='boss',
-        hit:(amount:number)=>this.hooks.damage(enemy,amount),slow:()=>{enemy.setData('frozenUntil',now+650);enemy.setVelocityX(0);},
+        hit:(amount:number)=>this.hooks.damage(enemy,amount),
+        slow:()=>{if(!enemy.active||!enemy.body)return;enemy.setData('frozenUntil',now+650);enemy.setVelocityX(0);},
       }));
       const shots=this.hooks.projectiles.getChildren().map(object=>object as Actor).filter(shot=>shot.active&&shot.body?.enable&&shot.getData('enemyProjectile')).map(shot=>({
         x:shot.x,y:shot.y,vx:(shot.body as Body).velocity.x,vy:(shot.body as Body).velocity.y,
-        deflect:()=>{shot.setVelocity((shot.x<body.center.x?-1:1)*300,(shot.y<body.center.y?-1:1)*220);},
+        deflect:()=>{if(!shot.active||!shot.body)return;shot.setVelocity((shot.x<body.center.x?-1:1)*300,(shot.y<body.center.y?-1:1)*220);},
       }));
       const used=updateBuddyHelp(this.help,id,now,{x:body.center.x,y:body.center.y,targets,shots,kills:this.kills,heal:this.hooks.heal,repair:this.hooks.repair,magnet:this.hooks.magnet});
       if(used){

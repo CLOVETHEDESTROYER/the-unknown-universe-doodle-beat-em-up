@@ -137,7 +137,7 @@ export class SignatureSpecialRuntime {
       if(!Phaser.Geom.Intersects.RectangleToRectangle(area,new Phaser.Geom.Rectangle(body.x,body.y,body.width,body.height)))continue;
       if(this.hooks.damage(enemy,damage,this.hero==='killer_kai')){
         this.state.hits++;
-        if(stun&&enemy.active){
+        if(stun&&enemy.active&&enemy.body){
           const boss=enemy.getData('kind')==='boss';
           enemy.setData('specialStunUntil',this.scene.time.now+(boss?120:stun));
           enemy.setVelocityX(0);

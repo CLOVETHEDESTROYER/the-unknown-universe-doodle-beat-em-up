@@ -32,8 +32,15 @@ interface ArchPalette {
   woodMid: number;
   windowGlow: number;
   windowDark: number;
+  windowGlass: number;
   skylineFar: number;
+  skylineFarAlt: number;
+  skylineFarRoof: number;
   skylineMid: number;
+  skylineMidAlt: number;
+  skylineMidRoof: number;
+  skylineTrim: number;
+  awningAccent: number;
   fgDark: number;
   searchlight: number;
   smoke: number;
@@ -50,13 +57,20 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     brickHighlight: 0x9b6f7b,
     woodDark: 0x513424,
     woodMid: 0x7d5137,
-    windowGlow: 0xffd166,
+    windowGlow: 0xffe082,
     windowDark: 0x261d34,
-    skylineFar: 0x2a2342,
-    skylineMid: 0x231b35,
-    fgDark: 0x151022,
+    windowGlass: 0x7ec8e3,
+    skylineFar: 0x63769b,
+    skylineFarAlt: 0x746b94,
+    skylineFarRoof: 0x455070,
+    skylineMid: 0x8f6b76,
+    skylineMidAlt: 0x7b7fa1,
+    skylineMidRoof: 0x4c3d59,
+    skylineTrim: 0xc9b9c8,
+    awningAccent: 0xd96b52,
+    fgDark: 0x1a1329,
     searchlight: 0xffe8a3,
-    smoke: 0xd9d2ea
+    smoke: 0xebe6f5
   },
   2: {
     ink: 0x121f26,
@@ -68,13 +82,20 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     brickHighlight: 0x617d85,
     woodDark: 0x3a2e28,
     woodMid: 0x5a463b,
-    windowGlow: 0x7dd3fc,
+    windowGlow: 0x8be0ff,
     windowDark: 0x142029,
-    skylineFar: 0x182a33,
-    skylineMid: 0x13222b,
-    fgDark: 0x0c161c,
+    windowGlass: 0x4b778a,
+    skylineFar: 0x344e59,
+    skylineFarAlt: 0x3e4c63,
+    skylineFarRoof: 0x22343d,
+    skylineMid: 0x48626e,
+    skylineMidAlt: 0x3c5261,
+    skylineMidRoof: 0x263842,
+    skylineTrim: 0x83a4b0,
+    awningAccent: 0x5d7a9c,
+    fgDark: 0x0f1b21,
     searchlight: 0x93c5fd,
-    smoke: 0x9fb8c2
+    smoke: 0xb2ccd6
   },
   3: {
     ink: 0x231116,
@@ -86,13 +107,20 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     brickHighlight: 0xa85848,
     woodDark: 0x4c281c,
     woodMid: 0x733f2b,
-    windowGlow: 0xff9f43,
+    windowGlow: 0xffb347,
     windowDark: 0x281214,
-    skylineFar: 0x34191e,
-    skylineMid: 0x281216,
-    fgDark: 0x1a0b0e,
+    windowGlass: 0xb55d3c,
+    skylineFar: 0x5c3234,
+    skylineFarAlt: 0x4d2f3b,
+    skylineFarRoof: 0x3b1e21,
+    skylineMid: 0x7d4239,
+    skylineMidAlt: 0x613c3d,
+    skylineMidRoof: 0x452424,
+    skylineTrim: 0xc28167,
+    awningAccent: 0xd96b2b,
+    fgDark: 0x1f0d10,
     searchlight: 0xffb366,
-    smoke: 0xc2998e
+    smoke: 0xd4aaa0
   },
   4: {
     ink: 0x19241e,
@@ -104,13 +132,20 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     brickHighlight: 0x788777,
     woodDark: 0x443225,
     woodMid: 0x684d39,
-    windowGlow: 0xd8b4fe,
+    windowGlow: 0xe2bfff,
     windowDark: 0x1e2524,
-    skylineFar: 0x23322b,
-    skylineMid: 0x1b2622,
-    fgDark: 0x101815,
+    windowGlass: 0x6f8f7b,
+    skylineFar: 0x485950,
+    skylineFarAlt: 0x524c63,
+    skylineFarRoof: 0x2e3b35,
+    skylineMid: 0x5b6e60,
+    skylineMidAlt: 0x5a586b,
+    skylineMidRoof: 0x37473c,
+    skylineTrim: 0x98b09b,
+    awningAccent: 0x8e6ba8,
+    fgDark: 0x131c18,
     searchlight: 0xe9d5ff,
-    smoke: 0xb8ccb9
+    smoke: 0xc4d9c5
   },
   6: {
     ink: 0x141029,
@@ -122,13 +157,20 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     brickHighlight: 0x68559e,
     woodDark: 0x332445,
     woodMid: 0x4e3969,
-    windowGlow: 0xc084fc,
+    windowGlow: 0xd49eff,
     windowDark: 0x17112e,
-    skylineFar: 0x1e163b,
-    skylineMid: 0x16102d,
-    fgDark: 0x0d091c,
+    windowGlass: 0x6e59a8,
+    skylineFar: 0x392e66,
+    skylineFarAlt: 0x473373,
+    skylineFarRoof: 0x241c45,
+    skylineMid: 0x4c3d82,
+    skylineMidAlt: 0x3e356e,
+    skylineMidRoof: 0x2a204d,
+    skylineTrim: 0x9382cc,
+    awningAccent: 0xa855f7,
+    fgDark: 0x110c24,
     searchlight: 0xd8b4fe,
-    smoke: 0xa799d4
+    smoke: 0xb7aae0
   }
 };
 
@@ -507,71 +549,110 @@ export class LivingParallaxBackdrop {
     this.palette = paletteFor(level);
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    this.farGfx = scene.add.graphics().setScrollFactor(0.42, 0).setDepth(-19);
-    this.farAnimGfx = scene.add.graphics().setScrollFactor(0.42, 0).setDepth(-18);
-    this.midGfx = scene.add.graphics().setScrollFactor(0.72, 0).setDepth(-9);
-    this.fgGfx = scene.add.graphics().setScrollFactor(1.22, 0).setDepth(38);
+    this.farGfx = scene.add.graphics().setScrollFactor(0.34, 0).setDepth(-19);
+    this.farAnimGfx = scene.add.graphics().setScrollFactor(0.34, 0).setDepth(-18);
+    this.midGfx = scene.add.graphics().setScrollFactor(0.62, 0).setDepth(-9);
+    this.fgGfx = scene.add.graphics().setScrollFactor(1.18, 0).setDepth(38);
 
-    const farSpan = Math.ceil(worldWidth * 0.42) + 1400;
-    const midSpan = Math.ceil(worldWidth * 0.72) + 1500;
-    const fgSpan = Math.ceil(worldWidth * 1.22) + 1200;
+    const farSpan = Math.ceil(worldWidth * 0.34) + 1600;
+    const midSpan = Math.ceil(worldWidth * 0.62) + 1700;
 
     this.buildFarSkyline(farSpan, level);
     this.buildNearMidground(midSpan, level);
-    this.buildForegroundFrames(fgSpan, level);
+    this.buildForegroundFrames();
   }
 
   private buildFarSkyline(span: number, level: number) {
     const g = this.farGfx;
     const p = this.palette;
-    const baseY = 540;
-    let x = -80;
+    const baseY = 560;
+    let x = -100;
     let idx = 0;
 
     while (x < span) {
       const r = hash01(idx * 37 + level * 101);
+      const r2 = hash01(idx * 89 + level * 17);
       const kind = idx % 5;
-      const w = 105 + Math.floor(r * 95);
-      const h = 72 + Math.floor(hash01(idx * 53 + level) * 78);
+      const w = 112 + Math.floor(r * 92);
+      const h = 115 + Math.floor(r2 * 105);
       const topY = baseY - h;
+      const bodyColor = idx % 2 === 0 ? p.skylineFar : p.skylineFarAlt;
 
-      g.fillStyle(p.skylineFar, 0.28).fillRect(x, topY, w, h + 40);
-      g.lineStyle(2, p.ink, 0.25).strokeRect(x, topY, w, h + 40);
+      // Solid atmospheric building silhouette with crisp hand-inked outline & sunlit bevel
+      g.fillStyle(bodyColor, 0.86).fillRect(x, topY, w, h + 40);
+      // Subtle vertical shadow side to give 3D volume
+      g.fillStyle(p.skylineFarRoof, 0.35).fillRect(x + w - 16, topY, 16, h + 40);
+      // Roof cornice ledge
+      g.fillStyle(p.skylineFarRoof, 0.92).fillRect(x - 4, topY - 8, w + 8, 10);
+      g.lineStyle(2.5, p.ink, 0.72).strokeRect(x, topY, w, h + 40);
+      g.lineStyle(2, p.ink, 0.75).strokeRect(x - 4, topY - 8, w + 8, 10);
 
       if (kind === 0) {
-        // Peaked watchtower turret with sweeping searchlight
-        g.fillStyle(p.skylineFar, 0.34).fillTriangle(x - 8, topY, x + w / 2, topY - 34, x + w + 8, topY);
+        // Peaked watchtower / spire roof with sweeping searchlight
+        const peakH = level === 2 || level === 6 ? 56 : 38;
+        g.fillStyle(p.skylineFarRoof, 0.92).fillTriangle(x - 8, topY - 6, x + w / 2, topY - peakH, x + w + 8, topY - 6);
+        g.lineStyle(2.5, p.ink, 0.78).strokeTriangle(x - 8, topY - 6, x + w / 2, topY - peakH, x + w + 8, topY - 6);
         this.searchlights.push({
           x: x + w / 2,
-          y: topY - 10,
+          y: topY - peakH + 14,
           baseAngle: -Math.PI * 0.5 + (r - 0.5) * 0.4,
           sweep: 0.45 + r * 0.25,
           speed: 0.0007 + r * 0.0005,
           phase: idx * 1.7,
           length: 290 + r * 110
         });
+      } else if (kind === 1) {
+        // Rooftop water tower on stilts (L1/L3) or gabled attic dormer (L2/L4/L6)
+        const tx = x + w * 0.5;
+        if (level === 1 || level === 3) {
+          g.lineStyle(3, p.ink, 0.72);
+          g.lineBetween(tx - 16, topY - 6, tx - 10, topY - 30);
+          g.lineBetween(tx + 16, topY - 6, tx + 10, topY - 30);
+          g.lineBetween(tx - 12, topY - 18, tx + 12, topY - 18);
+          g.fillStyle(p.woodMid, 0.9).fillRect(tx - 20, topY - 62, 40, 34);
+          g.lineStyle(2, p.ink, 0.75).strokeRect(tx - 20, topY - 62, 40, 34);
+          g.fillStyle(p.skylineFarRoof, 0.94).fillTriangle(tx - 24, topY - 62, tx, topY - 78, tx + 24, topY - 62);
+          g.lineStyle(2, p.ink, 0.75).strokeTriangle(tx - 24, topY - 62, tx, topY - 78, tx + 24, topY - 62);
+        } else {
+          g.fillStyle(p.skylineFarRoof, 0.9).fillRect(tx - 14, topY - 46, 28, 40);
+          g.fillStyle(p.skylineFarRoof, 0.92).fillTriangle(tx - 18, topY - 46, tx, topY - 76, tx + 18, topY - 46);
+          g.lineStyle(2, p.ink, 0.76).strokeTriangle(tx - 18, topY - 46, tx, topY - 76, tx + 18, topY - 46);
+        }
       } else if (kind === 2) {
-        // Industrial smokestack with animated rising smoke puffs
+        // Industrial brick/iron smokestack with rising animated smoke puffs
         const cx = x + w * 0.72;
-        const ch = 54 + r * 36;
-        g.fillStyle(p.skylineFar, 0.38).fillRect(cx - 10, topY - ch, 20, ch + 6);
+        const ch = 58 + r * 36;
+        g.fillStyle(p.skylineFarRoof, 0.92).fillRect(cx - 11, topY - ch, 22, ch + 4);
+        g.fillStyle(p.skylineTrim, 0.8).fillRect(cx - 14, topY - ch, 28, 7);
+        g.lineStyle(2.5, p.ink, 0.78).strokeRect(cx - 11, topY - ch, 22, ch + 4);
         this.chimneys.push({ x: cx, y: topY - ch - 4, phase: idx * 2.1 });
-      } else if (kind === 4) {
-        // Distant steel crane boom silhouette
-        g.lineStyle(3, p.skylineFar, 0.36).lineBetween(x + w * 0.4, topY, x + w * 0.4, topY - 64);
-        g.lineStyle(3, p.skylineFar, 0.36).lineBetween(x + w * 0.4 - 38, topY - 56, x + w * 0.4 + 78, topY - 68);
+      } else if (kind === 3) {
+        // Stepped clock-tower / radio mast rooftop penthouse
+        const pw = Math.floor(w * 0.56);
+        const px = x + Math.floor((w - pw) / 2);
+        g.fillStyle(bodyColor, 0.88).fillRect(px, topY - 34, pw, 28);
+        g.lineStyle(2, p.ink, 0.72).strokeRect(px, topY - 34, pw, 28);
+        g.lineStyle(2.5, p.ink, 0.72).lineBetween(x + w / 2, topY - 34, x + w / 2, topY - 70);
+        g.lineStyle(2, p.ink, 0.65).lineBetween(x + w / 2 - 14, topY - 56, x + w / 2 + 14, topY - 56);
+      } else {
+        // Distant industrial steel crane boom
+        const bx = x + w * 0.36;
+        g.lineStyle(3.5, p.skylineFarRoof, 0.88).lineBetween(bx, topY - 4, bx, topY - 68);
+        g.lineStyle(3.5, p.skylineFarRoof, 0.88).lineBetween(bx - 36, topY - 58, bx + 84, topY - 74);
+        g.lineStyle(1.8, p.ink, 0.68).lineBetween(bx, topY - 68, bx + 78, topY - 72);
       }
 
-      // Subtle glowing distant windows along lower skyline
-      for (let wy = topY + 22; wy < baseY - 40; wy += 32) {
-        for (let wx = x + 18; wx < x + w - 22; wx += 28) {
-          if (hash01(wx * 3 + wy * 7 + level) > 0.66) {
-            g.fillStyle(p.windowGlow, 0.24).fillRect(wx, wy, 9, 12);
-          }
+      // Crisp framed window rows with alternating lit & sky-tinted panes
+      for (let wy = topY + 18; wy < baseY - 44; wy += 28) {
+        for (let wx = x + 16; wx < x + w - 26; wx += 26) {
+          const wr = hash01(wx * 3 + wy * 7 + level);
+          const lit = wr > 0.56;
+          g.fillStyle(lit ? p.windowGlow : p.windowDark, lit ? 0.78 : 0.65).fillRect(wx, wy, 12, 16);
+          g.lineStyle(1.5, p.ink, 0.65).strokeRect(wx, wy, 12, 16);
         }
       }
 
-      x += w + 48 + Math.floor(r * 72);
+      x += w + 30 + Math.floor(r * 58);
       idx += 1;
     }
   }
@@ -579,62 +660,293 @@ export class LivingParallaxBackdrop {
   private buildNearMidground(span: number, level: number) {
     const g = this.midGfx;
     const p = this.palette;
-    const groundY = 505;
+    const groundY = 565;
+    let x = -40;
+    let idx = 0;
 
-    // Continuous low retaining wall / aqueduct parapet behind the combat lane
-    for (let x = 0; x < span; x += 260) {
-      const r = hash01(x + level * 71);
-      const wallH = 68 + Math.floor(r * 46);
-      const topY = groundY - wallH;
+    while (x < span) {
+      const r = hash01(idx * 59 + level * 71);
+      const r2 = hash01(idx * 97 + level * 29);
+      const variant = idx % 4;
 
-      if (r > 0.32) {
-        // Arched stone/brick viaduct bay
-        g.fillStyle(p.skylineMid, 0.48).fillRect(x, topY, 210, wallH + 60);
-        g.lineStyle(2.5, p.ink, 0.45).strokeRect(x, topY, 210, wallH + 60);
-        // Parapet coping strip
-        g.fillStyle(p.steelDark, 0.55).fillRect(x - 4, topY - 8, 218, 10);
-        // Dark archway cutout inside the viaduct
-        g.fillStyle(p.ink, 0.32).fillRoundedRect(x + 42, topY + 22, 126, wallH - 10, { tl: 44, tr: 44, bl: 0, br: 0 });
-        g.lineStyle(2, p.steelLight, 0.28).strokeRoundedRect(x + 42, topY + 22, 126, wallH - 10, { tl: 44, tr: 44, bl: 0, br: 0 });
-      } else {
-        // Industrial iron fence + telegraph pole
-        g.lineStyle(3, p.ink, 0.44).lineBetween(x + 12, groundY - 56, x + 235, groundY - 56);
-        for (let px = x + 16; px <= x + 230; px += 20) {
-          g.lineStyle(2.5, p.ink, 0.42).lineBetween(px, groundY - 62, px, groundY + 12);
+      if (variant === 0) {
+        // Solid hand-inked multi-story brick/stone building with cornice, pitched roof, & framed windows
+        const w = 195 + Math.floor(r * 65);
+        const h = 175 + Math.floor(r2 * 65);
+        const topY = groundY - h;
+        const wallColor = idx % 8 === 0 ? p.skylineMid : p.skylineMidAlt;
+
+        g.fillStyle(wallColor, 0.94).fillRect(x, topY, w, h + 40);
+        // Right-edge shaded side column for crisp architectural depth
+        g.fillStyle(p.skylineMidRoof, 0.34).fillRect(x + w - 22, topY, 22, h + 40);
+        // Subtle horizontal masonry band & hand-inked brick/stone clusters
+        g.fillStyle(p.skylineTrim, 0.82).fillRect(x, topY + Math.floor(h * 0.45), w, 7);
+        g.lineStyle(1.5, p.ink, 0.34);
+        for (let by = topY + 24; by < groundY - 36; by += 26) {
+          g.lineBetween(x + 6, by, x + 32, by);
+          g.lineBetween(x + 18, by, x + 18, by + 11);
+          g.lineBetween(x + w - 46, by + 11, x + w - 16, by + 11);
+          g.lineBetween(x + w - 31, by + 11, x + w - 31, by + 22);
         }
-        // Tall wooden utility pole with crossbars
-        g.fillStyle(p.woodDark, 0.6).fillRect(x + 115, groundY - 210, 10, 220);
-        g.fillStyle(p.woodDark, 0.6).fillRect(x + 90, groundY - 190, 60, 6);
-        g.fillStyle(p.woodDark, 0.6).fillRect(x + 96, groundY - 172, 48, 5);
+        // Heavy roof parapet & biome-authentic roofline
+        if (level === 4) {
+          // Ruined mossy battlements & crumbling stone teeth
+          g.fillStyle(p.skylineMidRoof, 0.96).fillRect(x - 4, topY - 10, w + 8, 12);
+          for (let mx = x + 6; mx < x + w - 28; mx += 38) {
+            if (hash01(mx + idx * 17) > 0.22) {
+              const mh = 14 + Math.floor(hash01(mx * 3) * 10);
+              g.fillStyle(p.skylineMid, 0.96).fillRect(mx, topY - 10 - mh, 24, mh);
+              g.lineStyle(2, p.ink, 0.86).strokeRect(mx, topY - 10 - mh, 24, mh);
+            }
+          }
+          // Hanging mossy ivy vines draping over the stone parapet
+          g.lineStyle(3, 0x3b6e4c, 0.88);
+          for (let vx = x + 16; vx < x + w - 18; vx += 44) {
+            const vlen = 26 + hash01(vx * 11) * 44;
+            g.lineBetween(vx, topY - 6, vx - 4, topY + vlen * 0.5);
+            g.lineBetween(vx - 4, topY + vlen * 0.5, vx + 3, topY + vlen);
+            g.fillStyle(0x4f8a5b, 0.9).fillCircle(vx - 4, topY + vlen * 0.48, 4.5).fillCircle(vx + 3, topY + vlen, 4);
+          }
+        } else {
+          g.fillStyle(p.skylineMidRoof, 0.96).fillRect(x - 6, topY - 12, w + 12, 14);
+          g.fillStyle(p.skylineTrim, 0.85).fillRect(x - 8, topY - 16, w + 16, 5);
+          if (level === 2 || level === 6) {
+            // Gothic pointed pediment + spire finial
+            g.fillStyle(p.skylineMidRoof, 0.96).fillTriangle(x + 12, topY - 14, x + w / 2, topY - 56, x + w - 12, topY - 14);
+            g.lineStyle(2.5, p.ink, 0.88).strokeTriangle(x + 12, topY - 14, x + w / 2, topY - 56, x + w - 12, topY - 14);
+            // Spire cross / obelisk needle
+            g.lineStyle(3, p.ink, 0.88).lineBetween(x + w / 2, topY - 56, x + w / 2, topY - 78);
+            if (level === 2) g.lineBetween(x + w / 2 - 8, topY - 68, x + w / 2 + 8, topY - 68);
+          } else if (r > 0.42) {
+            // Sloped tile/slate roof with shingle lines & brick chimney
+            g.fillStyle(p.skylineMidRoof, 0.96).fillPoints(
+              [
+                { x: x - 10, y: topY - 12 },
+                { x: x + 18, y: topY - 40 },
+                { x: x + w - 18, y: topY - 40 },
+                { x: x + w + 10, y: topY - 12 }
+              ],
+              true
+            );
+            g.lineStyle(1.5, p.skylineTrim, 0.25);
+            g.lineBetween(x + 4, topY - 26, x + w - 4, topY - 26);
+            g.lineStyle(2.5, p.ink, 0.88).strokePoints(
+              [
+                { x: x - 10, y: topY - 12 },
+                { x: x + 18, y: topY - 40 },
+                { x: x + w - 18, y: topY - 40 },
+                { x: x + w + 10, y: topY - 12 }
+              ],
+              true
+            );
+            g.fillStyle(p.brickMid, 0.95).fillRect(x + w - 54, topY - 62, 22, 26);
+            g.lineStyle(2.5, p.ink, 0.86).strokeRect(x + w - 54, topY - 62, 22, 26);
+          }
+        }
+        g.lineStyle(3, p.ink, 0.88).strokeRect(x, topY, w, h + 40);
+        g.lineStyle(2.5, p.ink, 0.88).strokeRect(x - 6, topY - 12, w + 12, 14);
+
+        // Detailed framed windows (arched lancets in L2/L4/L6, classic sashed panes in L1/L3)
+        const cols = Math.max(2, Math.floor((w - 36) / 52));
+        const colStep = (w - 36) / cols;
+        const archedWindows = level === 2 || level === 4 || level === 6;
+        for (let row = 0; row < 2; row++) {
+          const wy = topY + 22 + row * 68;
+          if (wy + 38 > groundY - 46) break;
+          for (let col = 0; col < cols; col++) {
+            const wx = x + 20 + col * colStep + (colStep - 30) * 0.5;
+            const lit = hash01(idx * 19 + row * 7 + col * 13 + level) > 0.45;
+            const paneColor = lit ? p.windowGlow : p.windowGlass;
+            const paneAlpha = lit ? 0.9 : 0.78;
+            if (archedWindows) {
+              g.fillStyle(p.skylineTrim, 0.9).fillRect(wx - 4, wy + 34, 36, 6);
+              g.fillStyle(paneColor, paneAlpha).fillRoundedRect(wx, wy, 28, 36, { tl: 14, tr: 14, bl: 0, br: 0 });
+              g.lineStyle(2, p.ink, 0.82).lineBetween(wx + 14, wy + 2, wx + 14, wy + 36);
+              g.lineBetween(wx, wy + 20, wx + 28, wy + 20);
+              g.lineStyle(2.5, p.ink, 0.88).strokeRoundedRect(wx, wy, 28, 36, { tl: 14, tr: 14, bl: 0, br: 0 });
+            } else {
+              // Stone lintel & sill
+              g.fillStyle(p.skylineTrim, 0.9).fillRect(wx - 3, wy - 5, 34, 5);
+              g.fillStyle(p.skylineTrim, 0.9).fillRect(wx - 4, wy + 34, 36, 6);
+              g.fillStyle(paneColor, paneAlpha).fillRect(wx, wy, 28, 34);
+              // Diagonal glint highlight
+              g.lineStyle(2, 0xffffff, lit ? 0.45 : 0.3).lineBetween(wx + 4, wy + 12, wx + 12, wy + 4);
+              g.lineStyle(2, p.ink, 0.82).lineBetween(wx + 14, wy, wx + 14, wy + 34);
+              g.lineBetween(wx, wy + 17, wx + 28, wy + 17);
+              g.lineStyle(2.5, p.ink, 0.88).strokeRect(wx, wy, 28, 34);
+            }
+          }
+        }
+        x += w + 38 + Math.floor(r * 36);
+      } else if (variant === 1) {
+        // Biome-specific mid-height landmark structure
+        const w = 210 + Math.floor(r * 55);
+        const h = 142 + Math.floor(r2 * 40);
+        const topY = groundY - h;
+
+        g.fillStyle(p.skylineMid, 0.94).fillRect(x, topY, w, h + 40);
+        g.fillStyle(p.skylineMidRoof, 0.95).fillRect(x - 6, topY - 12, w + 12, 14);
+        g.lineStyle(3, p.ink, 0.88).strokeRect(x, topY, w, h + 40);
+        g.lineStyle(2.5, p.ink, 0.88).strokeRect(x - 6, topY - 12, w + 12, 14);
+
+        if (level === 1) {
+          // L1 Schoolhouse / Rooftop Storefront with AC vent, striped awning & shutter bay
+          g.fillStyle(p.steelMid, 0.94).fillRect(x + 24, topY - 34, 42, 22);
+          g.lineStyle(2, p.ink, 0.85).strokeRect(x + 24, topY - 34, 42, 22);
+          g.lineStyle(2, p.steelLight, 0.8).lineBetween(x + 30, topY - 26, x + 58, topY - 26);
+          g.lineBetween(x + 30, topY - 20, x + 58, topY - 20);
+
+          const awningY = topY + 58;
+          const stripeW = 24;
+          for (let sx = x + 12, si = 0; sx < x + w - 26; sx += stripeW, si++) {
+            const sw = Math.min(stripeW, x + w - 12 - sx);
+            g.fillStyle(si % 2 === 0 ? p.awningAccent : p.skylineTrim, 0.95).fillRect(sx, awningY, sw, 20);
+          }
+          g.lineStyle(2.5, p.ink, 0.88).strokeRect(x + 12, awningY, w - 24, 20);
+
+          for (let wx = x + 22; wx < x + w - 46; wx += 48) {
+            g.fillStyle(p.windowGlow, 0.85).fillRect(wx, topY + 18, 32, 24);
+            g.lineStyle(2, p.ink, 0.86).strokeRect(wx, topY + 18, 32, 24);
+            g.lineBetween(wx + 16, topY + 18, wx + 16, topY + 42);
+          }
+
+          const bayW = Math.min(92, w - 64);
+          const bayX = x + Math.floor((w - bayW) / 2);
+          g.fillStyle(p.steelDark, 0.92).fillRect(bayX, awningY + 24, bayW, groundY - (awningY + 24));
+          g.lineStyle(2, p.steelLight, 0.45);
+          for (let sy = awningY + 34; sy < groundY - 20; sy += 12) {
+            g.lineBetween(bayX + 4, sy, bayX + bayW - 4, sy);
+          }
+          g.lineStyle(2.5, p.ink, 0.88).strokeRect(bayX, awningY + 24, bayW, groundY - (awningY + 24));
+        } else if (level === 2) {
+          // L2 Gothic Mausoleum Crypt with triangular pediment, iron-barred portal & stone columns
+          g.fillStyle(p.skylineMidRoof, 0.96).fillTriangle(x - 6, topY - 12, x + w / 2, topY - 46, x + w + 6, topY - 12);
+          g.lineStyle(2.5, p.ink, 0.88).strokeTriangle(x - 6, topY - 12, x + w / 2, topY - 46, x + w + 6, topY - 12);
+          // Stone pilasters
+          g.fillStyle(p.skylineTrim, 0.88).fillRect(x + 14, topY + 4, 18, h).fillRect(x + w - 32, topY + 4, 18, h);
+          g.lineStyle(2, p.ink, 0.84).strokeRect(x + 14, topY + 4, 18, h).strokeRect(x + w - 32, topY + 4, 18, h);
+          // Iron-barred crypt doorway
+          const doorW = Math.min(86, w - 84);
+          const doorX = x + Math.floor((w - doorW) / 2);
+          g.fillStyle(p.windowDark, 0.92).fillRoundedRect(doorX, topY + 32, doorW, h - 18, { tl: 40, tr: 40, bl: 0, br: 0 });
+          g.lineStyle(3, p.skylineTrim, 0.86).strokeRoundedRect(doorX, topY + 32, doorW, h - 18, { tl: 40, tr: 40, bl: 0, br: 0 });
+          for (let bx = doorX + 14; bx < doorX + doorW - 8; bx += 14) {
+            g.lineStyle(2, p.steelLight, 0.72).lineBetween(bx, topY + 44, bx, groundY);
+          }
+        } else if (level === 3) {
+          // L3 Industrial Smelter Furnace Bay with twin exhaust stacks, riveted steel hood & glowing slag grate
+          g.fillStyle(p.steelDark, 0.96).fillRect(x + 26, topY - 56, 22, 46).fillRect(x + w - 52, topY - 44, 20, 34);
+          g.lineStyle(2.5, p.ink, 0.88).strokeRect(x + 26, topY - 56, 22, 46).strokeRect(x + w - 52, topY - 44, 20, 34);
+          // Riveted steel visor beam
+          g.fillStyle(p.steelDark, 0.96).fillRect(x + 10, topY + 42, w - 20, 18);
+          g.lineStyle(2.5, p.ink, 0.88).strokeRect(x + 10, topY + 42, w - 20, 18);
+          // Glowing molten furnace grates
+          for (let gx = x + 22; gx < x + w - 48; gx += 54) {
+            g.fillStyle(p.windowGlow, 0.92).fillRect(gx, topY + 72, 38, 42);
+            g.lineStyle(2.5, p.ink, 0.9).strokeRect(gx, topY + 72, 38, 42);
+            g.lineBetween(gx + 13, topY + 72, gx + 13, topY + 114);
+            g.lineBetween(gx + 25, topY + 72, gx + 25, topY + 114);
+          }
+        } else if (level === 4) {
+          // L4 Ancient Mossy Stone Sanctuary Ruin with crumbling stone arch, rose-medallion window & ivy
+          for (let mx = x + 8; mx < x + w - 26; mx += 36) {
+            if (hash01(mx + idx * 7) > 0.25) {
+              g.fillStyle(p.skylineMid, 0.95).fillRect(mx, topY - 26, 22, 16);
+              g.lineStyle(2, p.ink, 0.85).strokeRect(mx, topY - 26, 22, 16);
+            }
+          }
+          // Glowing lavender rose-window medallion
+          g.fillStyle(p.windowGlow, 0.86).fillCircle(x + w / 2, topY + 34, 20);
+          g.lineStyle(3, p.ink, 0.88).strokeCircle(x + w / 2, topY + 34, 20);
+          g.lineStyle(2, p.ink, 0.82).lineBetween(x + w / 2 - 20, topY + 34, x + w / 2 + 20, topY + 34);
+          g.lineBetween(x + w / 2, topY + 14, x + w / 2, topY + 54);
+          // Vine-draped stone sanctuary doorway
+          const archW = 76;
+          const archX = x + Math.floor((w - archW) / 2);
+          g.fillStyle(p.windowDark, 0.88).fillRoundedRect(archX, topY + 66, archW, h - 52, { tl: 36, tr: 36, bl: 0, br: 0 });
+          g.lineStyle(4, p.skylineTrim, 0.86).strokeRoundedRect(archX, topY + 66, archW, h - 52, { tl: 36, tr: 36, bl: 0, br: 0 });
+          g.lineStyle(3, 0x3b6e4c, 0.9);
+          g.lineBetween(x + 22, topY - 4, x + 28, topY + 58);
+          g.lineBetween(x + w - 26, topY - 4, x + w - 34, topY + 66);
+        } else {
+          // L6 Dread Citadel Void Bastion with spiked iron battlements & glowing amethyst rift slits
+          for (let sx = x + 16; sx < x + w - 16; sx += 34) {
+            g.fillStyle(p.skylineMidRoof, 0.96).fillTriangle(sx - 10, topY - 12, sx, topY - 38, sx + 10, topY - 12);
+            g.lineStyle(2, p.ink, 0.88).strokeTriangle(sx - 10, topY - 12, sx, topY - 38, sx + 10, topY - 12);
+          }
+          for (let vx = x + 28; vx < x + w - 36; vx += 44) {
+            g.fillStyle(p.windowGlow, 0.92).fillRect(vx, topY + 24, 14, 68);
+            g.lineStyle(2.5, p.ink, 0.9).strokeRect(vx, topY + 24, 14, 68);
+          }
+        }
+
+        x += w + 46 + Math.floor(r * 34);
+      } else if (variant === 2) {
+        // Solid stone/brick viaduct bay with crisp stone keystone arch rim & iron railing parapet
+        const w = 215;
+        const wallH = 128 + Math.floor(r * 38);
+        const topY = groundY - wallH;
+
+        g.fillStyle(p.skylineMidAlt, 0.94).fillRect(x, topY, w, wallH + 40);
+        // Heavy stone coping cornice + decorative crenellation / iron rail on top
+        g.fillStyle(p.skylineTrim, 0.94).fillRect(x - 5, topY - 10, w + 10, 12);
+        g.lineStyle(3, p.ink, 0.88).strokeRect(x, topY, w, wallH + 40);
+        g.lineStyle(2.5, p.ink, 0.88).strokeRect(x - 5, topY - 10, w + 10, 12);
+        // Railing along top of viaduct
+        g.lineStyle(2.5, p.ink, 0.8).lineBetween(x + 4, topY - 24, x + w - 4, topY - 24);
+        for (let rx = x + 12; rx <= x + w - 12; rx += 26) {
+          g.lineBetween(rx, topY - 24, rx, topY - 10);
+        }
+        // Deep shadowed masonry alcove with highlighted stone arch border & keystone
+        g.fillStyle(p.windowDark, 0.86).fillRoundedRect(x + 42, topY + 24, w - 84, wallH - 12, { tl: 48, tr: 48, bl: 0, br: 0 });
+        g.lineStyle(5, p.skylineTrim, 0.88).strokeRoundedRect(x + 42, topY + 24, w - 84, wallH - 12, { tl: 48, tr: 48, bl: 0, br: 0 });
+        g.lineStyle(2.5, p.ink, 0.9).strokeRoundedRect(x + 39, topY + 21, w - 78, wallH - 9, { tl: 50, tr: 50, bl: 0, br: 0 });
+        // Keystone block at top of arch
+        g.fillStyle(p.skylineTrim, 0.95).fillRect(x + w / 2 - 9, topY + 14, 18, 16);
+        g.lineStyle(2, p.ink, 0.88).strokeRect(x + w / 2 - 9, topY + 14, 18, 16);
+
+        x += w + 40 + Math.floor(r2 * 40);
+      } else {
+        // Open scenic sightline bay: low stone wall + wrought-iron fence + crisp utility pole & wires
+        const spanW = 220;
+        const wallTop = groundY - 82;
+        // Low brick/stone knee-wall
+        g.fillStyle(p.skylineMid, 0.94).fillRect(x, wallTop, spanW, 110);
+        g.fillStyle(p.skylineTrim, 0.92).fillRect(x - 3, wallTop - 6, spanW + 6, 8);
+        g.lineStyle(2.5, p.ink, 0.86).strokeRect(x, wallTop, spanW, 110);
+        // Iron fence pickets above knee-wall
+        g.lineStyle(3, p.ink, 0.82).lineBetween(x + 6, wallTop - 36, x + spanW - 6, wallTop - 36);
+        for (let px = x + 12; px <= x + spanW - 12; px += 18) {
+          g.lineStyle(2.5, p.ink, 0.8).lineBetween(px, wallTop - 42, px, wallTop - 4);
+        }
+        // Crisp wooden utility pole with crossbars & insulators
+        const poleX = x + Math.floor(spanW * 0.5);
+        g.fillStyle(p.woodMid, 0.96).fillRect(poleX - 5, groundY - 270, 10, 290);
+        g.lineStyle(2.5, p.ink, 0.88).strokeRect(poleX - 5, groundY - 270, 10, 290);
+        g.fillStyle(p.woodDark, 0.96).fillRect(poleX - 32, groundY - 248, 64, 7);
+        g.fillStyle(p.woodDark, 0.96).fillRect(poleX - 24, groundY - 228, 48, 6);
+        g.lineStyle(2, p.ink, 0.85).strokeRect(poleX - 32, groundY - 248, 64, 7);
+        // Subtle overhead telegraph lines extending left & right
+        g.lineStyle(1.5, p.ink, 0.42);
+        g.lineBetween(poleX - 28, groundY - 246, x - 38, groundY - 234);
+        g.lineBetween(poleX + 28, groundY - 246, x + spanW + 38, groundY - 234);
+
+        x += spanW + 28;
       }
+      idx += 1;
     }
   }
 
-  private buildForegroundFrames(span: number, level: number) {
-    const g = this.fgGfx;
-    const p = this.palette;
-
-    // Edge-hugging foreground steel trusses & low sandbag silhouettes passing in front of camera
-    // Never cuts vertically across the center combat lane!
-    for (let x = 980; x < span; x += 1280) {
-      const variant = Math.floor(hash01(x + level * 13) * 2);
-      if (variant === 0) {
-        // Overhead steel gantry corner truss at top edge
-        g.fillStyle(p.fgDark, 0.58).fillRect(x, 0, 22, 86);
-        g.fillStyle(p.fgDark, 0.52).fillTriangle(x + 22, 0, x + 132, 0, x + 22, 72);
-        g.lineStyle(2.5, p.steelMid, 0.28).lineBetween(x + 22, 72, x + 132, 0);
-      } else {
-        // Low foreground sandbag & timber barrier along bottom screen edge
-        g.fillStyle(p.fgDark, 0.6).fillRect(x, 540, 20, 100);
-        g.fillStyle(p.fgDark, 0.55).fillRoundedRect(x - 32, 558, 92, 34, 10);
-      }
-    }
+  private buildForegroundFrames() {
+    // Keep foreground framing completely clear of HUD health bar & ground tiles
+    // so the solid inked mid/far parallax buildings and action lane stay crisp.
+    this.fgGfx.clear();
   }
 
   update(now: number) {
     const g = this.farAnimGfx;
     g.clear();
-    const camLeft = this.scene.cameras.main.scrollX * 0.42 - 220;
+    const camLeft = this.scene.cameras.main.scrollX * 0.34 - 220;
     const camRight = camLeft + this.scene.cameras.main.width + 440;
     const t = this.reducedMotion.matches ? 0 : now;
 
