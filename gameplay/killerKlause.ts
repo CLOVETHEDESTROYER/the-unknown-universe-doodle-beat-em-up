@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import {playSfx} from '../audio/gameAudio';
 import run from './klauseRun.generated.json';
+import {ElfFollowers} from './elfFollowers';
+import {loadHeroMotion,motionAsset,motionAttachment} from './heroMotion';
 
 type Sprite = Phaser.Physics.Arcade.Sprite;
 interface Hooks {
@@ -18,6 +20,7 @@ export function loadKillerKlauseAssets(load:Phaser.Loader.LoaderPlugin) {
   load.spritesheet('klause_flip',KLAUSE_ART+'killer-klause/flip-v4.png',{frameWidth:640,frameHeight:640});
   load.spritesheet('klause_fx',KLAUSE_ART+'effects/christmas-fx.png',{frameWidth:256,frameHeight:256});
   for (const role of ['medic','engineer']) {
+    loadHeroMotion(load,'elf-'+role);
     load.spritesheet('klause_elf_'+role,KLAUSE_ART+`elves/${role}.png`,{frameWidth:320,frameHeight:320});
     load.spritesheet('klause_elf_'+role+'_jump',KLAUSE_ART+`elves/${role}-jump-v2.png`,{frameWidth:320,frameHeight:320});
   }
@@ -54,6 +57,9 @@ export class KillerKlauseCombat {
   private elvesLandedAt=-9999;
   private medic:Phaser.GameObjects.Sprite;
   private engineer:Phaser.GameObjects.Sprite;
+  private followers=new ElfFollowers();
+  private engineerAnchor={x:0,y:0};
+  private visualShots:{sprite:Phaser.GameObjects.Sprite;shot:Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;dx:number;dy:number;at:number}[]=[];
   private fx:Array<{sprite:Phaser.GameObjects.Sprite;at:number;start:number;fps:number}>=[];
   private shots=0;
   private hits=0;
@@ -61,9 +67,9 @@ export class KillerKlauseCombat {
   private calls=0;
   private healing=0;
   constructor(private scene:Phaser.Scene,private hooks:Hooks) {
-    this.medic=scene.add.sprite(0,0,'klause_elf_medic',0).setOrigin(.5,.9375).setScale(.58).setDepth(19).setVisible(false);
-    this.engineer=scene.add.sprite(0,0,'klause_elf_engineer',0).setOrigin(.5,.9375).setScale(.58).setDepth(19).setVisible(false);
-    this.hud=scene.add.text(24,108,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'19px',color:'#b8f6da',stroke:'#192831',strokeThickness:5}).setScrollFactor(0).setDepth(83);
+    this.medic=scene.add.sprite(0,0,'klause_elf_medic',0).setOrigin(.5,.9375).setScale(.58).setDepth(21).setVisible(false);
+    this.engineer=scene.add.sprite(0,0,'klause_elf_engineer',0).setOrigin(.5,.9375).setScale(.58).setDepth(21).setVisible(false);
+    this.hud=scene.add.text(24,108,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'16px',color:'#b8f6da',stroke:'#192831',strokeThickness:5}).setScrollFactor(0).setDepth(83);
     this.rainbowKey=`klause_rainbow_${scene.sys.settings.key}`;
     if(scene.textures.exists(this.rainbowKey))scene.textures.remove(this.rainbowKey);
     this.rainbowTexture=scene.textures.createCanvas(this.rainbowKey,640,640);
@@ -79,7 +85,7 @@ export class KillerKlauseCombat {
     if(frameKey!==this.rainbowFrame||now-this.rainbowAt>=34){
       const frame=player.frame;
       ctx.clearRect(0,0,640,640);
-      ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,640,640);
+      ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,frame.x,frame.y,frame.cutWidth,frame.cutHeight);
       ctx.globalCompositeOperation='source-in';
       const gradient=ctx.createLinearGradient(0,0,640,0),phase=(now/1500)%1;
       for(let band=0;band<10;band++){
@@ -150,7 +156,7 @@ export class KillerKlauseCombat {
         this.effect(this.hooks.player.x,this.feet-55,12,.6);playSfx('powerup',{volume:.4,pitch:1.1});
       }
       if(helperAge>=650+this.engineerShots*550&&this.engineerShots<2){
-        this.engineerShots++;this.launchGift(this.engineer.x,this.engineer.y-48,3);
+        this.engineerShots++;this.launchGift(this.engineerAnchor.x,this.engineerAnchor.y,3,{x:this.engineer.x,y:this.engineer.y-48});
       }
     }
   }
@@ -168,31 +174,46 @@ export class KillerKlauseCombat {
     const airborne=!(body.blocked.down||body.touching.down);
     if(this.elvesAirborne&&!airborne)this.elvesLandedAt=this.clock;
     this.elvesAirborne=airborne;
+    const landing=this.clock-this.elvesLandedAt<180;
+    // Keep the original combat coordinates; visible followers can ease and fit the camera.
+    this.engineerAnchor={x:p.x-d*187,y:this.feet-(airborne||landing?60:0)-48};
+    const camera=this.scene.cameras.main;
+    const poses=this.followers.update({now:this.clock,delta,x:p.x,feet:this.feet,vy:body.velocity.y,airborne,facing:d,cameraLeft:camera.scrollX,cameraWidth:camera.width});
     for(const [i,elf] of [this.medic,this.engineer].entries()){
       const assisting=age>=350&&age<1600;
       const celebrating=age>=1600&&age<2800;
-      const following=Math.abs(body.velocity.x)>18;
+      const pose=poses[i],following=pose.phase==='run';
       const frame=assisting?8+Math.min(2,Math.floor((age-350)/400))
-        :celebrating?11:following?2+Math.floor(this.clock/110)%6:Math.floor(this.clock/480)%2;
-      const landing=this.clock-this.elvesLandedAt<180;
-      const jumpFrame=airborne?(body.velocity.y < -180?2:body.velocity.y<60?3:5):landing?6:7;
-      const jump=airborne||landing;
-      elf.setTexture('klause_elf_'+(i===0?'medic':'engineer')+(jump?'_jump':''),jump?jumpFrame:frame)
-        .setOrigin(.5,jump?.5:.9375).setVisible(p.active)
-        .setPosition(p.x-d*(105+i*82),this.feet-(jump?60:0)).setFlipX(d<0);
+        :celebrating?11:following?2+Math.floor(pose.stride/22)%6:Math.floor(this.clock/480+i)%2;
+      const role=i===0?'medic':'engineer',art=motionAsset('elf-'+role,'follow');
+      const jump=pose.phase==='air'||pose.phase==='land';
+      if(following&&!assisting&&!celebrating&&art&&this.scene.textures.exists(art.texture)){
+        elf.setTexture(art.texture,String(art.actions.run![pose.frame%8])).setOrigin(.5,art.baseline/art.cell).setScale(133.4/art.sourceHeight).setPosition(pose.x,pose.feet);
+      }else{
+        elf.setTexture('klause_elf_'+role+(jump?'_jump':''),jump?pose.frame:frame)
+          .setOrigin(.5,jump?.5:.9375).setScale(.58).setPosition(pose.x,pose.feet-(jump?66.7:0));
+      }
+      elf.setVisible(p.active).setFlipX(pose.facing<0);
     }
+    this.visualShots=this.visualShots.filter(v=>{
+      if(!v.shot.active){v.sprite.destroy();return false;}
+      const remaining=Math.max(0,1-(this.clock-v.at)/120);
+      v.sprite.setPosition(v.shot.x+v.dx*remaining,v.shot.y+v.dy*remaining).setFrame(v.shot.frame.name);
+      return true;
+    });
     this.fx=this.fx.filter(fx=>{
       const frame=Math.floor((this.clock-fx.at)*fx.fps/1000);
       if(frame>=4){fx.sprite.destroy();return false;}
       fx.sprite.setFrame(fx.start+frame);return true;
     });
-    this.hud.setText(`X / SP: ELF HELPERS · ${this.clock<this.helperReadyAt?((this.helperReadyAt-this.clock)/1000).toFixed(1)+'s':'READY'}`);
+    this.hud.setText(`ELF HELPERS · ${this.clock<this.helperReadyAt?((this.helperReadyAt-this.clock)/1000).toFixed(1)+'s':'READY'}`);
   }
-  private launchGift(x?:number,y?:number,damage=5) {
+  private launchGift(x?:number,y?:number,damage=5,visualOrigin?:{x:number;y:number}) {
     const p=this.hooks.player,d=this.facing;
     const anchor=p.texture.key==='klause_run'?run.muzzles[Number(p.frame.name)]:undefined;
-    const muzzleX=x??p.x+d*(anchor?anchor[0]-320:190)*p.scaleX;
-    const muzzleY=y??this.feet+(anchor?anchor[1]-600:-345)*p.scaleY;
+    const attachment=motionAttachment(p,'muzzle');
+    const muzzleX=x??attachment?.x??p.x+d*(anchor?anchor[0]-320:190)*p.scaleX;
+    const muzzleY=y??attachment?.y??this.feet+(anchor?anchor[1]-600:-345)*p.scaleY;
     x??=muzzleX+d*14;y??=muzzleY;
     const target=(this.hooks.enemies.getChildren() as Sprite[]).filter(e=>e.active&&d*(e.x-x!)>15&&d*(e.x-x!)<850&&this.hooks.clearLine(e))
       .sort((a,b)=>Math.abs(a.x-x!)-Math.abs(b.x-x!))[0];
@@ -203,8 +224,13 @@ export class KillerKlauseCombat {
       .setData('damage',damage).setData('pattern','present_rocket').setData('klauseProjectile',true)
       .setData('playerShotExpiresAt',this.scene.time.now+2400).setVelocity(d*Math.cos(angle)*520,Math.sin(angle)*520);
     shot.body.setAllowGravity(false).setSize(92,84,true);
+    if(visualOrigin){
+      shot.setAlpha(0);
+      const sprite=this.scene.add.sprite(visualOrigin.x,visualOrigin.y,'klause_fx',0).setScale(.55).setFlipX(d<0).setDepth(22);
+      this.visualShots.push({sprite,shot,dx:visualOrigin.x-shot.x,dy:visualOrigin.y-shot.y,at:this.clock});
+    }
     shot.once('destroy',()=>{if(this.alive&&!this.clearing&&this.scene.sys.isActive())this.effect(shot.x,shot.y,4,.65);});
-    this.effect(muzzleX,muzzleY,8,.45,d);this.shots++;this.hooks.fired();playSfx('punchSwing',{pitch:.55,volume:.65});
+    this.effect(visualOrigin?.x??muzzleX,visualOrigin?.y??muzzleY,8,.45,d);this.shots++;this.hooks.fired();playSfx('punchSwing',{pitch:.55,volume:.65});
   }
   private effect(x:number,y:number,start:number,scale:number,direction=1) {
     const sprite=this.scene.add.sprite(x,y,'klause_fx',start).setScale(scale).setFlipX(direction<0).setDepth(23);
@@ -222,14 +248,18 @@ export class KillerKlauseCombat {
     return {texture:'klause_body',frame:!grounded?vy<0?9:10:crouching?8:Math.floor(this.clock/480)%2};
   }
   read(){return {name:'Present Launcher',shots:this.shots,meleeSwings:this.swings,meleeHits:this.hits,comboStage:this.action==='melee'?this.comboIndex:0,
+    rainbow:{visible:this.rainbow.visible,source:this.rainbowFrame,alpha:this.rainbow.alpha},
     comboRemainingMs:Math.max(0,this.comboExpiresAt-this.clock),active:this.casting,
     cooldownRemainingMs:Math.max(0,this.readyAt-this.clock),fireQueued:this.clock<=this.fireBufferedUntil,helpers:{active:this.clock-this.helperAt<2800,calls:this.calls,
-      healing:this.healing,engineerShots:this.engineerShots,cooldownRemainingMs:Math.max(0,this.helperReadyAt-this.clock)}};}
+      healing:this.healing,engineerShots:this.engineerShots,cooldownRemainingMs:Math.max(0,this.helperReadyAt-this.clock),
+      avatars:[this.medic,this.engineer].map(elf=>({x:elf.x,y:elf.y,visible:elf.visible,texture:elf.texture.key,frame:elf.frame.name})),logicalEngineer:{...this.engineerAnchor}}};}
   cancel(clearEffects=false) {
     this.action=null;this.actionAt=-9999;this.resolved=true;
     this.fireBufferedUntil=-1;this.fireWasHeld=false;
     this.meleeBufferedUntil=-1;this.comboExpiresAt=-1;this.comboIndex=0;
     if(clearEffects){
+      this.followers.reset();
+      for(const v of this.visualShots)v.sprite.destroy();this.visualShots=[];
       this.helperAt=-9999;this.medic.setVisible(false);this.engineer.setVisible(false);this.clearing=true;
       for(const shot of [...this.hooks.projectiles.getChildren()])if(shot.getData('klauseProjectile'))shot.destroy();
       this.clearing=false;

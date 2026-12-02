@@ -1,0 +1,12 @@
+{
+  "id": "killer_kai-cannon",
+  "reference": "art/killer-kai-v1/seed.png",
+  "source": "C:/Users/analo/.codex/generated_images/01a1fb8b-1a83-7f20-b6b4-9b3e53448870/exec-31d3b474-b87e-42c1-bab7-e3904044dbef.png",
+  "prompt": "Create a production game sprite animation sheet for this EXACT Killer Kai design. Same curly brown hair, face, blue/silver/black armored suit, cyan chest light, blue boots; his large CYAN ARM CANNON remains on the SAME anatomical arm throughout. All poses face RIGHT in side/three-quarter platformer view. Transparent background. ONE complete sheet of EXACTLY 24 separate full-body drawings, in a perfectly regular grid of FOUR COLUMNS by SIX ROWS, equal spacious cells, no text, no numbers, no shadows, no scenery, no overlaps or cropped weapons/feet. Maintain identical body proportions and a consistent ground/hip registration and drawing scale; generous transparent margins around each cell. Keep the source illustrated pencil/crayon line style. This is fluid arcade animation, NOT 24 random poses. Rows 1 and 2: consecutive EIGHT-frame FULL RUN cycle while cannon is held pointing horizontally RIGHT, never backwards. Explicit near/far alternating legs: right-leg contact, right-leg compression, right-leg passing, right-leg lift, LEFT-leg contact (opposite lead foot!), left compression, left passing, left lift. Far leg shaded darker. Torso and cannon remain coherent; free arm counter-swings. Row3: FOUR cannon-ready airborne poses: push-off, rising with legs folding, floating apex unfolding, falling with feet reaching down. Cannon continues pointing right. Row4: FOUR subtle breathing idle poses, planted feet and steady head proportions. Row5: TWO accelerating start poses then TWO decelerating stop poses, feet braced but no slide. Row6: THREE consecutive landing poses (compression, rebound, standing recovery), followed by one neutral cannon-ready standing pose. The same character, face, cannon hand and scale in EVERY cell. Head and feet must follow the same anatomically plausible body; no twisted torsos. Produce the entire coherent sheet in one edit. Large high-resolution portrait sheet.",
+  "grid": [
+    4,
+    6
+  ],
+  "count": 24,
+  "tool": "built-in image_gen"
+}

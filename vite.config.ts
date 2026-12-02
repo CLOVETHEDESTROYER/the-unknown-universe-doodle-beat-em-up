@@ -117,6 +117,16 @@ function pruneRedundantDistAssets(): Plugin {
       const missing = storyImages.filter(image => !fs.existsSync(path.join(outDir, image.replace(/^\//, ''))));
       if (missing.length) throw new Error('Missing published story artwork: ' + missing.join(', '));
 
+      const motion = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'gameplay/heroMotion.generated.json'), 'utf8')) as {assets:Record<string,{url:string}>};
+      for (const asset of Object.values(motion.assets)) {
+        const atlasPath = path.join(outDir, asset.url.replace(/^\//, ''));
+        if (!fs.existsSync(atlasPath)) throw new Error('Missing published motion atlas: ' + asset.url);
+        const atlas = JSON.parse(fs.readFileSync(atlasPath, 'utf8')) as {textures:{image:string}[]};
+        for (const page of atlas.textures) {
+          if (!fs.existsSync(path.join(path.dirname(atlasPath), page.image))) throw new Error('Missing published motion page: ' + page.image);
+        }
+      }
+
       if (removedFiles > 0) {
         console.log(
           `[prune-redundant-dist-assets] Pruned ${removedFiles} redundant files (${(removedBytes / 1048576).toFixed(1)} MB) from ${path.basename(outDir)}/`

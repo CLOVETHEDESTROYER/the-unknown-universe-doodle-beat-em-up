@@ -1,0 +1,22 @@
+{
+  "id": "xgod-down",
+  "hero": "xgod",
+  "family": "down",
+  "grid": [
+    4,
+    1
+  ],
+  "count": 4,
+  "reference": "art/motion-polish-v1/references/xgod-blaster.png",
+  "prompt": "Create EXACTLY FOUR full-body side-view right-facing airborne sprite drawings in ONE HORIZONTAL ROW, equal spacious cells, native transparent background, no scenery, no shadows, no text or labels. Preserve the EXACT X-God design in reference: lime hair, black X eyes, white smile tee, orange cargo pants, black sneakers with lime trim, exact white/green blaster held with both hands. The blaster MUST POINT STRAIGHT VERTICALLY DOWN in ALL FOUR drawings. Four consecutive airborne phases: push-off with feet stretching, ascent with knees folded, floating apex beginning to extend legs, descent with legs reaching to land. Same anatomy and proportions, consistent head and feet directions, no rotating the whole sprite, barrel aim independent of legs.",
+  "actions": {
+    "jump": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-dee4e497-d1aa-4b0e-af31-543555e697fc.png"
+}

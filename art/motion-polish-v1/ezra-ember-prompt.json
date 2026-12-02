@@ -1,0 +1,40 @@
+{
+  "id": "ezra-ember",
+  "hero": "ezra",
+  "family": "ember",
+  "grid": [
+    4,
+    3
+  ],
+  "count": 12,
+  "reference": "art/motion-polish-v1/references/ezra-ember.png",
+  "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Keep the EXACT ember equipment from the reference throughout every pose.",
+  "actions": {
+    "idle": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "start": [
+      4,
+      5
+    ],
+    "stop": [
+      6,
+      7
+    ],
+    "land": [
+      8,
+      9,
+      10
+    ]
+  },
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-24395e27-8035-4298-91fb-c8b74fe58a26.png",
+  "alphaRepair": {
+    "prompt": "Remove ONLY the entire background of this sprite sheet. Make the background genuinely transparent alpha=0 everywhere outside the twelve characters, including spaces between arms/legs, around hair and equipment, and between the cells. Preserve ALL TWELVE original character drawings, their exact positions, sizes, poses, colors and details. Do not redraw, rearrange, add outlines, add shadows or change any clothing or equipment. Keep the exact FOUR COLUMNS by THREE ROWS layout and canvas aspect ratio. Preserve white shoe/clothing details and all colored sprite pixels. Output native transparent PNG, not a gray/white/checkerboard painted background.",
+    "tool": "built-in image_gen",
+    "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-66666837-b7c0-432d-9120-90151a599f4b.png"
+  }
+}

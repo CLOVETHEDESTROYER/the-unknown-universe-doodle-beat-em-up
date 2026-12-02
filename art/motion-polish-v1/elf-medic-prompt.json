@@ -1,0 +1,17 @@
+{
+  "id": "elf-medic",
+  "prompt": "undefinedThis is the SAME SMALL FEMALE CHRISTMAS ELF medic shown in the reference, preserve her face, pointed ears, outfit, colors, hat and gear. Green hat with gold bell, brown curls, red scarf, cream tunic/medical bag with green cross, brown curled boots. Every frame is the same elf facing right. Cloth, hair and hat have subtle follow-through, not huge flapping. Keep equipment consistent. Do not add guns or another character. Especially make near and far feet alternate correctly across the eight-frame run.",
+  "references": [
+    "art/motion-polish-v1/references/elf-medic.png"
+  ],
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-2cf9540c-bf63-489a-b5af-788288ea32d4.png",
+  "acceptedLayout": {
+    "count": 8,
+    "grid": [
+      4,
+      2
+    ]
+  },
+  "reproductionPrompt": "Generate exactly eight isolated, right-facing full-body running frames for the referenced elf in one 4-column by 2-row strip, native transparent background, no labels or numbers; one consistent scale; alternate near/far foot contacts; preserve face, outfit, hat and equipment. This is the SAME SMALL FEMALE CHRISTMAS ELF medic shown in the reference, preserve her face, pointed ears, outfit, colors, hat and gear. Green hat with gold bell, brown curls, red scarf, cream tunic/medical bag with green cross, brown curled boots. Every frame is the same elf facing right. Cloth, hair and hat have subtle follow-through, not huge flapping. Keep equipment consistent. Do not add guns or another character. Especially make near and far feet alternate correctly across the eight-frame run."
+}

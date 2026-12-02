@@ -1,0 +1,9 @@
+{
+  "id": "xgod-up-diag",
+  "prompt": "Make ONE production animation sheet of the EXACT referenced game hero and equipment, preserving identity, face, colors, costume, weapon hand and illustrated ink/crayon style. Native TRANSPARENT background (alpha); no scenery, labels, cell outlines, cast shadows, or text. Exactly 24 full-body right-facing drawings in FOUR COLUMNS by SIX ROWS, equal spacious cells, one consistent scale and root registration. Row1 and Row2: eight consecutive run frames, with a COMPLETE alternating near/far foot cycle: near contact/down/passing/up, FAR contact/down/passing/up. The second contact must visibly have the OTHER leg forward; no duplicate half cycles. Row3: four jump phases (push-off, ascent, apex, descending reach). Row4: FOUR subtle breathing standing idles, BOTH FEET ALWAYS PLANTED on the SAME line, NO flying idle poses. Row5: two start acceleration poses followed by two braking/stop poses. Row6: three landing recovery poses (compression, rebound, recovered stance), then one neutral reference pose. Maintain anatomy, consistent proportions, fully intact weapons, clear silhouette, generous padding. No twisted head/feet directions, no changing hands, no clipping. Produce all frames in one coherent sequence sheet. X-God has lime spiky hair, two black X eyes, white smile-logo tee, orange cargo pants, black/white sneakers with lime trim. Holds the identical white/green ink-marker blaster with both hands and aims it DIAGONALLY UP AND RIGHT at 45 degrees in EVERY pose, including ALL run, jump, idle and transitions. Feet perform natural run independent from raised arms.",
+  "references": [
+    "art/motion-polish-v1/references/xgod-blaster.png"
+  ],
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-e366cc2c-8eff-46b5-b0ac-e177c58c668f.png"
+}

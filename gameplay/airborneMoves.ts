@@ -6,6 +6,7 @@ import {HERO_MOBILITY,hasNewMobilityArt} from './heroMobility';
 import {sizeCharacter} from './characterSizing';
 import {SHADOW_ART} from './shadowKid';
 import {ELYTRON_ART} from './elytron';
+import {motionAsset} from './heroMotion';
 
 type Enemy = Phaser.Physics.Arcade.Sprite;
 type BombPhase = 'ready' | 'windup' | 'diving' | 'landing';
@@ -250,7 +251,7 @@ export class AirborneMoves {
   present(obscured: boolean, hidePlayer: boolean, crouch?:{equipment:string;firing:boolean}) {
     if (!this.alive || !this.hooks.player.active) return;
     const now = this.scene.time.now, age = now-this.jumpAt;
-    const spin = this.jumpAt>=0&&age>=0&&age<420;
+    const spin = this.jumpAt>=0&&age>=0&&age<(this.hero==='killer_klause'?500:420);
     const duck=Boolean(crouch)&&hasNewMobilityArt(this.hero)&&this.hero!=='elytron'&&!this.busy;
     const visible = !obscured && (this.busy || spin || duck);
     this.actor.setVisible(visible);
@@ -267,9 +268,14 @@ export class AirborneMoves {
       if(this.hero==='turkey_king')this.actor.setTexture('turkey_king_body',this.phase==='landing'?11:this.phase==='windup'?8:this.phase==='diving'||this.body.velocity.y>0?10:9).setOrigin(.5,600/640);
       if(this.hero==='killer_klause'){
         this.actor.setTexture('klause_body',this.phase==='landing'?15:this.phase==='windup'?8:this.phase==='diving'?14:this.body.velocity.y>0?10:9);
-        if(this.phase==='ready'&&age<420){
-          this.actor.setTexture('klause_flip',Math.min(7,Math.floor(age/52.5)))
-            .setOrigin(.5,.5).setPosition(this.hooks.player.x,this.body.center.y).setAngle(0);
+        const art=motionAsset('killer_klause','launcher');
+        if(this.phase==='ready'&&age<500){
+          if(art&&this.scene.textures.exists(art.texture)&&(age<45||age>=420)){
+            const transition=age<45?art.actions.flipEntry?.[0]:art.actions.jump?.[age<460?2:3];
+            this.actor.setTexture(art.texture,String(transition??art.actions.jump![1]))
+              .setOrigin(.5,art.baseline/art.cell).setScale(240/art.sourceHeight).setPosition(this.hooks.player.x,this.body.bottom).setAngle(0);
+          }else this.actor.setTexture('klause_flip',Math.min(7,Math.max(0,Math.floor((age-45)/46.875))))
+            .setOrigin(.5,.5).setPosition(this.hooks.player.x,this.body.bottom-120).setScale(240/420).setAngle(0);
         }else this.actor.setOrigin(.5,.9375).setPosition(this.hooks.player.x,this.body.bottom).setAngle(0);
       }
       if(this.hero==='xgod'){

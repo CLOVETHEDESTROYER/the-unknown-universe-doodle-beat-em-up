@@ -54,7 +54,7 @@ export class SignatureSpecialRuntime {
     if(hero==='killer_kai')this.thunder=new KaiThunderfall(scene,{enemies:hooks.enemies,projectiles:hooks.projectiles,
       floor:hooks.floor,damage:(enemy,amount)=>{const hit=hooks.damage(enemy,amount,true);if(hit)this.state.hits++;return hit;}});
     if(hero==='ezra')this.pillar=scene.add.image(0,0,'signature_pillar','0').setOrigin(.5,248/256).setDepth(23).setVisible(false);
-    this.hud=scene.add.text(24,108,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'22px',
+    this.hud=scene.add.text(24,108,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'16px',
       color:'#fff3d2',stroke:'#19182e',strokeThickness:4}).setScrollFactor(0).setDepth(82);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.destroy());
   }

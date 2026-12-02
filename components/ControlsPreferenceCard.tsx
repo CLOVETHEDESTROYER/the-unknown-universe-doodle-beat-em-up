@@ -15,10 +15,12 @@ const MODES: { id: TouchControlsMode; label: string }[] = [
 
 interface ControlsPreferenceCardProps {
   showQuickReference?: boolean;
+  chargeEnabled?: boolean;
 }
 
 const ControlsPreferenceCard: React.FC<ControlsPreferenceCardProps> = ({
-  showQuickReference = false
+  showQuickReference = false,
+  chargeEnabled = false
 }) => {
   const [mode, setMode] = useState<TouchControlsMode>(() => getTouchControlsMode());
   const [padName, setPadName] = useState<string | null>(() => getConnectedGamepadName());
@@ -78,7 +80,7 @@ const ControlsPreferenceCard: React.FC<ControlsPreferenceCardProps> = ({
             <span className="font-bold text-slate-900">Jump / Slam:</span> Z / Up · A
           </div>
           <div>
-            <span className="font-bold text-slate-900">Fire / Charge:</span> Space / C · X / RT
+            <span className="font-bold text-slate-900">{chargeEnabled ? "Fire / Charge:" : "Primary attack:"}</span> Space / C · X / RT
           </div>
           <div>
             <span className="font-bold text-slate-900">Ink Grenade:</span> G / E · B / RB

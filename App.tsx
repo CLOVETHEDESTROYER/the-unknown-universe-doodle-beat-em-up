@@ -1009,6 +1009,7 @@ const App: React.FC = () => {
             playerSprite={playerSprite}
             level={stats.level}
             selectedCharacterId={selectedCharacterId}
+            equipment={stats.equipment?.active ?? (selectedCharacterId === 'xgod' || selectedCharacterId === 'killer_kai' ? 'blaster' : 'hands')}
             saveError={saveError}
             audioSettings={audioSettings}
             cameraMotionOption={cameraMotionOption}
