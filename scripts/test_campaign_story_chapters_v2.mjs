@@ -23,6 +23,12 @@ const place=(x,y)=>page.evaluate(({x,y})=>window.__unknownPlatformerSetPlayerPos
 const ground=level=>wait(s=>s.mode==='platforming'&&s.level===level&&s.player?.grounded);
 const advance=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
 const shipPlace=(x,y)=>page.evaluate(({x,y})=>window.__unknownFlightSetShipPosition(x,y),{x,y});
+async function continueResults(){
+  await wait(s=>s.mode==='level-results');
+  await page.getByRole('button',{name:/Continue adventure|Visit Kai.s Workshop/}).click();
+  await wait(s=>s.mode==='workshop');
+  await page.getByRole('button',{name:'Continue story',exact:false}).click();
+}
 async function story(level,index=0){
   const s=await wait(s=>s.mode==='campaign-story'&&s.chapter===`level${level}`&&s.index===index&&!s.busy);
   assert(s.image.loaded&&!s.image.error);assert.equal(await page.locator('canvas').count(),0);
@@ -49,6 +55,7 @@ async function killGroundBoss(level){
   assert.equal(s.bossDeath.bossId,level===3?'ink_behemoth':'kilina');
   await shot(`level${level}-actual-defeat`);
   await place(s.progress.levelEndX,520);
+  await continueResults();
   const ending=await story(level);assert(ending.resume.score>=s.progress.score+900);
   return ending.resume;
 }
@@ -104,10 +111,11 @@ async function killPursuerAndLand(){
   s=await read();assert(s.flight.finaleDefeated);assert.equal(s.combat.kills,1);
   const phases=new Set();
   for(let elapsed=0;elapsed<15000;elapsed+=150){
-    s=await read();if(s.mode==='campaign-story')break;
+    s=await read();if(s.mode==='level-results')break;
     phases.add(s.flight.phase);await advance(150);
   }
   assert(phases.has('landing')&&phases.has('disembark'),'Real landing/disembark precedes ending');
+  await continueResults();
   return (await story(5)).resume;
 }
 try{

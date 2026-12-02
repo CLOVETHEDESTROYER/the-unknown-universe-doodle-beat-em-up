@@ -21,7 +21,6 @@ const DIRECT_ASSET_KEEP = new Set([
 
 const SUPERSEDED_DIST_DIRS = [
   'mobile-v1',
-  'cutscenes/prologue-v1',
   'characters/turkey-king-v1',
   'characters/turkey-king-v2'
 ];
@@ -101,6 +100,22 @@ function pruneRedundantDistAssets(): Plugin {
 
       // 4. Remove internal review-only HTML pages from production output.
       track(path.join(outDir, 'seasonal/christmas-v1/review.html'));
+
+      // The expanded prologue deliberately reuses four original panels. Check
+      // every published chapter after pruning so shared artwork cannot vanish.
+      const storyImages: string[] = [];
+      for (const chapter of ['prologue-v2', 'level1-v1', 'level2-v1', 'level3-v1', 'level4-v1', 'level5-v1', 'level6-v1']) {
+        const scenes = JSON.parse(fs.readFileSync(
+          path.resolve(__dirname, 'public/cutscenes', chapter, 'scenes.json'), 'utf8'
+        )) as { image: string }[];
+        storyImages.push(...scenes.map(scene => scene.image.replace(/\.png$/, '.webp')));
+      }
+      const christmas = JSON.parse(fs.readFileSync(
+        path.resolve(__dirname, 'public/seasonal/christmas-v1/story/manifest.json'), 'utf8'
+      )) as { panels: { image: string }[] };
+      storyImages.push(...christmas.panels.map(panel => '/seasonal/christmas-v1/' + panel.image));
+      const missing = storyImages.filter(image => !fs.existsSync(path.join(outDir, image.replace(/^\//, ''))));
+      if (missing.length) throw new Error('Missing published story artwork: ' + missing.join(', '));
 
       if (removedFiles > 0) {
         console.log(

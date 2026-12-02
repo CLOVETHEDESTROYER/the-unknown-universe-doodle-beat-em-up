@@ -25,6 +25,8 @@ async function win(){
  await wait(s=>!s.celebration.active);let s=await read();assert.equal(s.bossDeath.bossId,'void_regent');
  assert.equal(await page.locator('.campaign-story').count(),0,'No finale before exit');
  await page.evaluate(x=>window.__unknownPlatformerSetPlayerPosition(x,520),s.progress.levelEndX);
+ await wait(s=>s.mode==='level-results');
+ await page.getByRole('button',{name:/Continue adventure|View ending/}).click();
  return wait(s=>s.mode==='campaign-story'&&s.chapter==='level6'&&!s.busy);
 }
 async function bounds(){
