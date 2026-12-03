@@ -26,3 +26,5 @@
 @media(min-width:761px){.workshop-v2-header h1{font-size:42px}.crate-offer-description{padding-top:5px;padding-bottom:14px}}
 @media(min-width:521px) and (max-width:760px){.crate-art-button{height:185px}.crate-art-button .crate-sprite{width:245px;left:calc(50% - 122.5px);top:-49px}}
 @media(max-width:520px){.crate-art-button{height:225px}.crate-art-button .crate-sprite{width:285px;left:calc(50% - 142.5px);top:-55px}}
+
+.workshop-loadout button{min-height:44px;padding:8px 12px;border:1px solid #8b9d8e;border-radius:8px;background:#fffdf6;color:#253e36}.workshop-loadout button:disabled{opacity:.5}

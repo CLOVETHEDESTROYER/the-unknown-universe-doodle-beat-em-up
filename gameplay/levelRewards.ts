@@ -13,7 +13,7 @@ export interface LevelResult {
 }
 export interface PendingResult { result: LevelResult; campaign: CampaignSave;stage?:'results'|'shop';purchases?:SupplyId[] }
 export interface Wallet { version: 1; gold: number; receipts: string[]; pending: PendingResult | null;owned:ShopItemId[];equipped:CosmeticLoadout;
-  inventory:Partial<Record<SupplyId,number>>;cards:CardId[];crateReveal:CrateReveal|null;cratesOpened:number }
+  inventory:Partial<Record<SupplyId,number>>;cards:CardId[];crateReveal:CrateReveal|null;cratesOpened:number;gems?:number }
 export const emptyWallet = (): Wallet => ({version:1,gold:0,receipts:[],pending:null,owned:[],equipped:{...DEFAULT_COSMETICS},
   inventory:{},cards:[],crateReveal:null,cratesOpened:0});
 

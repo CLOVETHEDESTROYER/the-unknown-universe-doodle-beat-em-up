@@ -62,7 +62,7 @@ try{
     const legendary={epic:0,legendary:0};
     for(let i=0;i<2000;i++){const next=m.openWorkshopCrate(base,'legendary',random);check(next.crateReveal.reward.rarity==='epic'||next.crateReveal.reward.rarity==='legendary','Legendary minimum tier');legendary[next.crateReveal.reward.rarity]++;}
     check(Math.abs(legendary.legendary/2000-.25)<.04,'Legendary odds drift');
-    const complete={...base,owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
+    const complete={...base,gold:1e9,gems:1e9,owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
     check(m.lootPool(complete,'normal').every(reward=>catalog.isSupply(reward.id)),'Permanent duplicates must leave pool');
     check(m.lootOdds(complete,'legendary').find(tier=>tier.rarity==='epic').chance===1,'Exhausted tiers must renormalize');
     const full={...complete,inventory:Object.fromEntries(catalog.SHOP_ITEMS.filter(item=>catalog.isSupply(item.id)).map(item=>[item.id,999]))};
@@ -157,6 +157,11 @@ try{
   await page.getByRole('button',{name:'View Dragonlight Vanguard',exact:true}).click();await page.locator('.collectible-viewer>img').evaluate(image=>image.decode());
   assert(await page.locator('.collectible-viewer>img').evaluate(image=>image.naturalWidth===1024&&!image.src.includes('-poster')));await shot('mythic-full-art');await page.keyboard.press('Escape');
   await page.reload();await page.getByLabel('Shop wallet',{exact:true}).click();await until(s=>s.mode==='workshop');assert.deepEqual((await wallet()).cards,['xgod-dragonlight']);assert.equal((await wallet()).gold,4600);
+  await seed({...oldWallet,gold:5000});await forceReward('gem-pouch');await open();await page.getByRole('button',{name:'Skip animation',exact:true}).click();await until(s=>s.cratePhase==='revealed');
+  assert.equal((await wallet()).gems,5);assert.equal((await wallet()).gold,4875);await shot('gem-pouch-reveal');
+  await page.reload();await page.getByLabel('Shop wallet',{exact:true}).click();await until(s=>s.cratePhase==='revealed');assert.equal((await wallet()).gems,5);await collect();
+  await page.getByRole('button',{name:'Exchange 5 gems for 100 Gold',exact:true}).click();assert.equal((await wallet()).gems,0);assert.equal((await wallet()).gold,4975);await shot('gem-exchanged');
+  assert(await page.getByRole('button',{name:'Exchange 5 gems for 100 Gold',exact:true}).isDisabled());
   // Gallery composition and every generated file are verified using a complete review fixture.
   const fixture=await page.evaluate(async()=>{const c=await import('/gameplay/collectibleCards.ts'),s=await import('/gameplay/shopCatalog.ts'),w=await import('/gameplay/levelRewards.ts');return {...w.emptyWallet(),gold:1500,cards:c.COLLECTIBLE_CARDS.map(card=>card.id),owned:s.SHOP_ITEMS.filter(item=>!s.isSupply(item.id)).map(item=>item.id),inventory:Object.fromEntries(s.SHOP_ITEMS.filter(item=>s.isSupply(item.id)).map(item=>[item.id,2]))};});
   await seed(fixture);await page.getByRole('button',{name:/^Character gallery/}).click();
