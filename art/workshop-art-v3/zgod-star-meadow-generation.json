@@ -1,0 +1,14 @@
+{
+  "id": "zgod-star-meadow",
+  "hero": "zgod",
+  "name": "Star Meadow",
+  "series": "Mythic Legends",
+  "style": "Watercolor storybook",
+  "value": 350,
+  "description": "Z-God follows a little trail of starlight through a moonlit meadow.",
+  "reference": "public/cards/z-god-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same LITTLE GIRL Z-God: brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings, pink sneakers, expressive round eyes. Keep her small child proportions and exact identity. She kneels on one knee and cups a tiny golden star above a meadow of soft blue flowers, scattered little light trails curling behind her; lavender dusk and a luminous crescent moon. Delicate textured watercolor plus fine ink, gentle pink/gold/blue palette, warm wonder. No extra characters.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-c87668b2-747b-4a07-bed7-7aa0e4afb67d.png",
+  "localSource": "cards/zgod-star-meadow-source.png"
+}

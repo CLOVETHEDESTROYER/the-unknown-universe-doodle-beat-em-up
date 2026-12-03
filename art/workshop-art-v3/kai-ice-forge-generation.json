@@ -1,0 +1,14 @@
+{
+  "id": "kai-ice-forge",
+  "hero": "killer_kai",
+  "name": "The Ice Forge",
+  "series": "Winter Wonders",
+  "style": "Miniature 3D workshop",
+  "value": 650,
+  "description": "Kai builds a tiny snow machine with a little cyan-powered ingenuity.",
+  "reference": "public/cards/killer-kai-card-v2.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young curly-brown-haired Kai, blue/black armor and integrated CYAN ARM CANNON from reference. Kneeling in a cozy miniature winter engineering shed, using a gentle cyan beam from his cannon forearm to polish a small unbranded toy snowcat vehicle on a workbench. The cannon is NOT replaced by a hand. Neatly arranged brass tools, little snowflakes beyond a round window, warm amber lights reflecting blue armor. Premium handcrafted miniature 3D diorama with sculpted details and shallow depth of field, whimsical precise engineering, no writing.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-a8cb2fb4-16ed-4368-819d-6c29b3441976.png",
+  "localSource": "cards/kai-ice-forge-source.png"
+}

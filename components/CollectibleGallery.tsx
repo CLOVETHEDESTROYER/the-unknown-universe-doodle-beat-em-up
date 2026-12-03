@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {CHARACTER_CONFIGS,CHARACTER_IDS} from '../characters';
-import {COLLECTIBLE_CARDS,cardArt,type CardId} from '../gameplay/collectibleCards';
+import {COLLECTIBLE_CARDS,cardArt,cardPoster,type CardId} from '../gameplay/collectibleCards';
 import {rarityForValue} from '../gameplay/workshopCrates';
 import './CollectibleGallery.css';
 
@@ -12,7 +12,7 @@ export default function CollectibleGallery({owned}:{owned:readonly CardId[]}){
   const visible=COLLECTIBLE_CARDS.filter(entry=>(hero==='all'||entry.hero===hero)&&(series==='all'||entry.series===series)&&(!collectedOnly||owned.includes(entry.id)));
   useEffect(()=>{if(view)dialog.current?.showModal();else dialog.current?.close();},[view]);
   return <section className="collectible-gallery" aria-labelledby="collectible-gallery-title">
-    <div className="collection-heading"><div><span className="collection-eyebrow">THE COLLECTION · VOLUME 01</span><h2 id="collectible-gallery-title">Characters. Reimagined.</h2><p>Different worlds. Different styles. Your favorite heroes.</p></div><strong data-testid="gallery-count">{owned.length}<span> / {COLLECTIBLE_CARDS.length} collected</span></strong></div>
+    <div className="collection-heading"><div><span className="collection-eyebrow">THE COLLECTION</span><h2 id="collectible-gallery-title">Characters. Reimagined.</h2><p>Different worlds. Different styles. Your favorite heroes.</p></div><strong data-testid="gallery-count">{owned.length}<span> / {COLLECTIBLE_CARDS.length} collected</span></strong></div>
     <div className="collection-filters">
       <label>Character<select aria-label="Character" value={hero} onChange={event=>setHero(event.target.value)}><option value="all">All characters</option>{CHARACTER_IDS.map(id=><option key={id} value={id}>{CHARACTER_CONFIGS[id].name==='???'?'Shadow Kid':CHARACTER_CONFIGS[id].name}</option>)}</select></label>
       <label>Series<select aria-label="Series" value={series} onChange={event=>setSeries(event.target.value)}><option value="all">All series</option>{[...new Set(COLLECTIBLE_CARDS.map(card=>card.series))].map(name=><option key={name}>{name}</option>)}</select></label>
@@ -22,7 +22,7 @@ export default function CollectibleGallery({owned}:{owned:readonly CardId[]}){
       const has=owned.includes(entry.id),rarity=rarityForValue(entry.value);
       return <button type="button" key={entry.id} className={`collectible-card rarity-${rarity} ${has?'is-owned':'is-locked'}`} disabled={!has}
         aria-label={has?`View ${entry.name}`:`Locked: ${entry.name}`} data-card-id={entry.id} onClick={()=>setView(entry.id)}>
-        <div className="collectible-art">{has?<img src={cardArt(entry.id)} alt={entry.description} width={512} height={768} loading="lazy"/>:<div className="collectible-lock" aria-hidden="true"><span>?</span><small>{entry.series==='Beyond the Page'?'BEYOND THE PAGE':entry.series==='Harvest Party'?'HARVEST PARTY':'STYLE SWITCH'}</small></div>}
+        <div className="collectible-art">{has?<img src={cardPoster(entry.id)} alt={entry.description} width={512} height={768} loading="lazy"/>:<div className="collectible-lock" aria-hidden="true"><span>?</span><small>{entry.series.toUpperCase()}</small></div>}
           <span className="collectible-rarity">{rarity}</span>{has&&<span className="collectible-owned">✓ Collected</span>}</div>
         <div className="collectible-caption"><span>{entry.style}</span><h3>{entry.name}</h3><small>{has?'Tap to view full artwork':'Discover in a crate'}</small></div>
       </button>;

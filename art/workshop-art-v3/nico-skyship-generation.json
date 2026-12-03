@@ -1,0 +1,14 @@
+{
+  "id": "nico-skyship",
+  "hero": "nico",
+  "name": "Skyship Lookout",
+  "series": "Mythic Legends",
+  "style": "Adventure comic cover",
+  "value": 600,
+  "description": "Nico takes the lookout post on a skyship sailing through sunlit clouds.",
+  "reference": "public/cards/nico-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the exact young Nico design from the reference, his face, hairstyle, skin tone, white sleeveless vest, dog tags, olive cargo trousers, black fingerless gloves and brown boots and huge signature rocket launcher. He leans forward from the wooden bow of a compact fantasy skyship, launcher slung on one shoulder, other hand steady on a rope rail; delighted adventurous grin. Billowing cream sails, bright blue sky, floating rock islands far below, warm sun. Premium cel-painted adventure comic cover with expressive contours. No crew or unrelated characters; no weapons firing.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-bf8c83b5-7273-4f34-8f38-243e6e04ea33.png",
+  "localSource": "cards/nico-skyship-source.png"
+}

@@ -1,0 +1,182 @@
+{
+  "generator": "Built-in ImageGen",
+  "collection": "Mythic Legends and Winter Wonders",
+  "cards": [
+    {
+      "id": "xgod-dragonlight",
+      "hero": "xgod",
+      "name": "Dragonlight Vanguard",
+      "series": "Mythic Legends",
+      "style": "Painted fantasy cover",
+      "value": 1000,
+      "description": "Lime spikes and a blazing blade shine above a misty mountain sanctuary.",
+      "reference": "public/cards/xgod-current-v2.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Young lime-spiky-haired boy, BOTH eyes are simple BLACK X shapes, white shirt with yellow stitched smile emblem, orange cargo trousers, black/lime sneakers; his same face and young proportions. Atop a wind-carved mountain staircase, he raises his ornate flame sword into a spiral of golden dragon-shaped FIRE (a magical flame shape, not a second creature). A short orange cloak and small bronze shoulder accents can embellish his original outfit. Dawn teal mountains, floating ember petals, heroic low camera, premium painterly fantasy cover with bold ink contours and tactile color. No helmet covering the hair."
+    },
+    {
+      "id": "kai-clockwork",
+      "hero": "killer_kai",
+      "name": "Clockwork Guardian",
+      "series": "Mythic Legends",
+      "style": "Steampunk comic",
+      "value": 650,
+      "description": "Kai keeps watch over a fantastical city of brass gears and blue light.",
+      "reference": "public/cards/killer-kai-card-v2.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young curly-brown-haired cyborg boy in blue/black armor, normal expressive human face and glowing CYAN arm cannon; keep the cannon as his forearm weapon, not a handheld rifle. Braced on a broad brass clocktower gear above a whimsical steampunk city, one knee bent, cannon shining cyan. Clock faces without numbers, copper pipes, warm clouds and cool blue engineering lights. Richly inked steampunk comic illustration, dynamic perspective, strong readable silhouette, confident young engineer."
+    },
+    {
+      "id": "barrett-honeywood",
+      "hero": "barrett",
+      "name": "Honeywood Sentinel",
+      "series": "Mythic Legends",
+      "style": "Painted woodland storybook",
+      "value": 400,
+      "description": "The Bear stands guard among amber leaves and enormous hollow trees.",
+      "reference": "public/cards/barrett-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same wild young boy with spiky brown hair, golden eyes, pointed toothy grin, brown shaggy fur shoulders, oversized FURRY BEAR CLAW arms with long ivory claws, torn dark trousers, red/black sneakers. He is crouched proudly on a huge mossy tree root in an amber-lit woodland, giant hollow trees and a few fireflies, playful protective expression. The claws remain his natural stylized bear gauntlets/arms; no human warrior beard, no generic animal bear. Lush painted storybook art with etched ink details, autumn green/gold atmosphere."
+    },
+    {
+      "id": "nico-skyship",
+      "hero": "nico",
+      "name": "Skyship Lookout",
+      "series": "Mythic Legends",
+      "style": "Adventure comic cover",
+      "value": 600,
+      "description": "Nico takes the lookout post on a skyship sailing through sunlit clouds.",
+      "reference": "public/cards/nico-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the exact young Nico design from the reference, his face, hairstyle, skin tone, white sleeveless vest, dog tags, olive cargo trousers, black fingerless gloves and brown boots and huge signature rocket launcher. He leans forward from the wooden bow of a compact fantasy skyship, launcher slung on one shoulder, other hand steady on a rope rail; delighted adventurous grin. Billowing cream sails, bright blue sky, floating rock islands far below, warm sun. Premium cel-painted adventure comic cover with expressive contours. No crew or unrelated characters; no weapons firing."
+    },
+    {
+      "id": "ezra-cinder-crown",
+      "hero": "ezra",
+      "name": "Cinder Crown",
+      "series": "Mythic Legends",
+      "style": "Volcanic fantasy painting",
+      "value": 1000,
+      "description": "A halo of ember sparks crowns Ezra above a glowing river of lava.",
+      "reference": "public/cards/ezra-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same youthful Ezra with vivid red/orange flame hair, orange glowing skin, black volcanic armor and molten cracks. Preserve his face, age and distinct silhouette; no adult beard or new helmet. He stands with one knee on a dark basalt pillar, open palm holding a compact fireball, the other hand braced behind him; ember sparks arc like a loose crown above his flame hair. Glowing lava river well below, obsidian columns, smoky lavender sky, bright rim light. Premium volumetric fantasy painting with ink accents, powerful but readable orange/black hero."
+    },
+    {
+      "id": "c-folded-realms",
+      "hero": "teleportation_c",
+      "name": "Folded Realms",
+      "series": "Mythic Legends",
+      "style": "Layered paper sculpture",
+      "value": 600,
+      "description": "C steps between layered paper worlds through a violet portal.",
+      "reference": "public/cards/teleportation-c-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the exact Teleportation C shadow ally in the reference, smooth inky black cat-eared head and fluid shadow body, almond-shaped white eyes, violet rim highlights; do not replace with a generic human wizard. He steps sideways through a large violet portal cut into a fantastical folded-paper bridge. One foot emerges onto a turquoise paper stair; flowing violet portal ribbons connect several layered architectural planes. Handcrafted 3D PAPER-CUT DIORAMA, visible paper edges, tactile cardstock, clean dimensional shadows, teal/lilac/coral shapes, playful surreal space. Clearly one C, not clones."
+    },
+    {
+      "id": "zgod-star-meadow",
+      "hero": "zgod",
+      "name": "Star Meadow",
+      "series": "Mythic Legends",
+      "style": "Watercolor storybook",
+      "value": 350,
+      "description": "Z-God follows a little trail of starlight through a moonlit meadow.",
+      "reference": "public/cards/z-god-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same LITTLE GIRL Z-God: brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings, pink sneakers, expressive round eyes. Keep her small child proportions and exact identity. She kneels on one knee and cups a tiny golden star above a meadow of soft blue flowers, scattered little light trails curling behind her; lavender dusk and a luminous crescent moon. Delicate textured watercolor plus fine ink, gentle pink/gold/blue palette, warm wonder. No extra characters."
+    },
+    {
+      "id": "kaden-thunder-temple",
+      "hero": "elytron",
+      "name": "Thunder Temple",
+      "series": "Mythic Legends",
+      "style": "Manga ink and gold",
+      "value": 650,
+      "description": "Kaden sends golden pulses across a quiet temple courtyard.",
+      "reference": "public/cards/kaden-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact masked young electric ninja Kaden/Elytron from reference: preserve mask, hair, outfit shape and black/gold signature palette, youthful athletic proportions. Landing in a low three-point martial stance on a broad temple step, golden electrical arcs circling both forearms and illuminating wet stone. Large carved geometric pillars, distant mountain mist, bright pools of light through clouds. Premium MANGA ink illustration with selective warm GOLD color and slate-blue washes, energetic calligraphic motion, anatomically coherent arms and legs, one hero only."
+    },
+    {
+      "id": "shadow-tiny-universe",
+      "hero": "shadow_kid",
+      "name": "A Universe in His Hands",
+      "series": "Mythic Legends",
+      "style": "Cosmic graphic novel",
+      "value": 650,
+      "description": "Shadow Kid studies a tiny swirling universe from a midnight observatory.",
+      "reference": "public/cards/shadow-kid-card-v1.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact mysterious Shadow Kid from reference: youthful inky black silhouette, spiky swept black hair, round black face with expressive white eyes, dark gray T-shirt with small purple circle emblem, dark trousers and black/white sneakers, slim child proportions, violet cosmic power. Seated sideways on the circular sill of a fantastical midnight observatory, both hands carefully cupping a small luminous black-hole sphere with a colorful orbiting ring. Star maps implied as ABSTRACT constellations without letters, enormous moon through open dome, teal and violet starlight. Rich cosmic graphic-novel paint and fine ink, readable dark silhouette against pale moon, one character only."
+    },
+    {
+      "id": "king-harvest-court",
+      "hero": "turkey_king",
+      "name": "The Harvest Court",
+      "series": "Mythic Legends",
+      "style": "Illuminated storybook",
+      "value": 650,
+      "description": "The Turkey King holds court beneath a canopy of copper and gold leaves.",
+      "reference": "public/cards/../characters/turkey-king-v3/card.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the EXACT Turkey King original design in the reference, his friendly human face, wavy brown hair and short brown beard, orange-leaf gold crown, broad adult silhouette, orange maple-patterned robe and glowing gold royal staff. He sits regally on a carved pumpkin-and-wood throne with his staff angled confidently beside him, a grand fan of autumn leaves behind his crown. Rows of small harvest pumpkins and warm hanging lanterns frame the foreground, no human subjects or new characters. Ornate illuminated storybook illustration, rich copper/red/gold pigments, subtle parchment texture but FULL-BLEED environment, no page borders or lettering."
+    },
+    {
+      "id": "klause-gift-titan",
+      "hero": "killer_klause",
+      "name": "The Gift Titan",
+      "series": "Mythic Legends",
+      "style": "Cinematic 3D diorama",
+      "value": 1000,
+      "description": "Klause carries his present launcher into a towering world of ice and aurora light.",
+      "reference": "public/cards/../seasonal/christmas-v1/killer-klause/card.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact VERY MUSCULAR adult Santa Killer Klause, white beard, red Santa hat, red/black tactical outfit, enormous green/red/gold PRESENT ROCKET LAUNCHER on his shoulder. Preserve face, hat, proportions and signature launcher; no ordinary round-bellied Santa. Heroic wide stance on a broad sculpted ice outcrop, wind tugging the hat tail, frozen crystalline arches and a green/pink aurora behind. Premium stylized 3D collectible DIORAMA render with tactile sculpted cloth/fur/metal and sharp cinematic lighting, painterly snow. One Klause, no new enemies or invented story characters."
+    },
+    {
+      "id": "xgod-snowboard",
+      "hero": "xgod",
+      "name": "Powder Day, X God",
+      "series": "Winter Wonders",
+      "style": "Retro winter poster",
+      "value": 350,
+      "description": "X God carves a lime trail through fresh powder under a clear winter sky.",
+      "reference": "public/cards/xgod-current-v2.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young lime-spiky-haired boy with BLACK X-shaped eyes, yellow smile emblem, orange trousers and black/lime footwear. His white top becomes a cozy white winter jacket with the SAME smile emblem, no hat hiding the lime spikes. He carves across a sunlit snow slope on a lime/orange snowboard, knees bent naturally, one arm forward and one trailing for balance, colorful powder arc. Turquoise sky, soft pine shapes, apricot sun. Finished retro ski-travel POSTER STYLE illustration with textured crayon/ink and halftone, but NO TEXT or border."
+    },
+    {
+      "id": "zgod-ice-dance",
+      "hero": "zgod",
+      "name": "Starlight on Ice",
+      "series": "Winter Wonders",
+      "style": "Soft gouache illustration",
+      "value": 300,
+      "description": "Z-God traces a golden star across a frozen pond.",
+      "reference": "public/cards/z-god-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same little brown-haired GIRL Z-God with pink bow, pink star sweater, raspberry skirt, lavender leggings; preserve young face and small child proportions. Pink ice skates replace sneakers for this illustration; a short soft cream scarf follows her motion. She glides joyfully along a frozen woodland pond, both feet coherent in a gentle skating stride, one arm extended, a delicate golden star-shaped trail reflected in the ice. Soft blue snow banks, pink sunset. Rich gouache and colored-pencil storybook illustration, warm expressive face, no extra characters."
+    },
+    {
+      "id": "kai-ice-forge",
+      "hero": "killer_kai",
+      "name": "The Ice Forge",
+      "series": "Winter Wonders",
+      "style": "Miniature 3D workshop",
+      "value": 650,
+      "description": "Kai builds a tiny snow machine with a little cyan-powered ingenuity.",
+      "reference": "public/cards/killer-kai-card-v2.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young curly-brown-haired Kai, blue/black armor and integrated CYAN ARM CANNON from reference. Kneeling in a cozy miniature winter engineering shed, using a gentle cyan beam from his cannon forearm to polish a small unbranded toy snowcat vehicle on a workbench. The cannon is NOT replaced by a hand. Neatly arranged brass tools, little snowflakes beyond a round window, warm amber lights reflecting blue armor. Premium handcrafted miniature 3D diorama with sculpted details and shallow depth of field, whimsical precise engineering, no writing."
+    },
+    {
+      "id": "klause-aurora-watch",
+      "hero": "killer_klause",
+      "name": "Aurora Watch",
+      "series": "Winter Wonders",
+      "style": "Luminous painted illustration",
+      "value": 1000,
+      "description": "Klause and the surviving elves pause beneath the northern lights.",
+      "reference": "public/cards/../seasonal/christmas-v1/killer-klause/card.webp",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same muscular adult Santa Killer Klause: white beard/red Santa hat/red-black tactical clothing, huge green/red present launcher safely resting beside him. He sits on a snowy workshop step, calm protective expression, with his TWO small FEMALE ELF HELPERS beside him: MEDIC green bell hat, brown curls, red scarf, cream/green medical clothes and green-cross bag; ENGINEER red cap with goggles, brown hair, green/red work clothes and tool backpack. Distinct coherent full bodies, much smaller than Klause. Looking up at broad ribbons of green/magenta/gold aurora over cozy North Pole workshop roofs. Luminous painterly storybook illustration, tender team moment, no other characters and no text."
+    },
+    {
+      "id": "ezra-lanterns",
+      "hero": "ezra",
+      "name": "A Thousand Warm Lights",
+      "series": "Winter Wonders",
+      "style": "Hand-painted clay diorama",
+      "value": 600,
+      "description": "Ezra lights a winter lane with a careful spark of hellfire.",
+      "reference": "public/cards/ezra-card.png",
+      "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same youthful Ezra with orange skin, vivid red/orange flame hair and black volcanic armor with molten seams. Preserve young face and proportions, no adult beard. He gently lights one paper lantern hanging from a low wooden arch, holding a tiny controlled flame above his open finger, joyful focused expression. A winding snow-covered village lane of many warm lanterns stretches behind, deep cobalt evening, apricot reflections on snow. Premium HAND-PAINTED CLAY DIORAMA render with charming tactile surfaces, sculpted flame hair and atmospheric depth, no additional characters or writing."
+    }
+  ]
+}

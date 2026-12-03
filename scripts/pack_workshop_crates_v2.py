@@ -53,6 +53,9 @@ def main():
         destination = PUBLIC / 'cards' / f"{entry['id']}.webp"
         destination.parent.mkdir(parents=True, exist_ok=True)
         image.save(destination, quality=88, method=6)
+        poster = image.copy()
+        poster.thumbnail((512, 768), Image.Resampling.LANCZOS)
+        poster.save(destination.with_name(entry['id'] + '-poster.webp'), quality=78, method=6)
         thumb = image.copy()
         thumb.thumbnail((228, 292), Image.Resampling.LANCZOS)
         x, y = i % 5 * 240 + 6, i // 5 * 330 + 5
