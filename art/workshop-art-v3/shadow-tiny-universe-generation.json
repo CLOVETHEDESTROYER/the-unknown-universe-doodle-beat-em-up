@@ -1,0 +1,14 @@
+{
+  "id": "shadow-tiny-universe",
+  "hero": "shadow_kid",
+  "name": "A Universe in His Hands",
+  "series": "Mythic Legends",
+  "style": "Cosmic graphic novel",
+  "value": 650,
+  "description": "Shadow Kid studies a tiny swirling universe from a midnight observatory.",
+  "reference": "public/cards/shadow-kid-card-v1.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact mysterious Shadow Kid from reference: youthful inky black silhouette, spiky swept black hair, round black face with expressive white eyes, dark gray T-shirt with small purple circle emblem, dark trousers and black/white sneakers, slim child proportions, violet cosmic power. Seated sideways on the circular sill of a fantastical midnight observatory, both hands carefully cupping a small luminous black-hole sphere with a colorful orbiting ring. Star maps implied as ABSTRACT constellations without letters, enormous moon through open dome, teal and violet starlight. Rich cosmic graphic-novel paint and fine ink, readable dark silhouette against pale moon, one character only.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-fd531376-0b4c-414a-bbe3-cb6d05c9be0a.png",
+  "localSource": "cards/shadow-tiny-universe-source.png"
+}

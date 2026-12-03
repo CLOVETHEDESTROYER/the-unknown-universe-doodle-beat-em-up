@@ -1,0 +1,14 @@
+{
+  "id": "ezra-cinder-crown",
+  "hero": "ezra",
+  "name": "Cinder Crown",
+  "series": "Mythic Legends",
+  "style": "Volcanic fantasy painting",
+  "value": 1000,
+  "description": "A halo of ember sparks crowns Ezra above a glowing river of lava.",
+  "reference": "public/cards/ezra-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same youthful Ezra with vivid red/orange flame hair, orange glowing skin, black volcanic armor and molten cracks. Preserve his face, age and distinct silhouette; no adult beard or new helmet. He stands with one knee on a dark basalt pillar, open palm holding a compact fireball, the other hand braced behind him; ember sparks arc like a loose crown above his flame hair. Glowing lava river well below, obsidian columns, smoky lavender sky, bright rim light. Premium volumetric fantasy painting with ink accents, powerful but readable orange/black hero.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-db8697a4-e126-4a5c-b0c0-e2b02d0fa60a.png",
+  "localSource": "cards/ezra-cinder-crown-source.png"
+}

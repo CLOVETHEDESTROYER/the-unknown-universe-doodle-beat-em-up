@@ -1,0 +1,14 @@
+{
+  "id": "zgod-ice-dance",
+  "hero": "zgod",
+  "name": "Starlight on Ice",
+  "series": "Winter Wonders",
+  "style": "Soft gouache illustration",
+  "value": 300,
+  "description": "Z-God traces a golden star across a frozen pond.",
+  "reference": "public/cards/z-god-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same little brown-haired GIRL Z-God with pink bow, pink star sweater, raspberry skirt, lavender leggings; preserve young face and small child proportions. Pink ice skates replace sneakers for this illustration; a short soft cream scarf follows her motion. She glides joyfully along a frozen woodland pond, both feet coherent in a gentle skating stride, one arm extended, a delicate golden star-shaped trail reflected in the ice. Soft blue snow banks, pink sunset. Rich gouache and colored-pencil storybook illustration, warm expressive face, no extra characters.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-605e2899-1209-4bb5-8ec7-451953ad70d6.png",
+  "localSource": "cards/zgod-ice-dance-source.png"
+}

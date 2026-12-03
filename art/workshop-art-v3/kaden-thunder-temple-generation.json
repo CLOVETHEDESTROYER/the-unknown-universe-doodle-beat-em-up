@@ -1,0 +1,14 @@
+{
+  "id": "kaden-thunder-temple",
+  "hero": "elytron",
+  "name": "Thunder Temple",
+  "series": "Mythic Legends",
+  "style": "Manga ink and gold",
+  "value": 650,
+  "description": "Kaden sends golden pulses across a quiet temple courtyard.",
+  "reference": "public/cards/kaden-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact masked young electric ninja Kaden/Elytron from reference: preserve mask, hair, outfit shape and black/gold signature palette, youthful athletic proportions. Landing in a low three-point martial stance on a broad temple step, golden electrical arcs circling both forearms and illuminating wet stone. Large carved geometric pillars, distant mountain mist, bright pools of light through clouds. Premium MANGA ink illustration with selective warm GOLD color and slate-blue washes, energetic calligraphic motion, anatomically coherent arms and legs, one hero only.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-28ebd93e-75e0-4785-8bfc-9a146f9ebee1.png",
+  "localSource": "cards/kaden-thunder-temple-source.png"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "xgod-dragonlight",
+  "hero": "xgod",
+  "name": "Dragonlight Vanguard",
+  "series": "Mythic Legends",
+  "style": "Painted fantasy cover",
+  "value": 1000,
+  "description": "Lime spikes and a blazing blade shine above a misty mountain sanctuary.",
+  "reference": "public/cards/xgod-current-v2.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Young lime-spiky-haired boy, BOTH eyes are simple BLACK X shapes, white shirt with yellow stitched smile emblem, orange cargo trousers, black/lime sneakers; his same face and young proportions. Atop a wind-carved mountain staircase, he raises his ornate flame sword into a spiral of golden dragon-shaped FIRE (a magical flame shape, not a second creature). A short orange cloak and small bronze shoulder accents can embellish his original outfit. Dawn teal mountains, floating ember petals, heroic low camera, premium painterly fantasy cover with bold ink contours and tactile color. No helmet covering the hair.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-30691d77-cedd-48c1-8d3f-e1b8022e92f3.png",
+  "localSource": "cards/xgod-dragonlight-source.png"
+}

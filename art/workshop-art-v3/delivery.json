@@ -1,0 +1,201 @@
+{
+  "newCards": 16,
+  "totalCards": 49,
+  "pending": [],
+  "newFullArtBytes": 9935974,
+  "galleryPosterBytes": 5600102,
+  "assets": [
+    {
+      "id": "xgod-dragonlight",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "ca0f5405c0dc69ed0e2fb55266d27541fa287381de5d2bfb77df852ad46cd957"
+    },
+    {
+      "id": "kai-clockwork",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "44fefef0778ac60aa909ca1c0d554b6780a86e9e4b56c3a9606ebbc4e0ffb050"
+    },
+    {
+      "id": "barrett-honeywood",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "88df472644da973088d42ee8dbfbc9a12e2e25bd8dca4da298d35f0a2685754e"
+    },
+    {
+      "id": "nico-skyship",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "327d00d192cc132779a2330ba1360e19437f46badca770144895a90204b8efba"
+    },
+    {
+      "id": "ezra-cinder-crown",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "20f585386b07a31fc9d9b62e7b5ddcea2398675dba56d73f89bb3e25d11a13de"
+    },
+    {
+      "id": "c-folded-realms",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "7b853fea899f6cf74d2d1736c2b532d63ae2421292f9d10dc68b51423c4a92ab"
+    },
+    {
+      "id": "zgod-star-meadow",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "b43897224b688434f0b9ae146ab35c548f2516a30313bc582ae3bdd5e3e97471"
+    },
+    {
+      "id": "kaden-thunder-temple",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "71affae22e37462a59e5540d0256fdb6f75c3d30a38ded92c7b3c58d2f7e3697"
+    },
+    {
+      "id": "shadow-tiny-universe",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "5dd09e507594e1d242c2a7097ed09155fb91cb3c98b6d68e35b4694654a746d9"
+    },
+    {
+      "id": "king-harvest-court",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "fa46b403fcead3f436150bcedf2037d06e79659bb5d91791ae54604daac17f31"
+    },
+    {
+      "id": "klause-gift-titan",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "9eed9454d083a4c25539ba8261a61e46c24f529fa894471ae3499944422eef90"
+    },
+    {
+      "id": "xgod-snowboard",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "fdb54af03939d29b1074d0c25c23703d0cb4498d4a5484cd3ccb37694f61f6bb"
+    },
+    {
+      "id": "zgod-ice-dance",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "4ec7366d09c229f77451e8c753e052ab54ef9a9a8c1baedb462bba38ac0f3e19"
+    },
+    {
+      "id": "kai-ice-forge",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "6505c675e819bf1a7b9ecec6f117b578e90b580ecba9ba32758d68b74486feeb"
+    },
+    {
+      "id": "klause-aurora-watch",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "6ce8d46f87f7d98fdeb91d64a5ba10184f4eb5a8abd3448a1a981908316a8067"
+    },
+    {
+      "id": "ezra-lanterns",
+      "sourceSize": [
+        1024,
+        1536
+      ],
+      "runtimeSize": [
+        1024,
+        1536
+      ],
+      "sourceSha256": "ab589f780194405c2b67ddd8eee22386f4936713fd9645f4ba6684f8fca46397"
+    }
+  ]
+}

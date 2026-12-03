@@ -1,0 +1,14 @@
+{
+  "id": "klause-gift-titan",
+  "hero": "killer_klause",
+  "name": "The Gift Titan",
+  "series": "Mythic Legends",
+  "style": "Cinematic 3D diorama",
+  "value": 1000,
+  "description": "Klause carries his present launcher into a towering world of ice and aurora light.",
+  "reference": "public/cards/../seasonal/christmas-v1/killer-klause/card.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Exact VERY MUSCULAR adult Santa Killer Klause, white beard, red Santa hat, red/black tactical outfit, enormous green/red/gold PRESENT ROCKET LAUNCHER on his shoulder. Preserve face, hat, proportions and signature launcher; no ordinary round-bellied Santa. Heroic wide stance on a broad sculpted ice outcrop, wind tugging the hat tail, frozen crystalline arches and a green/pink aurora behind. Premium stylized 3D collectible DIORAMA render with tactile sculpted cloth/fur/metal and sharp cinematic lighting, painterly snow. One Klause, no new enemies or invented story characters.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-390f7b1c-64be-41cd-a420-1adea2a6201b.png",
+  "localSource": "cards/klause-gift-titan-source.png"
+}

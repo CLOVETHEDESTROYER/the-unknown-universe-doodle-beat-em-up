@@ -1,0 +1,14 @@
+{
+  "id": "klause-aurora-watch",
+  "hero": "killer_klause",
+  "name": "Aurora Watch",
+  "series": "Winter Wonders",
+  "style": "Luminous painted illustration",
+  "value": 1000,
+  "description": "Klause and the surviving elves pause beneath the northern lights.",
+  "reference": "public/cards/../seasonal/christmas-v1/killer-klause/card.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same muscular adult Santa Killer Klause: white beard/red Santa hat/red-black tactical clothing, huge green/red present launcher safely resting beside him. He sits on a snowy workshop step, calm protective expression, with his TWO small FEMALE ELF HELPERS beside him: MEDIC green bell hat, brown curls, red scarf, cream/green medical clothes and green-cross bag; ENGINEER red cap with goggles, brown hair, green/red work clothes and tool backpack. Distinct coherent full bodies, much smaller than Klause. Looking up at broad ribbons of green/magenta/gold aurora over cozy North Pole workshop roofs. Luminous painterly storybook illustration, tender team moment, no other characters and no text.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-adda6443-e6b4-43ba-87e9-f98baf22df28.png",
+  "localSource": "cards/klause-aurora-watch-source.png"
+}
