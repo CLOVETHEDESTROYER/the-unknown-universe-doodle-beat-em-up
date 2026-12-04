@@ -11,7 +11,7 @@ export const gunInterval=(mode:GunUpgradeId|undefined)=>mode?GUN_UPGRADES[mode].
 // safety budget, not a second cooldown that silently slows down the weapon.
 export const BASE_BLASTER = { interval: 230, lifetime: 900, limit: 6 } as const;
 export const gunIconPath = (mode: GunUpgradeId) => `powerups/gun-upgrades-v1/${mode}.png`;
-export function canSpawnGunVolley(activeShots: number, mode?: GunUpgradeId): boolean {
+export function canSpawnGunVolley(activeShots: number, mode?: GunUpgradeId,limitMultiplier=1): boolean {
   const spec = mode ? GUN_UPGRADES[mode] : undefined;
-  return activeShots + (spec?.angles.length ?? 1) <= (spec?.limit ?? BASE_BLASTER.limit);
+  return activeShots + (spec?.angles.length ?? 1) <= Math.ceil((spec?.limit ?? BASE_BLASTER.limit)*limitMultiplier);
 }

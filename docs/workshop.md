@@ -9,7 +9,7 @@ The workshop now sells **randomized crates for earned Gold**. Its three rooms ar
 | Normal wooden crate | 125 | 60% | 28% | 10% | 2% |
 | Gem-studded metal legendary crate | 400 | 0% | 0% | 75% | 25% |
 
-Each opening grants **one reward** from the current 85-entry pool: 36 workshop items and 49 character illustrations. A rarity tier is selected first, then an eligible item is selected uniformly within that tier. Random rolls use the browser’s cryptographic random generator. Rarity follows the existing catalog price, now a reference value: Common ≤200, Rare 201–400, Epic 401–650, Legendary >650 Gold. Reference value is not a resale or refund amount.
+Each opening grants **one reward** from the current 105-entry pool: 36 workshop items, 49 character illustrations, five currency payouts and fifteen bonus discoveries. A rarity tier is selected first, then an eligible item is selected uniformly within that tier. Random rolls use the browser’s cryptographic random generator. Rarity follows the existing catalog price, now a reference value: Common ≤200, Rare 201–400, Epic 401–650, Legendary >650 Gold. Reference value is not a resale or refund amount.
 
 Already-owned permanent items and artwork leave the pool. Supplies can repeat and accumulate up to 999 of each kind. If a tier has no eligible rewards its weight is omitted and the other eligible tiers are normalized. Legendary crates therefore continue to guarantee Epic or better even when all Legendary artwork is collected. If no eligible rewards remain, opening is blocked without spending Gold. The **What could be inside?** disclosure shows current rarity and individual reward odds, reference values, and collected items.
 
@@ -70,7 +70,7 @@ Opening writes its Gold debit, reward grant, opening count, and recovery receipt
 
 ## Validation
 
-- `scripts/test_workshop_crates_v2.mjs` / the established `scripts/test_workshop.mjs` entry point: 10,000 normal and 2,000 legendary rolls, all 85 reachable rewards, probabilities, duplicate protection, complete/capped inventories, migration and corruption handling; browser charge/receipt/supply storage failures, double click, reload before reveal, regular/legendary/reduced-motion opening, new-card purchase/reload, filters, all 49 full illustrations and posters, free equipment, supply application/carryover, insufficient funds, and portrait/landscape phone layouts.
+- `scripts/test_workshop_crates_v2.mjs` / the established `scripts/test_workshop.mjs` entry point: 10,000 normal and 2,000 legendary rolls, all 105 reachable rewards, probabilities, duplicate protection, complete/capped inventories, migration and corruption handling; browser charge/receipt/supply storage failures, double click, reload before reveal, regular/legendary/reduced-motion opening, new-card purchase/reload, filters, all 49 full illustrations and posters, free equipment, supply application/carryover, insufficient funds, and portrait/landscape phone layouts.
 - `scripts/test_character_art_v3.mjs`: production Chromium desktop and WebKit iPad/iPhone gallery checks, all 16 new full illustrations, poster-only grid requests, collection/hero/ownership filters, keyboard focus, orientation changes and existing collection persistence.
 - `scripts/test_kai_workshop_art.mjs`: the original 19 generated item loops, action previews and live ground/flight/Alley integrations, using the new inventory navigation.
 - `scripts/test_workshop_v1.mjs`: existing power-up and companion studies, animation controls, campaign art, and phone/reduced-motion behavior.
@@ -81,3 +81,33 @@ Playtest evidence stays ignored under `output`. Physical-device Safari and cross
 ## New selectable buddies
 
 Scribble Fox (Rare, 350 value), Puddle (Rare, 350), Chomp Chest (Rare, 400), Rumble Puff (Epic, 550), and Orbit (Epic, 600) are now permanent chest rewards. The workshop shows all seven buddies; owned buddies can be equipped there or in **Bring a buddy** before choosing a hero. Ownership and selection persist without another purchase. Each new buddy has 16 generated poses, including its own assist action. Damage, combat-only healing, earned durability repairs, and projectile deflection use normal combat/save rules. See `art/buddies-v2/README.md` for full behavior, cooldowns, sprite sheets, previews, prompts, and packing instructions. The original two buddies retain their behavior.
+
+## Chest bonuses
+
+Twenty additional rewards bring the rotation to 105: five currency payouts,
+six stage boosts/cartridges, four permanent ground cosmetics, two choice
+tickets, two optional challenge keys, and a five-page character journal.
+Existing prices and tier probabilities remain unchanged. Inventory → Chest
+bonuses redeems stock, equips permanent accessories and opens collected lore.
+Workshop gems exchange at 5 for 100 Gold; they are separate from campaign gems.
+
+Boosts activate only at a campaign workshop before a ground stage. They survive
+checkpoint reloads and expire when the level changes. Quick Reload and weapon
+cartridges require an equipped blaster or Kai's built-in cannon. One cartridge
+can be active per stage. Gold Rush adds a separate gem-haul bonus at clear.
+Permanent cosmetics can be removed freely and leave the duplicate pool once
+collected. Collector tickets choose missing artwork; supply tickets store any
+available supply without bypassing its campaign-use restrictions.
+
+Keys enter optional, untimed workshop challenges. Treasure picks uncover stars
+for 75 Gold each and 5 gems for all three; twelve correct arena targets earn
+250 Gold, while three misses end the run with 25 Gold. Keys are consumed once
+on entry; each action and final claim use the atomic wallet save. Reload
+continues the same challenge. Campaign story progress is unaffected.
+
+Original built-in ImageGen art, exact prompts and rebuild notes are archived in
+art/chest-bonuses-v1. Currency, discovery and challenge rule tests live in
+scripts/test_chest_currency_v1.mjs, scripts/test_chest_discoveries.mjs and
+scripts/test_chest_challenges.mjs. Live effects and UI recovery are covered by
+scripts/test_chest_bonus_ui.mjs and WebKit phone/iPad checks in
+scripts/test_chest_bonus_mobile.mjs.

@@ -1,3 +1,4 @@
+import {BOOST_IDS} from './chestDiscoveries';
 import { isEncounterId } from './routeEncounters';
 import { isSupplyCrateId } from './supplyCrates';
 import type { GameStats, DifficultyMode } from '../types';
@@ -47,6 +48,7 @@ export function parseCampaignSave(raw: string | null, defaults: GameStats, allow
       if(c.landed!==undefined&&(!Array.isArray(c.landed)||!c.landed.every(isSupplyCrateId)))return null;
       stats.supplyCrates={broken:[...new Set<string>(c.broken)],collected:[...new Set<string>(c.collected)],landed:[...new Set<string>(c.landed??[])]};
     }
+    if(s.chestBoosts&&Number.isInteger(s.chestBoosts.level)&&s.chestBoosts.level>=1&&s.chestBoosts.level<=6&&Array.isArray(s.chestBoosts.active))stats.chestBoosts={level:s.chestBoosts.level,active:[...new Set<import('./chestDiscoveries').ChestBoostId>(s.chestBoosts.active.filter((id:unknown)=>BOOST_IDS.some(b=>b===id)))]};
     stats.isDying = false; stats.activeBossId = null;
     if (s.seasonalTheme !== undefined && s.seasonalTheme !== 'thanksgiving' && s.seasonalTheme !== 'christmas') return null;
     stats.seasonalTheme = s.seasonalTheme;

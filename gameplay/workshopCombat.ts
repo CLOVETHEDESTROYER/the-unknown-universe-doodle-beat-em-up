@@ -22,6 +22,7 @@ interface Hooks {
 }
 
 export class WorkshopCombat {
+  get buddyVisual(){return {x:this.buddyArt.x,y:this.buddyArt.y,visible:this.buddyArt.visible};}
   private readonly buddyArt:Phaser.GameObjects.Sprite;
   private assistAt=-9999;
   private readonly reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');

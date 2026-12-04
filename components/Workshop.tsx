@@ -1,3 +1,7 @@
+import ChestChallenge from './ChestChallenge';
+import type {ChallengeAction} from '../gameplay/chestChallenges';
+import ChestDiscoveries from './ChestDiscoveries';
+import type {DiscoveryAction} from '../gameplay/chestDiscoveries';
 import React,{useEffect,useRef,useState} from 'react';
 import type {Wallet} from '../gameplay/levelRewards';
 import {isSupply,type SupplyId,type CosmeticLoadout} from '../gameplay/shopCatalog';
@@ -12,9 +16,9 @@ import './Workshop.css';
 import './WorkshopCrates.css';
 
 interface Props {wallet:Wallet;error:string;message:string;betweenLevels:boolean;onOpenCrate:(id:CrateId)=>boolean;onCollectReward:(receipt:string)=>boolean;
-  onUseSupply:(id:SupplyId)=>boolean;onExchangeGems:()=>boolean;onEquip:(slot:keyof CosmeticLoadout,id:string)=>void;onContinue:()=>void}
+  onUseSupply:(id:SupplyId)=>boolean;onChallengeAction:(a:ChallengeAction)=>boolean;onExchangeGems:()=>boolean;onRedeemDiscovery:(a:DiscoveryAction)=>boolean;onEquip:(slot:keyof CosmeticLoadout,id:string)=>void;onContinue:()=>void}
 type Tab='crates'|'inventory'|'gallery';
-export default function Workshop({wallet,error,message,betweenLevels,onOpenCrate,onCollectReward,onUseSupply,onExchangeGems,onEquip,onContinue}:Props){
+export default function Workshop({wallet,error,message,betweenLevels,onOpenCrate,onCollectReward,onUseSupply,onChallengeAction,onExchangeGems,onRedeemDiscovery,onEquip,onContinue}:Props){
   const [tab,setTab]=useState<Tab>('crates'),[selected,setSelected]=useState<CrateId>('normal');
   const [animate,setAnimate]=useState(false),[phase,setPhase]=useState<CratePhase|'idle'>(wallet.crateReveal?'revealed':'idle');
   const panel=useRef<HTMLElement>(null),openingBusy=useRef(false);
@@ -25,7 +29,7 @@ export default function Workshop({wallet,error,message,betweenLevels,onOpenCrate
   useEffect(()=>{
     const previous=window.render_game_to_text;
     const render=()=>JSON.stringify({mode:'workshop',betweenLevels,tab,selected,cratePhase:opening?phase:'idle',
-      crateReveal:opening,wallet:{gold:wallet.gold,gems:wallet.gems??0,owned:wallet.owned,equipped:wallet.equipped,inventory:wallet.inventory,cards:wallet.cards,cratesOpened:wallet.cratesOpened},
+      crateReveal:opening,wallet:{chestChallenge:wallet.chestChallenge??null,discoveries:wallet.discoveries??{},journalPages:wallet.journalPages??[],gold:wallet.gold,gems:wallet.gems??0,owned:wallet.owned,equipped:wallet.equipped,inventory:wallet.inventory,cards:wallet.cards,cratesOpened:wallet.cratesOpened},
       odds,availableRewards:pool.length,resume:stats??null,error:error||null});
     window.render_game_to_text=render;return()=>{if(window.render_game_to_text===render)window.render_game_to_text=previous;};
   },[wallet,betweenLevels,tab,selected,phase,opening,error]);
@@ -47,10 +51,10 @@ export default function Workshop({wallet,error,message,betweenLevels,onOpenCrate
       {!opening&&<>
         <div className="workshop-loadout"><span>Workshop gems: {wallet.gems??0}</span><button type="button" disabled={(wallet.gems??0)<5||wallet.gold>1e9-100} onClick={onExchangeGems}>Exchange 5 gems for 100 Gold</button></div>
         {betweenLevels&&stats&&<div className="workshop-loadout"><span>Next: Level {stats.level}</span><span>{POWERUPS[stats.equipment?.active??'hands'].name} · {stats.equipment?.hits??0}/3</span><span>Shield: {stats.inkShieldReady?'ready':'empty'}</span><span>Lives: {stats.lives}/{stats.maxLives}</span></div>}
-        <nav className="workshop-v2-tabs" aria-label="Workshop rooms">{(['crates','inventory','gallery'] as const).map(value=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>setTab(value)}>{value==='crates'?'The crates':value==='inventory'?'Your inventory':'Character gallery'}<span>{value==='crates'?'01':value==='inventory'?wallet.owned.length+supplyCount:`${wallet.cards.length}/${COLLECTIBLE_CARDS.length}`}</span></button>)}</nav>
+        <nav className="workshop-v2-tabs" aria-label="Workshop rooms">{(['crates','inventory','gallery'] as const).map(value=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>setTab(value)}>{value==='crates'?'The crates':value==='inventory'?'Your inventory':'Character gallery'}<span>{value==='crates'?'01':value==='inventory'?wallet.owned.length+supplyCount+Object.values(wallet.discoveries??{}).reduce((a,b)=>a+(b??0),0):`${wallet.cards.length}/${COLLECTIBLE_CARDS.length}`}</span></button>)}</nav>
       </>}
       <main className="workshop-v2-main">{opening?<CrateOpening key={opening.receipt} opening={opening} animate={animate} error={error} onCollect={collect} onPhase={setPhase}/>
-        :tab==='gallery'?<CollectibleGallery owned={wallet.cards}/>:tab==='inventory'?<WorkshopInventory wallet={wallet} onUse={onUseSupply} onEquip={onEquip}/>:<>
+        :tab==='gallery'?<CollectibleGallery owned={wallet.cards}/>:tab==='inventory'?<>{wallet.chestChallenge?<ChestChallenge run={wallet.chestChallenge} onAction={onChallengeAction}/>:<ChestDiscoveries wallet={wallet} onRedeem={onRedeemDiscovery}/>}<WorkshopInventory wallet={wallet} onUse={onUseSupply} onEquip={onEquip}/></>:<>
           <div className="crate-section-heading"><h2>Pick your kind of mystery.</h2><span>ONE CRATE. ONE DISCOVERY.</span></div>
           <div className="crate-shelf">{(['normal','legendary'] as const).map(id=>{
             const crate=CRATES[id],blocked=crateBlock(wallet,id);
@@ -69,7 +73,7 @@ export default function Workshop({wallet,error,message,betweenLevels,onOpenCrate
             <p>Rarity follows an item’s reference value: Common ≤ 200 · Rare ≤ 400 · Epic ≤ 650 · Legendary &gt; 650 Gold.</p>
             <ul className="crate-loot-list">{LOOT.filter(reward=>CRATES[selected].weights[reward.rarity]>0).map(reward=>{
               const available=pool.some(entry=>entry.id===reward.id),tier=odds.find(entry=>entry.rarity===reward.rarity)!;
-              return <li key={reward.id} className={`rarity-${reward.rarity} ${available?'':'loot-already-owned'}`}><span><b>{reward.name}</b><small>{reward.kind==='currency'?'Wallet currency':reward.kind==='card'?'Character art':isSupply(reward.id)?'Supply':'Permanent item'} · {reward.value} value</small></span><span>{available?`${(tier.each*100).toFixed(2)}%`:'Collected / full'}</span></li>;
+              return <li key={reward.id} className={`rarity-${reward.rarity} ${available?'':'loot-already-owned'}`}><span><b>{reward.name}</b><small>{reward.kind==='discovery'?'Choice / journal':reward.kind==='currency'?'Wallet currency':reward.kind==='card'?'Character art':isSupply(reward.id)?'Supply':'Permanent item'} · {reward.value} value</small></span><span>{available?`${(tier.each*100).toFixed(2)}%`:'Collected / full'}</span></li>;
             })}</ul>
           </div></details>
         </>}

@@ -62,7 +62,8 @@ try{
     const legendary={epic:0,legendary:0};
     for(let i=0;i<2000;i++){const next=m.openWorkshopCrate(base,'legendary',random);check(next.crateReveal.reward.rarity==='epic'||next.crateReveal.reward.rarity==='legendary','Legendary minimum tier');legendary[next.crateReveal.reward.rarity]++;}
     check(Math.abs(legendary.legendary/2000-.25)<.04,'Legendary odds drift');
-    const complete={...base,gold:1e9,gems:1e9,owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
+    const discoveries=await import('/gameplay/chestDiscoveries.ts');
+    const complete={...base,gold:1e9,gems:1e9,discoveries:Object.fromEntries(discoveries.DISCOVERIES.map(d=>[d.id,99])),journalPages:discoveries.JOURNAL_PAGES.map(p=>p.id),owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
     check(m.lootPool(complete,'normal').every(reward=>catalog.isSupply(reward.id)),'Permanent duplicates must leave pool');
     check(m.lootOdds(complete,'legendary').find(tier=>tier.rarity==='epic').chance===1,'Exhausted tiers must renormalize');
     const full={...complete,inventory:Object.fromEntries(catalog.SHOP_ITEMS.filter(item=>catalog.isSupply(item.id)).map(item=>[item.id,999]))};

@@ -12,6 +12,7 @@ declare global {
 }
 
 export interface GameStats {
+  chestBoosts?: {level:number;active:import('./gameplay/chestDiscoveries').ChestBoostId[]};
   rewardProgress?: { runId: string; startScore: number; startGems: number; startMonsters: number };
   stageMetrics?: import('./gameplay/stageRanks').StageClearMetrics;
   collectedGems?: {level:number;ids:string[]};
