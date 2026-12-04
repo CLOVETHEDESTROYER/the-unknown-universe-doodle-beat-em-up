@@ -115,9 +115,19 @@ export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
   loader.image("ms_riot_shield", "metal-slug-v1/riot-shield.webp");
   loader.image("ms_miniboss_shell", "metal-slug-v1/miniboss-shell.webp");
   loader.image("ms_doodle_slug_idle", "metal-slug-v1/doodle-slug-idle.webp");
-  loader.image("ms_doodle_slug_piloted", "metal-slug-v1/doodle-slug-piloted.webp");
+  loader.image("ms_doodle_slug_piloted", "metal-slug-v1/doodle-slug-piloted.webp?v=2");
+  loader.image("ms_doodle_slug_piloted_kai", "metal-slug-v1/doodle-slug-piloted-kai.webp?v=2");
   loader.image("ms_doodle_slug_mortar", "metal-slug-v1/doodle-slug-mortar.webp");
   loader.image("ms_doodle_slug_wreck", "metal-slug-v1/doodle-slug-wreck.webp");
+  // Hand-drawn & 6-frame animated parallax buildings (replaces procedural SVG-style backdrop houses)
+  loader.spritesheet("pb_l1_cottage", "parallax-buildings/l1-cottage-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.spritesheet("pb_l1_townhouse", "parallax-buildings/l1-townhouse-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.spritesheet("pb_l1_workshop", "parallax-buildings/l1-workshop-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.image("pb_l1_schoolhouse", "parallax-buildings/l1-schoolhouse.webp");
+  loader.spritesheet("pb_l2_mausoleum", "parallax-buildings/l2-mausoleum-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.spritesheet("pb_l3_foundry", "parallax-buildings/l3-foundry-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.spritesheet("pb_l4_cottage", "parallax-buildings/l4-cottage-anim.webp", { frameWidth: 384, frameHeight: 384 });
+  loader.spritesheet("pb_l6_citadel", "parallax-buildings/l6-citadel-anim.webp", { frameWidth: 384, frameHeight: 384 });
 }
 
 /** Generate crisp doodle-styled battlefield prop & drop textures once per scene if not preloaded. */

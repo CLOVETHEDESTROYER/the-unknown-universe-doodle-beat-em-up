@@ -20,6 +20,8 @@ export interface MiniBossPlan {
   bonusDrop: BattlefieldDropKind;
 }
 
+export type MiniBossDamageSource = "small" | "ap" | "mortar" | "blast" | "kamikaze";
+
 export function miniBossForLevel(level: number): MiniBossPlan | null {
   const applyShift = (plan: MiniBossPlan): MiniBossPlan => ({
     ...plan,
@@ -34,9 +36,9 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       name: "IRON DOZER MK-I",
       x: 6120,
       floor: 480,
-      minX: 5860,
-      maxX: 6240,
-      hp: 24,
+      minX: 5820,
+      maxX: 6260,
+      hp: 68,
       primaryColor: 0x64748b,
       accentColor: 0xf59e0b,
       weaponDrop: "fan",
@@ -50,9 +52,9 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       name: "PHANTOM HEARSE TANK",
       x: 5820,
       floor: 480,
-      minX: 5520,
-      maxX: 5960,
-      hp: 28,
+      minX: 5500,
+      maxX: 5980,
+      hp: 76,
       primaryColor: 0x334155,
       accentColor: 0x34d399,
       weaponDrop: "homing",
@@ -64,11 +66,11 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       id: "l3-magma-drill",
       level: 3,
       name: "MAGMA DRILL RIG",
-      x: 4060,
+      x: 4180,
       floor: 520,
-      minX: 3820,
-      maxX: 4280,
-      hp: 30,
+      minX: 3920,
+      maxX: 4580,
+      hp: 84,
       primaryColor: 0x7c2d12,
       accentColor: 0xfb923c,
       weaponDrop: "rapid",
@@ -80,11 +82,11 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       id: "l4-thorn-walker",
       level: 4,
       name: "THORN WALKER",
-      x: 5400,
+      x: 5420,
       floor: 520,
       minX: 5140,
-      maxX: 5540,
-      hp: 30,
+      maxX: 5580,
+      hp: 90,
       primaryColor: 0x365314,
       accentColor: 0xa3e635,
       weaponDrop: "homing",
@@ -96,11 +98,11 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       id: "l6-dread-interceptor",
       level: 6,
       name: "DREAD INTERCEPTOR",
-      x: 4080,
+      x: 4240,
       floor: 520,
-      minX: 3820,
-      maxX: 4300,
-      hp: 34,
+      minX: 3960,
+      maxX: 4640,
+      hp: 102,
       primaryColor: 0x3b0764,
       accentColor: 0xc084fc,
       weaponDrop: "fan",
@@ -131,6 +133,7 @@ export interface MiniBossSnapshot {
   hp: number;
   maxHp: number;
   phase: 1 | 2;
+  armored: boolean;
   engaged: boolean;
   defeated: boolean;
 }
@@ -205,11 +208,16 @@ export class MiniBossRuntime {
   private engaged = false;
   private defeated = false;
   private moveDir = -1;
-  private state: "patrol" | "tell" | "fire" = "patrol";
+  private state: "patrol" | "tell" | "charge" = "patrol";
+  private pendingAttack: "salvo" | "mortar" | "charge" = "salvo";
+  private chargeDir = -1;
   private stateUntil = 0;
   private nextAttackAt = 0;
   private nextSmokeAt = 0;
   private flashUntil = 0;
+  private strobeUntil = 0;
+  private strobeStartedAt = 0;
+  private lastArmorHintAt = -9999;
   private attackIndex = 0;
   private spriteW = 216;
   private spriteH = 166;
@@ -258,13 +266,15 @@ export class MiniBossRuntime {
       .setDepth(20)
       .setVisible(false);
 
-    // Projectile hits on the war-machine
+    // Projectile hits on the war-machine (detects Mech AP Vulcan & Charged Shots vs small-arms)
     scene.physics.add.overlap(host.projectiles, this.sprite, (projObj) => {
       const proj = projObj as Phaser.Physics.Arcade.Sprite;
       if (!proj.active || proj.getData("enemyProjectile") || this.defeated) return;
       const dmg = Number(proj.getData("damage")) || 2;
       const charged = Boolean(proj.getData("chargedShot"));
-      if (this.damage(dmg)) {
+      const mechVulcan = Boolean(proj.getData("mechVulcan"));
+      const source: MiniBossDamageSource = charged || mechVulcan ? "ap" : "small";
+      if (this.damage(dmg, source)) {
         if (!charged) proj.destroy();
       }
     });
@@ -280,35 +290,97 @@ export class MiniBossRuntime {
     return this.sprite;
   }
 
+  triggerStrobe(now: number) {
+    this.strobeStartedAt = now;
+    this.strobeUntil = now + 620;
+    if (this.sprite?.active) {
+      const baseX = this.spriteW;
+      const baseY = this.spriteH;
+      this.sprite.setDisplaySize(baseX * 1.12, baseY * 0.82);
+      this.scene.tweens.add({
+        targets: this.sprite,
+        displayWidth: baseX,
+        displayHeight: baseY,
+        duration: 210,
+        ease: "Back.out"
+      });
+    }
+  }
+
   hasInRect(rect: Phaser.Geom.Rectangle): boolean {
     if (!this.sprite || !this.sprite.active || this.defeated) return false;
     const b = this.sprite.body as Phaser.Physics.Arcade.Body;
     return Phaser.Geom.Rectangle.Overlaps(rect, new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height));
   }
 
-  damageInRadius(cx: number, cy: number, radius: number, dmg: number) {
+  damageInRadius(cx: number, cy: number, radius: number, dmg: number, source: MiniBossDamageSource = "blast") {
     if (!this.sprite || !this.sprite.active || this.defeated) return;
     const b = this.sprite.body as Phaser.Physics.Arcade.Body;
     if (Phaser.Math.Distance.Between(cx, cy, b.center.x, b.center.y) <= radius + 72) {
-      this.damage(dmg);
+      this.damage(dmg, source);
     }
   }
 
-  damage(amount: number): boolean {
+  damage(amount: number, source: MiniBossDamageSource = "small"): boolean {
     if (!this.plan || !this.sprite || !this.sprite.active || this.defeated) return false;
     this.engaged = true;
-    this.hp = Math.max(0, this.hp - amount);
     const now = this.scene.time.now;
+    const armorIntact = this.phase === 1;
+    let effective = amount;
+
+    if (armorIntact) {
+      if (source === "small") {
+        effective = Math.max(0.75, amount * 0.5);
+      } else if (source === "mortar") {
+        effective = amount * 1.5;
+      } else if (source === "kamikaze") {
+        effective = amount * 1.8;
+      } else if (source === "blast") {
+        effective = amount * 1.35;
+      }
+    } else if (source === "kamikaze") {
+      effective = amount * 1.45;
+    } else if (source === "mortar") {
+      effective = amount * 1.25;
+    }
+
+    this.hp = Math.max(0, this.hp - effective);
     this.flashUntil = now + 95;
-    playSfx("swordHit", { volume: 0.62, pitch: 0.88 });
-    this.spawnHitSpark(this.sprite.x + Phaser.Math.Between(-45, 45), this.sprite.y - Phaser.Math.Between(35, 95));
+
+    if (armorIntact && source === "small") {
+      playSfx("shield", { volume: 0.48, pitch: 1.45 });
+      this.spawnHitSpark(
+        this.sprite.x + Phaser.Math.Between(-45, 45),
+        this.sprite.y - Phaser.Math.Between(35, 95),
+        0x67e8f9
+      );
+      if (now - this.lastArmorHintAt > 3600) {
+        this.lastArmorHintAt = now;
+        this.host.onPopupCallout(this.sprite.x, this.sprite.y - 166, "HEAVY ARMOR! USE DOODLE SLUG!", "#67e8f9");
+      }
+    } else {
+      playSfx("swordHit", { volume: 0.65, pitch: source === "mortar" || source === "kamikaze" ? 0.72 : 0.88 });
+      this.spawnHitSpark(
+        this.sprite.x + Phaser.Math.Between(-45, 45),
+        this.sprite.y - Phaser.Math.Between(35, 95),
+        source === "mortar" || source === "kamikaze" ? 0xfb923c : 0xfef08a
+      );
+      if (armorIntact && (source === "mortar" || source === "kamikaze")) {
+        this.host.onPopupCallout(
+          this.sprite.x,
+          this.sprite.y - 156,
+          source === "kamikaze" ? "MASSIVE ARMOR BREACH!" : "ARMOR CRACKED!",
+          "#fde047"
+        );
+      }
+    }
 
     if (this.phase === 1 && this.hp > 0 && this.hp <= this.maxHp * 0.5) {
       this.phase = 2;
-      playSfx("explosion", { volume: 0.72, pitch: 0.92 });
-      this.host.onPopupCallout(this.sprite.x, this.sprite.y - 148, "OVERDRIVE!", "#fb923c");
+      playSfx("explosion", { volume: 0.8, pitch: 0.88 });
+      this.host.onPopupCallout(this.sprite.x, this.sprite.y - 162, "ARMOR BREACHED! OVERDRIVE!", "#fb923c");
       if (this.host.cameraMotion() && !this.reducedMotion.matches) {
-        this.scene.cameras.main.shake(150, 0.006);
+        this.scene.cameras.main.shake(190, 0.0075);
       }
     }
 
@@ -372,16 +444,16 @@ export class MiniBossRuntime {
       onComplete: () => this.sprite?.setVisible(false)
     });
 
-    this.host.onGrantScore(800);
-    this.host.onPopupCallout(cx, floor - 146, `${this.plan.name} DESTROYED! +800`, "#fde047");
+    this.host.onGrantScore(1200);
+    this.host.onPopupCallout(cx, floor - 146, `${this.plan.name} DESTROYED! +1200`, "#fde047");
     this.host.onSpawnDrop(cx - 42, floor - 34, this.plan.weaponDrop);
     this.host.onSpawnDrop(cx + 42, floor - 34, this.plan.bonusDrop);
     this.host.onShowGoArrow(now);
   }
 
-  private spawnHitSpark(x: number, y: number) {
+  private spawnHitSpark(x: number, y: number, color = 0xfef08a) {
     if (this.reducedMotion.matches) return;
-    const puff = this.scene.add.circle(x, y, 11, 0xfef08a, 0.9).setDepth(26);
+    const puff = this.scene.add.circle(x, y, 11, color, 0.92).setDepth(26);
     this.scene.tweens.add({
       targets: puff,
       scale: 2.1,
@@ -397,16 +469,16 @@ export class MiniBossRuntime {
     const dir = this.host.player.x < this.sprite.x ? -1 : 1;
     const muzzleX = this.sprite.x + dir * (this.spriteW * 0.44);
     const muzzleY = this.sprite.y - this.spriteH * 0.66;
-    this.attackIndex += 1;
 
-    if (this.attackIndex % 2 === 1) {
-      // Straight heavy cannon burst (2 shots in Phase 2)
-      const count = this.phase === 2 ? 2 : 1;
+    if (this.pendingAttack === "salvo") {
+      // Heavy multi-round cannon salvo (2 staggered rounds in Phase 1, 3 fanned rounds in Phase 2!)
+      const count = this.phase === 2 ? 3 : 2;
       for (let i = 0; i < count; i++) {
-        const speed = (340 + i * 75) * tuning.projectileSpeedScale;
+        const speed = (375 + i * 65) * tuning.projectileSpeedScale;
+        const vy = count === 3 ? (i - 1) * 56 : i === 0 ? 0 : -44;
         const shot = this.host.projectiles.create(
           muzzleX,
-          muzzleY + i * 18,
+          muzzleY + i * 14,
           "ms_miniboss_shell"
         ) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
         shot
@@ -414,17 +486,18 @@ export class MiniBossRuntime {
           .setFlipX(dir < 0)
           .setDepth(18)
           .setData("enemyProjectile", true)
-          .setData("damage", 11)
+          .setData("damage", 12)
           .setData("bossShotExpiresAt", now + 2600);
         shot.body.setAllowGravity(false).setSize(shot.width * 0.65, shot.height * 0.65, true);
-        shot.setVelocity(dir * speed, 0);
+        shot.setVelocity(dir * speed, vy);
       }
-      playSfx("explosion", { volume: 0.45, pitch: 1.25 });
-    } else {
-      // Arcing mortar lob toward player position
-      const shots = this.phase === 2 ? 2 : 1;
+      playSfx("explosion", { volume: 0.48, pitch: 1.2 });
+    } else if (this.pendingAttack === "mortar") {
+      // Cluster mortar rain (2 shells in Phase 1, 3 shells in Phase 2 to punish standing still!)
+      const shots = this.phase === 2 ? 3 : 2;
+      const spreads = shots === 3 ? [-120, 0, 125] : [-45, 95];
       for (let i = 0; i < shots; i++) {
-        const dx = Phaser.Math.Clamp(this.host.player.x - muzzleX + (i === 1 ? dir * 110 : 0), -520, 520);
+        const dx = Phaser.Math.Clamp(this.host.player.x - muzzleX + spreads[i], -560, 560);
         const shot = this.host.projectiles.create(
           muzzleX,
           muzzleY - 12,
@@ -435,12 +508,12 @@ export class MiniBossRuntime {
           .setFlipX(dx < 0)
           .setDepth(18)
           .setData("enemyProjectile", true)
-          .setData("damage", 12)
-          .setData("bossShotExpiresAt", now + 2600);
-        shot.body.setAllowGravity(true).setGravityY(-320).setSize(shot.width * 0.65, shot.height * 0.65, true);
-        shot.setVelocity(dx * 0.95, -340 - i * 40);
+          .setData("damage", 13)
+          .setData("bossShotExpiresAt", now + 2800);
+        shot.body.setAllowGravity(true).setGravityY(-310).setSize(shot.width * 0.65, shot.height * 0.65, true);
+        shot.setVelocity(dx * 0.96, -360 - i * 38);
       }
-      playSfx("shipMissile", { volume: 0.48, pitch: 0.9 });
+      playSfx("shipMissile", { volume: 0.52, pitch: 0.88 });
     }
   }
 
@@ -454,10 +527,18 @@ export class MiniBossRuntime {
       playSfx("bossWarning", { volume: 0.5 });
     }
 
-    // Visual tint & Phase 2 damage smoke
-    if (now < this.flashUntil) this.sprite.setTint(0xfffbeb);
-    else if (this.phase === 2) this.sprite.setTint(0xfca5a5);
-    else this.sprite.clearTint();
+    // Visual tint, Sonic-style strobe on butt-bomb/heavy impact & Phase 2 damage smoke
+    if (now < this.strobeUntil) {
+      const step = Math.floor((now - this.strobeStartedAt) / 46) % 3;
+      if (step === 0) this.sprite.setTintFill(0xffffff).setAlpha(1);
+      else if (step === 1) this.sprite.setTint(0xfff07a).setAlpha(0.75);
+      else this.sprite.clearTint().setAlpha(1);
+    } else {
+      if (this.sprite.alpha !== 1) this.sprite.setAlpha(1);
+      if (now < this.flashUntil) this.sprite.setTint(0xfffbeb);
+      else if (this.phase === 2) this.sprite.setTint(0xfca5a5);
+      else this.sprite.clearTint();
+    }
 
     if (this.phase === 2 && !this.reducedMotion.matches && now >= this.nextSmokeAt) {
       this.nextSmokeAt = now + 150;
@@ -482,46 +563,91 @@ export class MiniBossRuntime {
     this.sprite.setFlipX(faceRight);
 
     const dt = delta / 1000;
-    const speed = this.phase === 2 ? 96 : 62;
+    const speed = this.phase === 2 ? 105 : 68;
     if (this.state === "patrol") {
       this.sprite.x += this.moveDir * speed * dt;
       if (this.sprite.x <= this.plan.minX) this.moveDir = 1;
       else if (this.sprite.x >= this.plan.maxX) this.moveDir = -1;
 
-      if (now >= this.nextAttackAt && dist < 640) {
+      if (now >= this.nextAttackAt && dist < 680) {
+        this.attackIndex += 1;
+        if (this.phase === 2 && this.attackIndex % 3 === 0) {
+          this.pendingAttack = "charge";
+          this.chargeDir = faceRight ? 1 : -1;
+          this.stateUntil = now + 580;
+          this.host.onPopupCallout(this.sprite.x, this.sprite.y - 156, "RAM CHARGE!", "#ef4444");
+          playSfx("bossWarning", { volume: 0.45, pitch: 1.25 });
+        } else {
+          this.pendingAttack = this.attackIndex % 2 === 1 ? "salvo" : "mortar";
+          this.stateUntil = now + (this.phase === 2 ? 440 : 580);
+          playSfx("ventWarning", { volume: 0.35, pitch: 1.15 });
+        }
         this.state = "tell";
-        this.stateUntil = now + (this.phase === 2 ? 480 : 640);
-        playSfx("ventWarning", { volume: 0.35, pitch: 1.15 });
       }
     } else if (this.state === "tell") {
-      // Clear pulsing cannon telegraph before firing
-      const dir = faceRight ? 1 : -1;
+      // Clear pulsing cannon telegraph (or red floor charge laser for Phase 2 Ram Charge!)
+      const dir = this.pendingAttack === "charge" ? this.chargeDir : faceRight ? 1 : -1;
       const mx = this.sprite.x + dir * (this.spriteW * 0.44);
       const my = this.sprite.y - this.spriteH * 0.66;
-      const pulse = 10 + Math.sin(now * 0.03) * 5;
-      this.tellGfx
-        ?.fillStyle(0xfef08a, 0.75)
-        .fillCircle(mx, my, pulse)
-        .lineStyle(3, 0xef4444, 0.95)
-        .strokeCircle(mx, my, pulse + 6);
+      const pulse = 10 + Math.sin(now * 0.032) * 5;
+      if (this.pendingAttack === "charge") {
+        this.tellGfx
+          ?.lineStyle(5, 0xef4444, 0.85)
+          .lineBetween(this.sprite.x, this.plan.floor - 28, this.sprite.x + dir * 280, this.plan.floor - 28)
+          .fillStyle(0xef4444, 0.72)
+          .fillCircle(mx, my, pulse + 3);
+      } else {
+        this.tellGfx
+          ?.fillStyle(0xfef08a, 0.78)
+          .fillCircle(mx, my, pulse)
+          .lineStyle(3, 0xef4444, 0.95)
+          .strokeCircle(mx, my, pulse + 6);
+      }
       if (now >= this.stateUntil) {
-        this.fireVolley(now);
+        if (this.pendingAttack === "charge") {
+          this.state = "charge";
+          this.stateUntil = now + 760;
+          playSfx("explosion", { volume: 0.55, pitch: 0.75 });
+          if (this.host.cameraMotion() && !this.reducedMotion.matches) {
+            this.scene.cameras.main.shake(120, 0.0045);
+          }
+        } else {
+          this.fireVolley(now);
+          this.state = "patrol";
+          this.nextAttackAt = now + (this.phase === 2 ? 1150 : 1580);
+        }
+      }
+    } else if (this.state === "charge") {
+      // High-speed Phase 2 armored ram surge across the siege courtyard!
+      const chargeSpeed = 290;
+      const chargeMin = this.plan.minX - 180;
+      const chargeMax = this.plan.maxX + 60;
+      this.sprite.x = Phaser.Math.Clamp(this.sprite.x + this.chargeDir * chargeSpeed * dt, chargeMin, chargeMax);
+      if (now >= this.stateUntil || this.sprite.x <= chargeMin + 4 || this.sprite.x >= chargeMax - 4) {
         this.state = "patrol";
-        this.nextAttackAt = now + (this.phase === 2 ? 1250 : 1750);
+        this.moveDir = -this.chargeDir;
+        this.nextAttackAt = now + 1150;
       }
     }
 
-    // Update HP bar & label above hull
+    // Update HP bar & label above hull (shows [ARMORED] in Phase 1, [OVERDRIVE] in Phase 2)
     const barTop = this.sprite.y - this.spriteH - 12;
-    this.nameLabel?.setPosition(this.sprite.x, barTop - 16).setVisible(true);
-    const barW = 148;
+    const statusTag = this.phase === 1 ? " [ARMORED]" : " [OVERDRIVE]";
+    this.nameLabel
+      ?.setText(`${this.plan.name}${statusTag}`)
+      .setColor(this.phase === 1 ? "#67e8f9" : "#fb923c")
+      .setPosition(this.sprite.x, barTop - 16)
+      .setVisible(true);
+    const barW = 166;
     const ratio = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
     this.hpBar?.clear();
     this.hpBar
-      ?.fillStyle(0x181326, 0.92)
-      .fillRoundedRect(this.sprite.x - barW / 2 - 2, barTop, barW + 4, 12, 5)
-      .fillStyle(this.phase === 2 ? 0xef4444 : 0xf59e0b)
-      .fillRoundedRect(this.sprite.x - barW / 2, barTop + 2, barW * ratio, 8, 3);
+      ?.fillStyle(0x181326, 0.94)
+      .fillRoundedRect(this.sprite.x - barW / 2 - 2, barTop, barW + 4, 13, 5)
+      .lineStyle(2, this.phase === 1 ? 0x67e8f9 : 0xef4444, 0.95)
+      .strokeRoundedRect(this.sprite.x - barW / 2 - 2, barTop, barW + 4, 13, 5)
+      .fillStyle(this.phase === 2 ? 0xef4444 : 0x38bdf8)
+      .fillRoundedRect(this.sprite.x - barW / 2, barTop + 2, barW * ratio, 9, 3);
   }
 
   read(): MiniBossSnapshot | null {
@@ -531,9 +657,10 @@ export class MiniBossRuntime {
       name: this.plan.name,
       x: Math.round(this.sprite?.x ?? this.plan.x),
       floor: this.plan.floor,
-      hp: this.hp,
+      hp: Math.round(this.hp * 10) / 10,
       maxHp: this.maxHp,
       phase: this.phase,
+      armored: this.phase === 1,
       engaged: this.engaged,
       defeated: this.defeated
     };

@@ -54,14 +54,25 @@ import { getAudioSettings, installGameAudio, installAudioDebug, subscribeAudioSe
 import { getConnectedGamepadName, installGamepadControls, subscribeGamepadStatus } from './gameplay/gamepadControls';
 
 const CombatGallery = lazy(() => import("./components/CombatGallery"));
+const StreetFighterMiniGame = lazy(() => import("./components/StreetFighterMiniGame"));
 const loadPlatformer = () => import('./components/PlatformerGameEngine');
 const loadFlight = () => import('./components/FlightGameEngine');
 const loadLegacy = () => import('./components/GameEngine');
 const PlatformerGameEngine = lazy(loadPlatformer);
 const FlightGameEngine = lazy(loadFlight);
 const GameEngine = lazy(loadLegacy);
-type AppPhase = "start" | "characterSelect" | "story" | "intro" | "game" | "alleyRescue" | "results" | "workshop";
+type AppPhase = "start" | "characterSelect" | "story" | "intro" | "game" | "alleyRescue" | "results" | "workshop" | "fighter";
 type TitlePanel = "options" | "credits" | "updates" | null;
+
+function isFighterQueryRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("mode") === "fighter";
+}
+
+function isFighterAutoStartRequested(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("autostart") === "1";
+}
 
 const App: React.FC = () => {
   const [wallet,setWallet]=useState(()=>readWallet(DEFAULT_STATS));
@@ -132,7 +143,7 @@ const App: React.FC = () => {
   const newRunTheme=(charId:CharacterId=selectedCharacterId):GameStats['seasonalTheme']=>resolveSeasonalTheme({worldTheme,characterId:charId,christmasPreview});
   const secretCodeProps={enabled:thanksgivingEnabled,onChange:changeThanksgiving,onTurkeyKing:activateTurkeyKing,
     christmasActive:christmasAvailable,christmasPreview,onChristmasPreview:changeChristmasPreview,onSpiritOfChristmas:activateSpiritOfChristmas};
-  const [appPhase, setAppPhase] = useState<AppPhase>(() => initialResults?initialResults.stage==='shop'?'workshop':'results':shouldBypassStartFlow() ? "game" : "start");
+  const [appPhase, setAppPhase] = useState<AppPhase>(() => isFighterQueryRequested() ? "fighter" : initialResults?initialResults.stage==='shop'?'workshop':'results':shouldBypassStartFlow() ? "game" : "start");
   const [storyChapter, setStoryChapter] = useState<StoryChapterId | null>(initialResults?.campaign.story??null);
   const storyTransitionRef = React.useRef(Boolean(initialResults));
   const [loadingProgress, setLoadingProgress] = useState(0);
@@ -795,6 +806,26 @@ const App: React.FC = () => {
           </div>
         )}
 
+        {appPhase === "fighter" && (
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-slate-950 font-['Gochi_Hand'] text-3xl text-amber-300">
+                Loading Universe Fighter VS…
+              </div>
+            }
+          >
+            <StreetFighterMiniGame
+              autoStart={isFighterAutoStartRequested()}
+              onExit={() => {
+                if (window.location.search.includes("mode=fighter")) {
+                  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+                }
+                setAppPhase("start");
+              }}
+            />
+          </Suspense>
+        )}
+
         {appPhase === "alleyRescue" && <AlleyRescue buddy={wallet.equipped.buddy} onRescue={completeAlleyRescue} alreadyRescued={kaiRescued} armUnlocked={alleyCompleted}
           campaign={alleyCampaign} completed={alleyCompleted} saveError={saveError}
           onContinue={() => {setAlleyCampaign(false);setAlleyCompleted(false);setAppPhase('game');}}
@@ -804,7 +835,7 @@ const App: React.FC = () => {
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#312e81_0%,#0f172a_55%,#020617_100%)]" />
             <div className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-2 overflow-y-auto p-3 sm:p-5 md:p-8">
-              <div className="title-tools flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-end gap-2"><button ref={workshopTriggerRef} type="button" onClick={()=>setWorkshopOpen(true)} className="rounded-full border-2 border-violet-200 bg-slate-950/90 px-3 py-1 font-bold text-violet-100 shadow-lg sm:px-5 sm:py-2">Art Gallery</button><button type="button" onClick={() => {setAlleyCampaign(false);setAlleyCompleted(false);setAppPhase("alleyRescue");}} className="rounded-full border-2 border-amber-200 bg-slate-950/90 px-3 py-1 font-bold text-amber-100 shadow-lg sm:px-5 sm:py-2">Alley Rescue</button><button type="button" className="min-h-11 rounded-xl border-2 border-amber-200/70 bg-slate-950/95 px-3 py-1 text-sm font-['Gochi_Hand'] text-amber-200 sm:text-base md:text-lg" aria-label="Shop wallet" title="Open Kai’s Workshop" onClick={()=>{const saved=readWallet(DEFAULT_STATS);walletRef.current=saved;setWallet(saved);workshopClosing.current=false;setWorkshopReturn('start');setShopError('');setShopMessage('');setAppPhase('workshop');}}>
+              <div className="title-tools flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-end gap-2"><button id="open-fighter-minigame-button" type="button" onClick={() => setAppPhase("fighter")} className="rounded-full border-2 border-orange-300 bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 px-3 py-1 font-bold text-white shadow-lg transition hover:brightness-110 sm:px-5 sm:py-2">VS Fighter</button><button ref={workshopTriggerRef} type="button" onClick={()=>setWorkshopOpen(true)} className="rounded-full border-2 border-violet-200 bg-slate-950/90 px-3 py-1 font-bold text-violet-100 shadow-lg sm:px-5 sm:py-2">Art Gallery</button><button type="button" onClick={() => {setAlleyCampaign(false);setAlleyCompleted(false);setAppPhase("alleyRescue");}} className="rounded-full border-2 border-amber-200 bg-slate-950/90 px-3 py-1 font-bold text-amber-100 shadow-lg sm:px-5 sm:py-2">Alley Rescue</button><button type="button" className="min-h-11 rounded-xl border-2 border-amber-200/70 bg-slate-950/95 px-3 py-1 text-sm font-['Gochi_Hand'] text-amber-200 sm:text-base md:text-lg" aria-label="Shop wallet" title="Open Kai’s Workshop" onClick={()=>{const saved=readWallet(DEFAULT_STATS);walletRef.current=saved;setWallet(saved);workshopClosing.current=false;setWorkshopReturn('start');setShopError('');setShopMessage('');setAppPhase('workshop');}}>
                   Wallet: {wallet.gold.toLocaleString()} Gold <span className="block text-xs text-white">Kai’s Workshop →</span>
                 </button></div>
               <div
@@ -1021,6 +1052,9 @@ const App: React.FC = () => {
           <VictoryOverlay
             stats={stats}
             useLegacyBrawler={useLegacyBrawler}
+            selectedCharacterId={selectedCharacterId}
+            difficulty={difficulty}
+            gold={wallet.gold}
             onPlayAgain={restartGame}
           />
         )}

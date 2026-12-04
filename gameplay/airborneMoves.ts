@@ -18,6 +18,9 @@ interface Hooks {
   canUse: () => boolean;
   clearLine: (enemy: Enemy) => boolean;
   damage: (enemy: Enemy, amount: number, direct: boolean) => boolean;
+  onBossBounce?: (boss: Enemy, vx: number, vy: number) => void;
+  miniBossTarget?: () => Phaser.Physics.Arcade.Sprite | null;
+  damageMiniBoss?: (amount: number) => boolean;
   smashSources?: (enemy: Enemy) => Phaser.GameObjects.Sprite[];
   damageProps?: (area: Phaser.Geom.Rectangle, amount: number) => void;
   impact?: (x:number,y:number)=>void;
@@ -88,10 +91,25 @@ export class AirborneMoves {
 
   update(grounded: boolean) {
     const now = this.scene.time.now, body = this.body;
-    if (this.diving && this.isButtBomb) {
+    if (this.diving) {
       for (const child of this.hooks.enemies.getChildren()) {
         const enemy = child as Enemy;
-        if (this.crossesEnemyTop(enemy)) this.hit(enemy,HERO_MOBILITY[this.hero].direct,true);
+        const isBoss = enemy.getData('kind') === 'boss';
+        if ((this.isButtBomb || (isBoss && this.hero !== 'zgod')) && this.crossesEnemyTop(enemy)) {
+          this.hit(enemy, HERO_MOBILITY[this.hero].direct, true);
+          if (!this.diving) break;
+        }
+      }
+      // Also allow Sonic-style rebound butt-bomb directly onto armored War-Machine Mini-Bosses!
+      if (this.diving && this.hero !== 'zgod' && this.hooks.miniBossTarget && this.hooks.damageMiniBoss) {
+        const mb = this.hooks.miniBossTarget();
+        if (mb && mb.active && this.crossesEnemyTop(mb)) {
+          this.targets.add(mb);
+          if (this.hooks.damageMiniBoss(Math.max(8, HERO_MOBILITY[this.hero].direct + 3))) {
+            this.hits++;
+            this.bounceOffBoss(mb);
+          }
+        }
       }
       this.diveBottom = body.bottom;
     }
@@ -143,7 +161,10 @@ export class AirborneMoves {
     const copy = star && enemy.getData('kind') !== 'boss' ? this.scene.add.sprite(enemy.x, enemy.y, enemy.texture.key, enemy.frame.name)
       .setOrigin(enemy.originX, enemy.originY).setScale(enemy.scaleX, enemy.scaleY)
       .setRotation(enemy.rotation).setFlip(enemy.flipX, enemy.flipY).setDepth(22) : null;
-    const sources = this.isButtBomb ? this.hooks.smashSources?.(enemy) ?? [enemy] : [];
+    const isBoss = enemy.getData('kind') === 'boss';
+    // Sonic-style boss rebound: don't replace the boss with a flattened copy when bouncing off it
+    // (the boss itself performs a visible recoil squash + rapid Sonic strobe!).
+    const sources = this.isButtBomb && !isBoss ? this.hooks.smashSources?.(enemy) ?? [enemy] : [];
     const source = sources[0];
     const smash = source ? this.scene.add.sprite(source.x,source.y,source.texture.key,source.frame.name)
       .setOrigin(source.originX,source.originY).setFlip(source.flipX,source.flipY)
@@ -160,12 +181,57 @@ export class AirborneMoves {
         angle: direction*55, alpha: 0, duration: 550, ease: 'Quad.out',
         onComplete: () => { this.knockouts.delete(copy); copy.destroy(); } });
     }
-    if (enemy.active && enemy.body && enemy.getData('kind') !== 'boss') {
+    if (isBoss && direct && !star) {
+      this.bounceOffBoss(enemy);
+      return;
+    }
+    if (enemy.active && enemy.body && !isBoss) {
       const move=HERO_MOBILITY[this.hero];
       enemy.setData('specialStunUntil', this.scene.time.now+move.stun);
       if(this.hero==='teleportation_c')enemy.setData('slamPullX',this.body.center.x).setData('slamPullUntil',this.scene.time.now+move.stun);
       enemy.setVelocity(this.hero==='teleportation_c'?Math.sign(this.body.center.x-enemy.x)*180:0, -move.launch);
     }
+  }
+
+  /**
+   * Classic Sonic-style boss rebound: pops the hero up and away in a curled spin-flip
+   * instead of falling straight through the boss into contact damage!
+   */
+  private bounceOffBoss(boss: Enemy) {
+    const now = this.scene.time.now;
+    const body = this.body;
+    const targetBody = boss.body as Phaser.Physics.Arcade.Body | null;
+    const bossCx = targetBody ? targetBody.center.x : boss.x;
+    const contactY = targetBody ? targetBody.top + Math.min(28, targetBody.height * 0.18) : body.bottom;
+    const dx = body.center.x - bossCx;
+    const pushDir = Math.abs(dx) > 10 ? Math.sign(dx) : -this.hooks.facing();
+    const reboundVx = pushDir * 290;
+    const reboundVy = -530;
+
+    this.phase = 'ready';
+    this.phaseAt = now;
+    this.available = true;
+    this.impacts++;
+    // Trigger the hero's midair spin-ball flip animation right as they rebound off the boss!
+    this.jumpAt = now;
+
+    body.setAllowGravity(true);
+    body.blocked.down = body.touching.down = false;
+    body.setVelocity(reboundVx, reboundVy);
+
+    const camera = this.scene.cameras.main;
+    this.impact = {
+      x: body.center.x,
+      y: contactY,
+      at: now,
+      left: camera.scrollX,
+      right: camera.scrollX + camera.width
+    };
+    this.hooks.impact?.(body.center.x, contactY);
+    this.scene.cameras.main.shake(150, 0.0055);
+    playSfx('stomp', { volume: 0.88, pitch: 1.15 });
+    playSfx(SLAM_SOUNDS[this.hero], { volume: 0.55, pitch: 1.24 });
+    this.hooks.onBossBounce?.(boss, reboundVx, reboundVy);
   }
 
   private presentSmash(sources: Phaser.GameObjects.Sprite[], pose: Phaser.GameObjects.Sprite) {

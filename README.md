@@ -80,6 +80,8 @@ Existing automated gameplay checks can be invoked with `npm run test:game` and t
 
 Direct previews use `?autostart=1&level=1` through `level=6`. A hero preview can add `character=nico&unlockRoster=1`; boss previews on ground levels can add `finishLevel=1`. Explicit preview flags are separate from normal campaign progression. The older brawler remains available through its existing `legacyBrawler=1` switch.
 
+Open **VS Fighter** on the title screen (or `?mode=fighter`) for the arena fighting game. Choose **1P vs CPU**, **2P Local VS**, or **CPU vs CPU**. CPU vs CPU lets you pick both fighters and watch an automatic match; **Moves** pauses, **Select** changes the matchup, and **Rematch** starts another match with the same fighters and mode. Z-God renders at 80% of the other arena fighters' size. Run `node scripts/test_fighter_cpu_mode.mjs` for the focused CPU-mode regression.
+
 ## Previous main backup
 
 The pre-platformer remote `main` is preserved as `codex/backup-main-2026-10-16` at commit `74126add1b20bff6dce1211c0c582e28f4b680d5`. See [release notes](docs/main-release-2026-10-16.md) for the replacement procedure and scope.

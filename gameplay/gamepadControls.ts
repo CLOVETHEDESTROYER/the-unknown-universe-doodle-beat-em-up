@@ -74,9 +74,24 @@ export function installGamepadControls(options: { onTogglePause?: () => void } =
   const findActivePad = (): Gamepad | null => {
     const pads = navigator.getGamepads?.() ?? [];
     for (const pad of pads) {
-      if (pad && pad.connected) return pad;
+      if (pad && pad.connected && (pad.buttons.length >= 4 || pad.axes.length >= 2)) return pad;
     }
     return null;
+  };
+
+  const decodePov = (pad: Gamepad) => {
+    if (pad.mapping === "standard" || pad.axes.length < 10) {
+      return { up: false, down: false, left: false, right: false };
+    }
+    const v = pad.axes[9];
+    if (!Number.isFinite(v) || Math.abs(v) > 1.05) return { up: false, down: false, left: false, right: false };
+    const near = (t: number) => Math.abs(v - t) < 0.14;
+    return {
+      up: near(-1.0) || near(-0.714) || near(1.0),
+      right: near(-0.714) || near(-0.429) || near(-0.143),
+      down: near(-0.143) || near(0.143) || near(0.429),
+      left: near(0.429) || near(0.714) || near(1.0),
+    };
   };
 
   const resetPadState = () => {
@@ -97,10 +112,11 @@ export function installGamepadControls(options: { onTogglePause?: () => void } =
 
     const rawX = applyDeadzone(pad.axes[0] ?? 0);
     const rawY = applyDeadzone(pad.axes[1] ?? 0);
-    const dpadUp = pressed(pad, 12);
-    const dpadDown = pressed(pad, 13);
-    const dpadLeft = pressed(pad, 14);
-    const dpadRight = pressed(pad, 15);
+    const pov = decodePov(pad);
+    const dpadUp = pressed(pad, 12) || pov.up;
+    const dpadDown = pressed(pad, 13) || pov.down;
+    const dpadLeft = pressed(pad, 14) || pov.left;
+    const dpadRight = pressed(pad, 15) || pov.right;
 
     const left = dpadLeft || rawX < -DEADZONE;
     const right = dpadRight || rawX > DEADZONE;
@@ -166,8 +182,11 @@ export function installGamepadControls(options: { onTogglePause?: () => void } =
   };
 
   const onConnected = (event: GamepadEvent) => {
-    notifyStatus(formatPadName(event.gamepad.id));
-    setLastInputDevice("gamepad");
+    const padId = event.gamepad?.id ?? findActivePad()?.id ?? "";
+    if (padId) {
+      notifyStatus(formatPadName(padId));
+      setLastInputDevice("gamepad");
+    }
     ensureLoop();
   };
 

@@ -1,0 +1,1515 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { fighterAudio } from '../gameplay/fighter/fighterAudio';
+import {
+  createMatchState,
+  EMPTY_INPUT,
+  ROUNDS_TO_WIN,
+  stepMatchFrame,
+  type FighterInput,
+  type FighterMatchMode,
+  type FighterMatchState,
+} from '../gameplay/fighter/fighterEngine';
+import {
+  GamepadMenuRepeater,
+  getConnectedFighterGamepads,
+  pollFighterGamepadCombat,
+  pollFighterGamepadMenu,
+  type ConnectedGamepadInfo,
+} from '../gameplay/fighter/fighterGamepad';
+import {
+  FIGHTER_ROSTER,
+  getFighterDef,
+  SELECT_ROSTER_SLOTS,
+  type FighterId,
+  type SelectRosterSlot,
+} from '../gameplay/fighter/fighterRoster';
+import { FighterCanvas2DStage, selectSpriteFrame } from '../gameplay/fighter/fighterCanvas2DStage';
+import { mobileImagePath } from '../gameplay/mobileRuntime';
+
+const SELECT_GRID_COLS = 6;
+
+interface StreetFighterMiniGameProps {
+  onExit: () => void;
+  autoStart?: boolean;
+}
+
+type ScreenPhase = 'select' | 'match';
+
+interface HudSnapshot {
+  round: number;
+  phase: FighterMatchState['phase'];
+  timer: number;
+  bannerText: string;
+  bannerSubtext: string;
+  winnerSlot: FighterMatchState['winnerSlot'];
+  p1: {
+    id: FighterId;
+    name: string;
+    archetype: string;
+    accentColor: string;
+    portraitUrl: string;
+    headshotUrl: string;
+    hp: number;
+    maxHp: number;
+    superMeter: number;
+    roundWins: number;
+    comboCount: number;
+    moveLabel: string;
+  };
+  p2: {
+    id: FighterId;
+    name: string;
+    archetype: string;
+    accentColor: string;
+    portraitUrl: string;
+    headshotUrl: string;
+    hp: number;
+    maxHp: number;
+    superMeter: number;
+    roundWins: number;
+    comboCount: number;
+    moveLabel: string;
+  };
+  callout: string;
+  modelsReady: boolean;
+}
+
+function makeHudSnapshot(state: FighterMatchState, modelsReady: boolean): HudSnapshot {
+  const [f0, f1] = state.fighters;
+  const recentLabel = [...state.vfxEvents].reverse().find((v) => v.label)?.label ?? '';
+  return {
+    round: state.round,
+    phase: state.phase,
+    timer: Math.ceil(state.timerFrames / 60),
+    bannerText: state.bannerText,
+    bannerSubtext: state.bannerSubtext,
+    winnerSlot: state.winnerSlot,
+    p1: {
+      id: f0.fighterId,
+      name: f0.def.name,
+      archetype: f0.def.archetype,
+      accentColor: f0.def.accentColor,
+      portraitUrl: f0.def.portraitUrl,
+      headshotUrl: f0.def.headshotUrl,
+      hp: f0.health,
+      maxHp: f0.maxHealth,
+      superMeter: Math.floor(f0.superMeter),
+      roundWins: f0.roundWins,
+      comboCount: f0.comboCount,
+      moveLabel: f0.lastMoveLabel,
+    },
+    p2: {
+      id: f1.fighterId,
+      name: f1.def.name,
+      archetype: f1.def.archetype,
+      accentColor: f1.def.accentColor,
+      portraitUrl: f1.def.portraitUrl,
+      headshotUrl: f1.def.headshotUrl,
+      hp: f1.health,
+      maxHp: f1.maxHealth,
+      superMeter: Math.floor(f1.superMeter),
+      roundWins: f1.roundWins,
+      comboCount: f1.comboCount,
+      moveLabel: f1.lastMoveLabel,
+    },
+    callout: recentLabel,
+    modelsReady,
+  };
+}
+
+function moveGridCursor(index: number, dx: number, dy: number, total: number, cols: number): number {
+  const rows = Math.ceil(total / cols);
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  const nextCol = (col + dx + cols) % cols;
+  const nextRow = (row + dy + rows) % rows;
+  const candidate = nextRow * cols + nextCol;
+  if (candidate < total) return candidate;
+  return total - 1;
+}
+
+function mergeInput(a: FighterInput, b: FighterInput): FighterInput {
+  return {
+    left: a.left || b.left,
+    right: a.right || b.right,
+    up: a.up || b.up,
+    down: a.down || b.down,
+    lp: a.lp || b.lp,
+    hp: a.hp || b.hp,
+    hk: a.hk || b.hk,
+    special: a.special || b.special,
+    superBtn: a.superBtn || b.superBtn,
+  };
+}
+
+const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, autoStart = false }) => {
+  const [screen, setScreen] = useState<ScreenPhase>(autoStart ? 'match' : 'select');
+  const [mode, setMode] = useState<FighterMatchMode>('1p_cpu');
+  const [p1Choice, setP1Choice] = useState<FighterId>('xgod');
+  const [p2Choice, setP2Choice] = useState<FighterId>('killer_kai');
+  const [p1CursorIdx, setP1CursorIdx] = useState<number>(0);
+  const [p2CursorIdx, setP2CursorIdx] = useState<number>(1);
+  const [activeSlot, setActiveSlot] = useState<'p1' | 'p2'>('p1');
+  const [p1Locked, setP1Locked] = useState<boolean>(false);
+  const [p2Locked, setP2Locked] = useState<boolean>(false);
+  const [lockedNotice, setLockedNotice] = useState<string>('');
+  const [connectedPads, setConnectedPads] = useState<ConnectedGamepadInfo[]>(() => getConnectedFighterGamepads());
+  const [showMoveList, setShowMoveList] = useState(false);
+  const [voicesMuted, setVoicesMuted] = useState(false);
+  const [matchNonce, setMatchNonce] = useState(1);
+
+  const canvasHostRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<FighterCanvas2DStage | null>(null);
+  const matchRef = useRef<FighterMatchState>(createMatchState('xgod', 'killer_kai', '1p_cpu'));
+  const keysDownRef = useRef<Set<string>>(new Set());
+  const pendingTapKeysRef = useRef<Set<string>>(new Set());
+  const virtualP1Ref = useRef<FighterInput>({ ...EMPTY_INPUT });
+  const p1MenuRepeaterRef = useRef<GamepadMenuRepeater>(new GamepadMenuRepeater());
+  const p2MenuRepeaterRef = useRef<GamepadMenuRepeater>(new GamepadMenuRepeater());
+  const lastMousePosRef = useRef<{ x: number; y: number } | null>(null);
+  const lockedNoticeTimerRef = useRef<number | null>(null);
+  const [hud, setHud] = useState<HudSnapshot>(() => makeHudSnapshot(matchRef.current, false));
+  const [trailHp, setTrailHp] = useState<[number, number]>([100, 100]);
+
+  const flashLockedNotice = useCallback((msg: string) => {
+    setLockedNotice(msg);
+    if (lockedNoticeTimerRef.current !== null) {
+      window.clearTimeout(lockedNoticeTimerRef.current);
+    }
+    lockedNoticeTimerRef.current = window.setTimeout(() => {
+      setLockedNotice('');
+      lockedNoticeTimerRef.current = null;
+    }, 1800);
+  }, []);
+
+  // Track live USB controller connect / disconnect events + lightweight poll for Chrome wake-on-button
+  useEffect(() => {
+    const syncPads = () => {
+      const next = getConnectedFighterGamepads();
+      setConnectedPads((prev) => {
+        if (prev.length === next.length && prev.every((p, i) => p.index === next[i].index && p.name === next[i].name)) {
+          return prev;
+        }
+        return next;
+      });
+    };
+    window.addEventListener('gamepadconnected', syncPads);
+    window.addEventListener('gamepaddisconnected', syncPads);
+    const interval = window.setInterval(syncPads, 750);
+    return () => {
+      window.removeEventListener('gamepadconnected', syncPads);
+      window.removeEventListener('gamepaddisconnected', syncPads);
+      window.clearInterval(interval);
+      if (lockedNoticeTimerRef.current !== null) {
+        window.clearTimeout(lockedNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Preload all 41 Street Fighter announcer & character voice buffers on mount for zero-latency callouts!
+  useEffect(() => {
+    fighterAudio.preloadVoices();
+    return () => {
+      fighterAudio.stopAllVoices();
+    };
+  }, []);
+
+  const toggleVoicesMuted = () => {
+    setVoicesMuted((prev) => {
+      const next = !prev;
+      fighterAudio.setMuted(next);
+      return next;
+    });
+  };
+
+  const startMatch = useCallback(
+    (overrideP1?: FighterId, overrideP2?: FighterId, overrideMode?: FighterMatchMode) => {
+      const f1 = overrideP1 ?? p1Choice;
+      const f2 = overrideP2 ?? p2Choice;
+      const m = overrideMode ?? mode;
+      fighterAudio.stopAllVoices();
+      fighterAudio.resetMatchLog();
+      fighterAudio.preloadVoices();
+      matchRef.current = createMatchState(f1, f2, m);
+      setTrailHp([100, 100]);
+      setHud(makeHudSnapshot(matchRef.current, Boolean(stageRef.current?.areModelsLoaded())));
+      setShowMoveList(false);
+      setP1Locked(false);
+      setP2Locked(false);
+      setScreen('match');
+      setMatchNonce((n) => n + 1);
+    },
+    [p1Choice, p2Choice, mode],
+  );
+
+  const pickRosterSlot = useCallback(
+    (slotIndex: number, target: 'p1' | 'p2', lockAfterPick = false) => {
+      const entry = SELECT_ROSTER_SLOTS[slotIndex];
+      if (!entry) return;
+      if (target === 'p1') {
+        setP1CursorIdx(slotIndex);
+      } else {
+        setP2CursorIdx(slotIndex);
+      }
+      if (!entry.playable || !entry.fighterId) {
+        if (lockAfterPick) {
+          fighterAudio.play('block');
+          flashLockedNotice(`${entry.name} is coming soon to Universe Fighter VS!`);
+        }
+        return;
+      }
+      fighterAudio.play('whiff');
+      if (target === 'p1') {
+        setP1Choice(entry.fighterId);
+        if (lockAfterPick) {
+          setP1Locked(true);
+          if (mode !== '2p_local') setActiveSlot('p2');
+        }
+      } else {
+        setP2Choice(entry.fighterId);
+        if (lockAfterPick) {
+          setP2Locked(true);
+        }
+      }
+    },
+    [flashLockedNotice, mode],
+  );
+
+  const selectStateRef = useRef({
+    mode,
+    activeSlot,
+    p1CursorIdx,
+    p2CursorIdx,
+    p1Choice,
+    p2Choice,
+    p1Locked,
+    p2Locked,
+    startMatch,
+    flashLockedNotice,
+  });
+  selectStateRef.current = {
+    mode,
+    activeSlot,
+    p1CursorIdx,
+    p2CursorIdx,
+    p1Choice,
+    p2Choice,
+    p1Locked,
+    p2Locked,
+    startMatch,
+    flashLockedNotice,
+  };
+
+  // Character Select keyboard + USB Gamepad scrolling across the 6x2 headshot grid!
+  // Uses selectStateRef so the rAF loop & GamepadMenuRepeater NEVER reset when scrolling!
+  useEffect(() => {
+    if (screen !== 'select') return;
+    p1MenuRepeaterRef.current.reset();
+    p2MenuRepeaterRef.current.reset();
+
+    const stepCursor = (who: 'p1' | 'p2', dx: number, dy: number) => {
+      fighterAudio.play('whiff');
+      if (who === 'p1') {
+        setP1Locked(false);
+        setP1CursorIdx((idx) => {
+          const next = moveGridCursor(idx, dx, dy, SELECT_ROSTER_SLOTS.length, SELECT_GRID_COLS);
+          selectStateRef.current.p1CursorIdx = next;
+          const entry = SELECT_ROSTER_SLOTS[next];
+          if (entry?.playable && entry.fighterId) {
+            setP1Choice(entry.fighterId);
+            selectStateRef.current.p1Choice = entry.fighterId;
+          }
+          return next;
+        });
+      } else {
+        setP2Locked(false);
+        setP2CursorIdx((idx) => {
+          const next = moveGridCursor(idx, dx, dy, SELECT_ROSTER_SLOTS.length, SELECT_GRID_COLS);
+          selectStateRef.current.p2CursorIdx = next;
+          const entry = SELECT_ROSTER_SLOTS[next];
+          if (entry?.playable && entry.fighterId) {
+            setP2Choice(entry.fighterId);
+            selectStateRef.current.p2Choice = entry.fighterId;
+          }
+          return next;
+        });
+      }
+    };
+
+    const confirmSlot = (who: 'p1' | 'p2') => {
+      const st = selectStateRef.current;
+      const idx = who === 'p1' ? st.p1CursorIdx : st.p2CursorIdx;
+      const entry = SELECT_ROSTER_SLOTS[idx];
+      if (!entry || !entry.playable || !entry.fighterId) {
+        fighterAudio.play('block');
+        st.flashLockedNotice(`${entry?.name ?? 'This fighter'} is coming soon — pick a highlighted fighter!`);
+        return;
+      }
+      if (who === 'p1') {
+        setP1Choice(entry.fighterId);
+        if (st.mode !== '2p_local') {
+          if (st.p1Locked) {
+            st.startMatch(entry.fighterId, st.p2Choice, st.mode);
+          } else {
+            setP1Locked(true);
+            setActiveSlot('p2');
+            fighterAudio.play('hit_light');
+          }
+        } else {
+          setP1Locked(true);
+          fighterAudio.play('hit_light');
+          if (st.p2Locked) st.startMatch(entry.fighterId, st.p2Choice, st.mode);
+        }
+      } else {
+        setP2Choice(entry.fighterId);
+        if (st.mode !== '2p_local') {
+          st.startMatch(st.p1Choice, entry.fighterId, st.mode);
+        } else {
+          setP2Locked(true);
+          fighterAudio.play('hit_light');
+          if (st.p1Locked) st.startMatch(st.p1Choice, entry.fighterId, st.mode);
+        }
+      }
+    };
+
+    const onSelectKeyDown = (e: KeyboardEvent) => {
+      const st = selectStateRef.current;
+      const code = e.code;
+      const is1P = st.mode !== '2p_local';
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Tab'].includes(code)) {
+        e.preventDefault();
+      }
+      if (code === 'Tab') {
+        setActiveSlot((s) => (s === 'p1' ? 'p2' : 'p1'));
+        return;
+      }
+      if (code === 'Escape') {
+        if (st.activeSlot === 'p2' && is1P) {
+          setActiveSlot('p1');
+          setP1Locked(false);
+        }
+        return;
+      }
+      if (code === 'Enter') {
+        st.startMatch();
+        return;
+      }
+      // P1 / active cursor navigation
+      const p1Target = is1P ? st.activeSlot : 'p1';
+      if (code === 'KeyA' || (is1P && code === 'ArrowLeft')) stepCursor(p1Target, -1, 0);
+      else if (code === 'KeyD' || (is1P && code === 'ArrowRight')) stepCursor(p1Target, 1, 0);
+      else if (code === 'KeyW' || (is1P && code === 'ArrowUp')) stepCursor(p1Target, 0, -1);
+      else if (code === 'KeyS' || (is1P && code === 'ArrowDown')) stepCursor(p1Target, 0, 1);
+      else if (code === 'Space' || code === 'KeyF') confirmSlot(p1Target);
+      // 2P keyboard cursor navigation
+      else if (!is1P && code === 'ArrowLeft') stepCursor('p2', -1, 0);
+      else if (!is1P && code === 'ArrowRight') stepCursor('p2', 1, 0);
+      else if (!is1P && code === 'ArrowUp') stepCursor('p2', 0, -1);
+      else if (!is1P && code === 'ArrowDown') stepCursor('p2', 0, 1);
+      else if (!is1P && code === 'KeyJ') confirmSlot('p2');
+    };
+
+    window.addEventListener('keydown', onSelectKeyDown);
+
+    // 60Hz USB Gamepad polling on Character Select screen (supports 1P and 2P controllers!)
+    let rafId = 0;
+    const pollSelectPads = (now: number) => {
+      const st = selectStateRef.current;
+      const p1Ev = p1MenuRepeaterRef.current.sample(pollFighterGamepadMenu(0), now);
+      const p1Target = st.mode !== '2p_local' ? st.activeSlot : 'p1';
+
+      if (p1Ev.left) stepCursor(p1Target, -1, 0);
+      else if (p1Ev.right) stepCursor(p1Target, 1, 0);
+      if (p1Ev.up) stepCursor(p1Target, 0, -1);
+      else if (p1Ev.down) stepCursor(p1Target, 0, 1);
+
+      if (p1Ev.lb || p1Ev.rb) {
+        setActiveSlot((s) => (s === 'p1' ? 'p2' : 'p1'));
+      }
+      if (p1Ev.select) {
+        setMode((m) => (m === '1p_cpu' ? '2p_local' : m === '2p_local' ? 'cpu_cpu' : '1p_cpu'));
+      }
+      if (p1Ev.confirm) {
+        confirmSlot(p1Target);
+      }
+      if (p1Ev.cancel) {
+        if (st.mode !== '2p_local' && st.activeSlot === 'p2') {
+          setActiveSlot('p1');
+          setP1Locked(false);
+        } else if (st.p1Locked) {
+          setP1Locked(false);
+        }
+      }
+      if (p1Ev.start) {
+        st.startMatch();
+      }
+
+      // Second USB Controller independently scrolls P2 headshot cursor in 2P Local VS!
+      if (st.mode === '2p_local') {
+        const p2Ev = p2MenuRepeaterRef.current.sample(pollFighterGamepadMenu(1), now);
+        if (p2Ev.left) stepCursor('p2', -1, 0);
+        else if (p2Ev.right) stepCursor('p2', 1, 0);
+        if (p2Ev.up) stepCursor('p2', 0, -1);
+        else if (p2Ev.down) stepCursor('p2', 0, 1);
+        if (p2Ev.confirm) confirmSlot('p2');
+        if (p2Ev.cancel) setP2Locked(false);
+        if (p2Ev.start) st.startMatch();
+      }
+
+      rafId = window.requestAnimationFrame(pollSelectPads);
+    };
+    rafId = window.requestAnimationFrame(pollSelectPads);
+
+    return () => {
+      window.removeEventListener('keydown', onSelectKeyDown);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [screen]);
+
+  // Keyboard listener for 1P & 2P local controls
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const code = e.code;
+      if (
+        [
+          'ArrowUp',
+          'ArrowDown',
+          'ArrowLeft',
+          'ArrowRight',
+          'Space',
+          'KeyW',
+          'KeyA',
+          'KeyS',
+          'KeyD',
+          'KeyF',
+          'KeyG',
+          'KeyH',
+          'KeyR',
+          'KeyT',
+          'KeyJ',
+          'KeyK',
+          'KeyL',
+          'KeyU',
+          'KeyI',
+        ].includes(code)
+      ) {
+        e.preventDefault();
+      }
+      if (!e.repeat) {
+        pendingTapKeysRef.current.add(code);
+      }
+      keysDownRef.current.add(code);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keysDownRef.current.delete(e.code);
+    };
+    const onBlur = () => {
+      keysDownRef.current.clear();
+      pendingTapKeysRef.current.clear();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+
+  // 2D Hand-Drawn Canvas Street Fighter Arena lifecycle & 60Hz deterministic simulation loop
+  useEffect(() => {
+    if (screen !== 'match') return;
+    const host = canvasHostRef.current;
+    if (!host) return;
+
+    const stage = new FighterCanvas2DStage(host);
+    stageRef.current = stage;
+
+    let cancelled = false;
+    const matchState = matchRef.current;
+
+    // Flush initial match intro cues ("ROUND ONE!" + round bell) as soon as match mounts!
+    for (const cue of matchState.audioQueue) {
+      fighterAudio.play(cue);
+    }
+    matchState.audioQueue = [];
+    for (const vcue of matchState.voiceQueue) {
+      fighterAudio.playVoice(vcue);
+    }
+    matchState.voiceQueue = [];
+
+    void stage
+      .loadFighters(matchState.fighters[0].fighterId, matchState.fighters[1].fighterId)
+      .then(() => {
+        if (!cancelled) {
+          setHud(makeHudSnapshot(matchRef.current, true));
+        }
+      });
+
+    const onResize = () => stage.resize();
+    window.addEventListener('resize', onResize);
+
+    // Expose deterministic state hook for Playwright & automated verification
+    const win = window as unknown as {
+      render_fighter_to_text?: () => string;
+      __fighterMatch?: FighterMatchState;
+    };
+    win.__fighterMatch = matchState;
+    win.render_fighter_to_text = () => {
+      const st = matchRef.current;
+      return JSON.stringify({
+        screen: 'match',
+        mode: st.mode,
+        round: st.round,
+        phase: st.phase,
+        tick: st.tick,
+        timer: Math.ceil(st.timerFrames / 60),
+        bannerText: st.bannerText,
+        modelsLoaded: stage.areModelsLoaded(),
+        clipCounts: stage.getLoadedClipCounts(),
+        loadedVoices: fighterAudio.getLoadedVoiceCount(),
+        recentVoices: fighterAudio.getRecentVoices(),
+        projectiles: st.projectiles.map((p) => ({
+          owner: p.ownerSlot,
+          x: Number(p.x.toFixed(2)),
+          y: Number(p.y.toFixed(2)),
+          isSuper: p.isSuper,
+        })),
+        fighters: st.fighters.map((f) => ({
+          slot: f.slot,
+          id: f.fighterId,
+          x: Number(f.x.toFixed(2)),
+          y: Number(f.y.toFixed(2)),
+          facing: f.facing,
+          hp: f.health,
+          maxHp: f.maxHealth,
+          superMeter: Math.floor(f.superMeter),
+          state: f.state,
+          move: f.currentMove,
+          clip: f.clip,
+          spriteFrame: selectSpriteFrame(f, st.tick),
+          combo: f.comboCount,
+          roundWins: f.roundWins,
+        })),
+      });
+    };
+
+    const readP1Keyboard = (): FighterInput => {
+      const k = keysDownRef.current;
+      const tap = pendingTapKeysRef.current;
+      const hit = (code: string) => k.has(code) || tap.has(code);
+      const is1P = matchRef.current.mode === '1p_cpu';
+      return {
+        left: k.has('KeyA') || (is1P && k.has('ArrowLeft')),
+        right: k.has('KeyD') || (is1P && k.has('ArrowRight')),
+        up: hit('KeyW') || (is1P && hit('ArrowUp')),
+        down: k.has('KeyS') || (is1P && k.has('ArrowDown')),
+        lp: hit('KeyF') || (is1P && hit('KeyJ')),
+        hp: hit('KeyG') || (is1P && hit('KeyK')),
+        hk: hit('KeyH') || (is1P && hit('KeyL')),
+        special: hit('KeyR') || hit('Space') || (is1P && hit('KeyU')),
+        superBtn: hit('KeyT') || (is1P && hit('KeyI')),
+      };
+    };
+
+    const readP2Keyboard = (): FighterInput => {
+      const k = keysDownRef.current;
+      const tap = pendingTapKeysRef.current;
+      const hit = (code: string) => k.has(code) || tap.has(code);
+      return {
+        left: k.has('ArrowLeft'),
+        right: k.has('ArrowRight'),
+        up: hit('ArrowUp'),
+        down: k.has('ArrowDown'),
+        lp: hit('KeyJ') || hit('Numpad1'),
+        hp: hit('KeyK') || hit('Numpad2'),
+        hk: hit('KeyL') || hit('Numpad3'),
+        special: hit('KeyU') || hit('Numpad4'),
+        superBtn: hit('KeyI') || hit('Numpad5'),
+      };
+    };
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let accumulator = 0;
+    let hudCounter = 0;
+    const FIXED_DT = 1 / 60;
+
+    const frame = (now: number) => {
+      if (cancelled) return;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Poll USB controller Start (pause Move List) and Match End shortcuts (Rematch / Select / Exit)
+      const p1MenuEv = p1MenuRepeaterRef.current.sample(pollFighterGamepadMenu(0), now);
+      if (matchRef.current.phase === 'match_end') {
+        if (p1MenuEv.confirm || p1MenuEv.start) {
+          startMatch();
+          return;
+        }
+        if (p1MenuEv.alt2) {
+          setScreen('select');
+          return;
+        }
+        if (p1MenuEv.cancel) {
+          onExit();
+          return;
+        }
+      } else if (p1MenuEv.start) {
+        setShowMoveList((v) => !v);
+      } else if (showMoveList && p1MenuEv.cancel) {
+        setShowMoveList(false);
+      }
+
+      if (!showMoveList) {
+        accumulator += dt;
+        while (accumulator >= FIXED_DT) {
+          const p1Input = mergeInput(
+            mergeInput(readP1Keyboard(), virtualP1Ref.current),
+            pollFighterGamepadCombat(0),
+          );
+          const p2Input =
+            matchRef.current.mode === '2p_local'
+              ? mergeInput(readP2Keyboard(), pollFighterGamepadCombat(1))
+              : undefined;
+
+          stepMatchFrame(matchRef.current, p1Input, p2Input);
+          pendingTapKeysRef.current.clear();
+
+          for (const cue of matchRef.current.audioQueue) {
+            fighterAudio.play(cue);
+          }
+          for (const vcue of matchRef.current.voiceQueue) {
+            fighterAudio.playVoice(vcue);
+          }
+
+          accumulator -= FIXED_DT;
+        }
+      }
+
+      stage.render(matchRef.current, dt);
+
+      hudCounter += 1;
+      if (hudCounter % 2 === 0) {
+        const snap = makeHudSnapshot(matchRef.current, stage.areModelsLoaded());
+        setHud(snap);
+        const pct0 = (snap.p1.hp / snap.p1.maxHp) * 100;
+        const pct1 = (snap.p2.hp / snap.p2.maxHp) * 100;
+        setTrailHp(([t0, t1]) => [
+          t0 > pct0 ? Math.max(pct0, t0 - 1.4) : pct0,
+          t1 > pct1 ? Math.max(pct1, t1 - 1.4) : pct1,
+        ]);
+      }
+
+      rafId = window.requestAnimationFrame(frame);
+    };
+
+    rafId = window.requestAnimationFrame(frame);
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      delete win.render_fighter_to_text;
+      stage.dispose();
+      stageRef.current = null;
+    };
+  }, [screen, matchNonce, showMoveList, startMatch, onExit]);
+
+  const setVirtualKey = (key: keyof FighterInput, pressed: boolean) => {
+    virtualP1Ref.current = { ...virtualP1Ref.current, [key]: pressed };
+  };
+
+  if (screen === 'select') {
+    const p1Def = getFighterDef(p1Choice);
+    const p2Def = getFighterDef(p2Choice);
+    const p1PreviewSlot: SelectRosterSlot = SELECT_ROSTER_SLOTS[p1CursorIdx] ?? SELECT_ROSTER_SLOTS[0];
+    const p2PreviewSlot: SelectRosterSlot = SELECT_ROSTER_SLOTS[p2CursorIdx] ?? SELECT_ROSTER_SLOTS[1];
+    const p1PreviewDef = p1PreviewSlot.playable && p1PreviewSlot.fighterId ? getFighterDef(p1PreviewSlot.fighterId) : null;
+    const p2PreviewDef = p2PreviewSlot.playable && p2PreviewSlot.fighterId ? getFighterDef(p2PreviewSlot.fighterId) : null;
+
+    return (
+      <div
+        data-testid="fighter-select-screen"
+        className="relative flex h-full w-full flex-col overflow-y-auto bg-[radial-gradient(circle_at_top,#3b1d5e_0%,#120d26_55%,#060510_100%)] px-3 py-2.5 font-['Gochi_Hand'] text-white sm:px-5 sm:py-3"
+      >
+        {/* Top Arcade Header + Live USB Controller Badge */}
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-2xl font-black tracking-wide text-white drop-shadow-[0_3px_0_#1e1b4b] sm:text-3xl">
+              UNIVERSE FIGHTER VS
+            </h1>
+            <p className="hidden text-xs font-bold tracking-[0.2em] text-amber-300 uppercase lg:inline">
+              2D HAND-DRAWN STREET FIGHTER
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Live USB Controller Status Pill */}
+            <div
+              data-testid="usb-controller-status"
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold sm:text-sm ${
+                connectedPads.length > 0
+                  ? 'border-emerald-300/80 bg-emerald-950/85 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.35)]'
+                  : 'border-white/20 bg-slate-950/75 text-slate-300'
+              }`}
+            >
+              <span aria-hidden="true">🎮</span>
+              {connectedPads.length === 0 ? (
+                <span>USB Controller Ready (Press any button)</span>
+              ) : connectedPads.length === 1 ? (
+                <span>P1: {connectedPads[0].name}</span>
+              ) : (
+                <span>
+                  P1 + P2 USB Pads Connected ({connectedPads[0].name})
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-center rounded-full border-2 border-amber-300/70 bg-slate-950/90 p-1">
+              <button
+                type="button"
+                onClick={() => setMode('1p_cpu')}
+                aria-pressed={mode === '1p_cpu'}
+                className={`rounded-full px-3.5 py-0.5 text-base font-bold transition ${
+                  mode === '1p_cpu' ? 'bg-amber-400 text-slate-950' : 'text-amber-100 hover:text-white'
+                }`}
+              >
+                1P vs CPU
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('2p_local')}
+                aria-pressed={mode === '2p_local'}
+                className={`rounded-full px-3.5 py-0.5 text-base font-bold transition ${
+                  mode === '2p_local' ? 'bg-sky-400 text-slate-950' : 'text-sky-100 hover:text-white'
+                }`}
+              >
+                2P Local VS
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('cpu_cpu')}
+                aria-pressed={mode === 'cpu_cpu'}
+                className={`rounded-full px-3.5 py-0.5 text-base font-bold transition ${
+                  mode === 'cpu_cpu' ? 'bg-violet-400 text-slate-950' : 'text-violet-100 hover:text-white'
+                }`}
+              >
+                CPU vs CPU
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onExit}
+              className="rounded-full border-2 border-white/60 bg-slate-900/90 px-4 py-1 text-base font-bold text-white hover:bg-slate-800"
+            >
+              Back to Title
+            </button>
+          </div>
+        </div>
+
+        {/* VS Close-Up Headshot Staredown Banner */}
+        <div className="mx-auto mt-2 grid w-full max-w-6xl grid-cols-1 gap-2.5 md:grid-cols-[1fr_auto_1fr] md:items-center">
+          {/* P1 Staredown Card */}
+          <div
+            onClick={() => setActiveSlot('p1')}
+            className={`cursor-pointer rounded-2xl border-[3px] bg-slate-950/85 p-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition ${
+              activeSlot === 'p1' ? 'ring-2 ring-amber-300/80' : 'opacity-90'
+            }`}
+            style={{ borderColor: p1PreviewSlot.playable ? p1PreviewSlot.accentColor : '#64748b' }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-[3px] border-amber-300/80 bg-slate-900 shadow-lg sm:h-24 sm:w-24">
+                <img
+                  src={mobileImagePath(p1PreviewSlot.headshotUrl)}
+                  alt={p1PreviewSlot.name}
+                  className={`h-full w-full object-cover ${p1PreviewSlot.playable ? '' : 'grayscale brightness-75'}`}
+                />
+                {!p1PreviewSlot.playable && (
+                  <span className="absolute inset-x-0 bottom-0 bg-slate-950/90 py-0.5 text-center text-[10px] font-black tracking-widest text-slate-300">
+                    LOCKED
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-block rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-black text-slate-950">
+                    {mode === 'cpu_cpu' ? 'CPU 1' : 'PLAYER 1'} {p1Locked ? '✓ READY' : activeSlot === 'p1' ? '◀ PICKING' : ''}
+                  </span>
+                  {!p1PreviewSlot.playable && (
+                    <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                      Locked fighter: {p1Def.name}
+                    </span>
+                  )}
+                </div>
+                <h2
+                  className="mt-0.5 truncate text-3xl font-black"
+                  style={{ color: p1PreviewSlot.playable ? p1PreviewSlot.accentColor : '#cbd5e1' }}
+                >
+                  {p1PreviewSlot.name}
+                </h2>
+                <p className="text-xs font-bold tracking-wider text-amber-200">{p1PreviewSlot.archetype}</p>
+                <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-slate-200">{p1PreviewSlot.note}</p>
+              </div>
+            </div>
+            {p1PreviewDef ? (
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs">
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-amber-300">Special (R/B):</span> {p1PreviewDef.moves.fireball.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-orange-300">↑/→+SP:</span> {p1PreviewDef.moves.uppercut.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-sky-300">←/↓+SP:</span> {p1PreviewDef.moves.spinKick.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-pink-300">Super (T/RB):</span> {p1PreviewDef.moves.super.displayName}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2.5 rounded-xl border border-dashed border-slate-600/80 bg-slate-900/70 px-3 py-2 text-center text-xs text-slate-300">
+                Not playable in VS mode yet — scroll to any full-color fighter to pick!
+              </div>
+            )}
+          </div>
+
+          {/* Center VS Badge & Fight Button */}
+          <div className="flex flex-col items-center justify-center gap-2 py-1">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-amber-300 bg-gradient-to-br from-orange-500 via-red-600 to-purple-700 text-3xl font-black italic text-white shadow-[0_0_28px_rgba(249,115,22,0.75)]">
+              VS
+            </div>
+            <button
+              id="fighter-start-match-button"
+              type="button"
+              onClick={() => startMatch()}
+              className="rounded-full border-4 border-amber-200 bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 px-9 py-2.5 text-2xl font-black tracking-wider text-slate-950 shadow-[0_7px_0_#7c2d12] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0.5 sm:text-3xl"
+            >
+              FIGHT!
+            </button>
+            <p className="text-xs font-bold text-amber-200/80">Press Enter or Start</p>
+          </div>
+
+          {/* P2 / CPU Staredown Card (Headshot Mirrored Facing Left!) */}
+          <div
+            onClick={() => setActiveSlot('p2')}
+            className={`cursor-pointer rounded-2xl border-[3px] bg-slate-950/85 p-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition ${
+              activeSlot === 'p2' ? 'ring-2 ring-sky-300/80' : 'opacity-90'
+            }`}
+            style={{ borderColor: p2PreviewSlot.playable ? p2PreviewSlot.accentColor : '#64748b' }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1 text-right">
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {!p2PreviewSlot.playable && (
+                    <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">
+                      Locked rival: {p2Def.name}
+                    </span>
+                  )}
+                  <span className="inline-block rounded-full bg-sky-400 px-2.5 py-0.5 text-xs font-black text-slate-950">
+                    {mode === 'cpu_cpu' ? 'CPU 2' : mode === '1p_cpu' ? 'CPU RIVAL' : 'PLAYER 2'}{' '}
+                    {p2Locked ? '✓ READY' : activeSlot === 'p2' ? '◀ PICKING' : ''}
+                  </span>
+                </div>
+                <h2
+                  className="mt-0.5 truncate text-3xl font-black"
+                  style={{ color: p2PreviewSlot.playable ? p2PreviewSlot.accentColor : '#cbd5e1' }}
+                >
+                  {p2PreviewSlot.name}
+                </h2>
+                <p className="text-xs font-bold tracking-wider text-sky-200">{p2PreviewSlot.archetype}</p>
+                <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-slate-200">{p2PreviewSlot.note}</p>
+              </div>
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-[3px] border-sky-300/80 bg-slate-900 shadow-lg sm:h-24 sm:w-24">
+                <img
+                  src={mobileImagePath(p2PreviewSlot.headshotUrl)}
+                  alt={p2PreviewSlot.name}
+                  className={`h-full w-full -scale-x-100 object-cover ${p2PreviewSlot.playable ? '' : 'grayscale brightness-75'}`}
+                />
+                {!p2PreviewSlot.playable && (
+                  <span className="absolute inset-x-0 bottom-0 bg-slate-950/90 py-0.5 text-center text-[10px] font-black tracking-widest text-slate-300">
+                    LOCKED
+                  </span>
+                )}
+              </div>
+            </div>
+            {p2PreviewDef ? (
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs">
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-cyan-300">Special (U/B):</span> {p2PreviewDef.moves.fireball.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-blue-300">↑/→+SP:</span> {p2PreviewDef.moves.uppercut.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-indigo-300">←/↓+SP:</span> {p2PreviewDef.moves.spinKick.displayName}
+                </div>
+                <div className="rounded-xl bg-white/5 px-2.5 py-1">
+                  <span className="font-bold text-pink-300">Super (I/RB):</span> {p2PreviewDef.moves.super.displayName}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2.5 rounded-xl border border-dashed border-slate-600/80 bg-slate-900/70 px-3 py-2 text-center text-xs text-slate-300">
+                Not playable in VS mode yet — scroll to any full-color fighter to pick!
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Classic Street Fighter 6x2 Close-Up Headshot Portrait Select Grid */}
+        <div className="mx-auto mt-2.5 w-full max-w-5xl">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-lg font-bold text-violet-200">SELECT YOUR FIGHTER</p>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-amber-200">
+                5 Playable · 7 Upcoming (Grayscaled)
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              {lockedNotice ? (
+                <span className="rounded-full border border-rose-300/70 bg-rose-950/90 px-3 py-0.5 font-bold text-rose-200">
+                  {lockedNotice}
+                </span>
+              ) : (
+                <span className="text-slate-300">
+                  D-Pad / Arrows to scroll · <strong className="text-amber-300">A / Space</strong> Lock ·{' '}
+                  <strong className="text-sky-300">LB/RB / Tab</strong> Switch {mode === 'cpu_cpu' ? 'CPU 1/CPU 2' : '1P/Rival'}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            data-testid="headshot-roster-grid"
+            className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6"
+          >
+            {SELECT_ROSTER_SLOTS.map((slot, idx) => {
+              const isP1Cursor = p1CursorIdx === idx;
+              const isP2Cursor = p2CursorIdx === idx;
+              const isP1Picked = slot.playable && slot.fighterId === p1Choice;
+              const isP2Picked = slot.playable && slot.fighterId === p2Choice;
+
+              let borderClass = 'border-white/20';
+              if (isP1Cursor && isP2Cursor) {
+                borderClass = 'border-amber-300 ring-2 ring-sky-400';
+              } else if (isP1Cursor) {
+                borderClass = 'border-amber-400 ring-2 ring-amber-300/80 shadow-[0_0_18px_rgba(251,191,36,0.5)]';
+              } else if (isP2Cursor) {
+                borderClass = 'border-sky-400 ring-2 ring-sky-300/80 shadow-[0_0_18px_rgba(56,189,248,0.5)]';
+              } else if (!slot.playable) {
+                borderClass = 'border-slate-700/80';
+              }
+
+              return (
+                <div
+                  key={slot.id}
+                  data-testid={`roster-tile-${slot.id}`}
+                  data-playable={slot.playable ? 'true' : 'false'}
+                  data-p1-cursor={isP1Cursor ? 'true' : 'false'}
+                  data-p2-cursor={isP2Cursor ? 'true' : 'false'}
+                  onMouseMove={(e) => {
+                    const prev = lastMousePosRef.current;
+                    if (!prev) {
+                      lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                      return;
+                    }
+                    if (Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 4) return;
+                    lastMousePosRef.current = { x: e.clientX, y: e.clientY };
+                    if (activeSlot === 'p1') setP1CursorIdx(idx);
+                    else setP2CursorIdx(idx);
+                  }}
+                  onClick={() => pickRosterSlot(idx, activeSlot, true)}
+                  className={`group relative cursor-pointer overflow-hidden rounded-2xl border-[3px] bg-slate-950 transition duration-150 ${borderClass} ${
+                    slot.playable ? 'hover:-translate-y-0.5 hover:brightness-110' : 'opacity-80 hover:opacity-95'
+                  }`}
+                >
+                  {/* Close-up Street Fighter Headshot */}
+                  <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
+                    <img
+                      src={mobileImagePath(slot.headshotUrl)}
+                      alt={slot.name}
+                      className={`h-full w-full object-cover transition duration-150 ${
+                        slot.playable
+                          ? 'group-hover:scale-105'
+                          : 'grayscale brightness-[0.65] contrast-110'
+                      }`}
+                    />
+
+                    {/* Top-Left / Top-Right 1P & CPU/2P Classic Arcade Cursors */}
+                    <div className="pointer-events-none absolute inset-x-1 top-1 flex items-center justify-between gap-1">
+                      {isP1Cursor || isP1Picked ? (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black leading-none shadow ${
+                            isP1Picked ? 'bg-amber-400 text-slate-950' : 'bg-amber-400/85 text-slate-950'
+                          }`}
+                        >
+                          {mode === 'cpu_cpu' ? (isP1Picked ? 'CPU 1 ✓' : 'CPU 1') : isP1Picked ? '1P ✓' : '1P'}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      {isP2Cursor || isP2Picked ? (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black leading-none shadow ${
+                            isP2Picked ? 'bg-sky-400 text-slate-950' : 'bg-sky-400/85 text-slate-950'
+                          }`}
+                        >
+                          {mode === 'cpu_cpu' ? (isP2Picked ? 'CPU 2 ✓' : 'CPU 2') : mode === '1p_cpu' ? (isP2Picked ? 'CPU ✓' : 'CPU') : isP2Picked ? '2P ✓' : '2P'}
+                        </span>
+                      ) : !slot.playable ? (
+                        <span className="rounded bg-slate-950/90 px-1.5 py-0.5 text-[9px] font-black tracking-wider text-slate-300">
+                          SOON
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
+
+                    {/* Quick 1-click P1 / CPU buttons on playable headshots */}
+                    {slot.playable && slot.fighterId && (
+                      <div className="absolute inset-x-1 bottom-7 z-10 flex justify-between gap-1 opacity-95 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
+                        <button
+                          type="button"
+                          data-testid={`pick-p1-${slot.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            pickRosterSlot(idx, 'p1', true);
+                          }}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black leading-none shadow ${
+                            isP1Picked
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-slate-950/90 text-amber-200 ring-1 ring-amber-400/70 hover:bg-amber-400 hover:text-slate-950'
+                          }`}
+                        >
+                          {mode === 'cpu_cpu' ? (isP1Picked ? '✓ CPU 1' : 'CPU 1') : isP1Picked ? '✓ P1' : 'P1'}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`pick-p2-${slot.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            pickRosterSlot(idx, 'p2', true);
+                          }}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-black leading-none shadow ${
+                            isP2Picked
+                              ? 'bg-sky-400 text-slate-950'
+                              : 'bg-slate-950/90 text-sky-200 ring-1 ring-sky-400/70 hover:bg-sky-400 hover:text-slate-950'
+                          }`}
+                        >
+                          {mode === 'cpu_cpu' ? (isP2Picked ? '✓ CPU 2' : 'CPU 2') : mode === '1p_cpu' ? (isP2Picked ? '✓ CPU' : 'CPU') : isP2Picked ? '✓ P2' : 'P2'}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Bottom Arcade Nameplate */}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent px-1.5 pb-1 pt-3 text-center">
+                      <p
+                        className="truncate text-xs font-black tracking-wide sm:text-sm"
+                        style={{ color: slot.playable ? slot.accentColor : '#94a3b8' }}
+                      >
+                        {slot.name}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Controls Quick Reference (Keyboard + USB Controller) */}
+        {mode === 'cpu_cpu' ? (
+          <p className="mx-auto mt-3 w-full max-w-6xl rounded-2xl border border-violet-300/40 bg-slate-950/75 p-2.5 text-center text-sm text-violet-100">
+            Pick both CPU fighters, then start the match to watch them battle. Moves pauses the action; Select lets you choose a new matchup.
+          </p>
+        ) : (
+        <div className="mx-auto mt-3 grid w-full max-w-6xl grid-cols-1 gap-2 rounded-2xl border border-white/15 bg-slate-950/75 p-2.5 text-xs text-slate-200 sm:grid-cols-2 sm:text-sm">
+          <div>
+            <span className="font-bold text-amber-300">Keyboard (1P / 2P):</span> WASD Move/Block ·{' '}
+            <kbd className="rounded bg-white/15 px-1">F</kbd> Jab · <kbd className="rounded bg-white/15 px-1">G</kbd>{' '}
+            Heavy · <kbd className="rounded bg-white/15 px-1">H</kbd> Kick / ↓+H Sweep ·{' '}
+            <kbd className="rounded bg-white/15 px-1">R</kbd> Special ·{' '}
+            <kbd className="rounded bg-white/15 px-1">T</kbd> Super (2P: Arrows + J/K/L/U/I)
+          </div>
+          <div>
+            <span className="font-bold text-emerald-300">🎮 USB Controller:</span> D-Pad / Stick Move &amp; Scroll ·{' '}
+            <span className="text-amber-200">X/□</span> Jab · <span className="text-orange-300">Y/△</span> Heavy ·{' '}
+            <span className="text-sky-300">A/✕</span> Kick · <span className="text-rose-300">B/○ / LB</span> Special ·{' '}
+            <span className="text-pink-300">RB/RT</span> Super · <span className="text-white">Start</span> Fight / Moves
+          </div>
+        </div>
+        )}
+      </div>
+    );
+  }
+
+  const p1Pct = Math.max(0, Math.min(100, (hud.p1.hp / hud.p1.maxHp) * 100));
+  const p2Pct = Math.max(0, Math.min(100, (hud.p2.hp / hud.p2.maxHp) * 100));
+
+  return (
+    <div
+      data-testid="fighter-match-screen"
+      className="relative h-full w-full select-none overflow-hidden bg-slate-950 font-['Gochi_Hand'] text-white"
+    >
+      {/* Live 2.5D Three.js WebGL Stage */}
+      <div ref={canvasHostRef} className="absolute inset-0 h-full w-full" />
+
+      {/* Loading 2D Sprite Atlases Pill */}
+      {!hud.modelsReady && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75">
+          <div className="rounded-3xl border-4 border-amber-300 bg-slate-900 px-8 py-4 text-center shadow-2xl">
+            <p className="text-3xl font-black text-amber-300">LOADING FIGHTERS…</p>
+            <p className="text-lg text-slate-200">Preparing hand-drawn 2D sprites &amp; Rooftop Dojo</p>
+          </div>
+        </div>
+      )}
+
+      {/* TOP STREET FIGHTER ARCADE HUD */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-4">
+          {/* P1 Headshot + Health & Rounds */}
+          <div className="flex items-start gap-2">
+            <img
+              src={mobileImagePath(hud.p1.headshotUrl)}
+              alt={hud.p1.name}
+              className="hidden h-14 w-14 shrink-0 rounded-xl border-[3px] bg-slate-900 object-cover shadow-[0_3px_0_rgba(0,0,0,0.8)] sm:block"
+              style={{ borderColor: hud.p1.accentColor }}
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-black tracking-wide drop-shadow-[0_2px_0_#000] sm:text-2xl" style={{ color: hud.p1.accentColor }}>
+                  {hud.p1.name}
+                </span>
+                <span className="hidden rounded bg-black/60 px-2 py-0.5 text-xs text-amber-200 sm:inline">
+                  {hud.p1.archetype}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5" aria-label="P1 round wins">
+                {Array.from({ length: ROUNDS_TO_WIN }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-4 w-4 rounded-full border-2 border-amber-200 ${
+                      idx < hud.p1.roundWins ? 'bg-amber-400 shadow-[0_0_10px_#fbbf24]' : 'bg-slate-900/80'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+            {/* Angled Street Fighter HP Bar draining toward center */}
+            <div className="relative h-6 w-full -skew-x-12 overflow-hidden rounded-md border-[3px] border-white bg-red-950/90 shadow-[0_4px_0_rgba(0,0,0,0.75)] sm:h-7">
+              <div
+                className="absolute inset-y-0 right-0 bg-red-500 transition-all duration-150"
+                style={{ width: `${trailHp[0]}%` }}
+              />
+              <div
+                className="absolute inset-y-0 right-0 bg-gradient-to-l from-lime-300 via-yellow-300 to-amber-400"
+                style={{ width: `${p1Pct}%` }}
+              />
+            </div>
+            {/* P1 Move Callout & Combo */}
+            <div className="mt-1.5 flex items-center gap-2">
+              {hud.p1.comboCount >= 2 && (
+                <span className="rounded-lg border-2 border-amber-200 bg-orange-600/95 px-2.5 py-0.5 text-lg font-black text-white shadow">
+                  {hud.p1.comboCount} HIT COMBO!
+                </span>
+              )}
+              {hud.p1.moveLabel && (
+                <span className="rounded-lg bg-slate-950/80 px-2 py-0.5 text-sm font-bold text-lime-300">
+                  {hud.p1.moveLabel}!
+                </span>
+              )}
+            </div>
+            </div>
+          </div>
+
+          {/* Center Arcade Round Clock */}
+          <div className="flex flex-col items-center">
+            <div className="flex h-14 w-16 items-center justify-center rounded-2xl border-[3px] border-amber-300 bg-slate-950/95 text-4xl font-black text-amber-300 shadow-[0_4px_0_rgba(0,0,0,0.8)] sm:h-16 sm:w-20 sm:text-5xl">
+              {hud.timer}
+            </div>
+            <span className="mt-0.5 rounded-full bg-black/75 px-2.5 py-0.5 text-xs font-bold tracking-widest text-white">
+              ROUND {hud.round}
+            </span>
+          </div>
+
+          {/* P2 Health & Rounds + Headshot */}
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5" aria-label="P2 round wins">
+                {Array.from({ length: ROUNDS_TO_WIN }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-4 w-4 rounded-full border-2 border-sky-200 ${
+                      idx < hud.p2.roundWins ? 'bg-sky-400 shadow-[0_0_10px_#38bdf8]' : 'bg-slate-900/80'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="hidden rounded bg-black/60 px-2 py-0.5 text-xs text-sky-200 sm:inline">
+                  {hud.p2.archetype}
+                </span>
+                <span className="text-xl font-black tracking-wide drop-shadow-[0_2px_0_#000] sm:text-2xl" style={{ color: hud.p2.accentColor }}>
+                  {hud.p2.name}
+                </span>
+              </div>
+            </div>
+            <div className="relative h-6 w-full skew-x-12 overflow-hidden rounded-md border-[3px] border-white bg-red-950/90 shadow-[0_4px_0_rgba(0,0,0,0.75)] sm:h-7">
+              <div
+                className="absolute inset-y-0 left-0 bg-red-500 transition-all duration-150"
+                style={{ width: `${trailHp[1]}%` }}
+              />
+              <div
+                className="absolute inset-y-0 left-0 bg-gradient-to-r from-cyan-300 via-sky-300 to-blue-400"
+                style={{ width: `${p2Pct}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-end gap-2">
+              {hud.p2.moveLabel && (
+                <span className="rounded-lg bg-slate-950/80 px-2 py-0.5 text-sm font-bold text-cyan-300">
+                  {hud.p2.moveLabel}!
+                </span>
+              )}
+              {hud.p2.comboCount >= 2 && (
+                <span className="rounded-lg border-2 border-cyan-200 bg-blue-600/95 px-2.5 py-0.5 text-lg font-black text-white shadow">
+                  {hud.p2.comboCount} HIT COMBO!
+                </span>
+              )}
+            </div>
+            </div>
+            <img
+              src={mobileImagePath(hud.p2.headshotUrl)}
+              alt={hud.p2.name}
+              className="hidden h-14 w-14 shrink-0 -scale-x-100 rounded-xl border-[3px] bg-slate-900 object-cover shadow-[0_3px_0_rgba(0,0,0,0.8)] sm:block"
+              style={{ borderColor: hud.p2.accentColor }}
+            />
+          </div>
+        </div>
+
+        {/* Center Callout (FIRST ATTACK / COUNTER / CLASH) */}
+        {hud.callout && !hud.bannerText && (
+          <div className="mt-2 flex justify-center">
+            <span className="rounded-full border-2 border-amber-300 bg-slate-950/85 px-4 py-0.5 text-lg font-black tracking-widest text-amber-300 shadow-lg">
+              {hud.callout}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* CENTER ARCADE BANNER (ROUND 1 / FIGHT! / K.O.! / WINS!) */}
+      {hud.bannerText && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
+          <div className="rounded-3xl border-4 border-amber-300 bg-slate-950/80 px-10 py-4 shadow-[0_14px_50px_rgba(0,0,0,0.8)] backdrop-blur-sm">
+            <p className="text-5xl font-black italic tracking-wider text-amber-300 drop-shadow-[0_5px_0_#7c2d12] sm:text-7xl">
+              {hud.bannerText}
+            </p>
+            {hud.bannerSubtext && (
+              <p className="mt-1 text-2xl font-bold tracking-widest text-white sm:text-3xl">{hud.bannerSubtext}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MATCH END ACTION BUTTONS */}
+      {hud.phase === 'match_end' && (
+        <div className="absolute inset-x-0 bottom-24 z-30 flex flex-wrap items-center justify-center gap-3 px-4">
+          <button
+            type="button"
+            onClick={() => startMatch()}
+            className="rounded-full border-4 border-amber-200 bg-amber-400 px-8 py-2.5 text-2xl font-black text-slate-950 shadow-xl hover:brightness-110"
+          >
+            Rematch
+          </button>
+          <button
+            type="button"
+            onClick={() => setScreen('select')}
+            className="rounded-full border-4 border-sky-200 bg-sky-500 px-7 py-2.5 text-2xl font-black text-slate-950 shadow-xl hover:brightness-110"
+          >
+            Character Select
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            className="rounded-full border-2 border-white/70 bg-slate-900/95 px-6 py-2.5 text-xl font-bold text-white shadow-xl hover:bg-slate-800"
+          >
+            Back to Title
+          </button>
+        </div>
+      )}
+
+      {/* BOTTOM SUPER METERS + UTILITY CONTROLS */}
+      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-2.5 sm:p-4">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-end gap-3">
+          {/* P1 Super Gauge */}
+          <div>
+            <div className="mb-0.5 flex items-center justify-between text-xs font-bold sm:text-sm">
+              <span className={hud.p1.superMeter >= 100 ? 'animate-pulse text-amber-300' : 'text-amber-100'}>
+                {hud.p1.superMeter >= 100 ? (mode === 'cpu_cpu' ? '★ SUPER READY!' : '★ SUPER READY! (Press T)') : `SUPER METER ${hud.p1.superMeter}%`}
+              </span>
+            </div>
+            <div className="h-3.5 w-full -skew-x-12 overflow-hidden rounded border-2 border-amber-200/80 bg-slate-900">
+              <div
+                className={`h-full transition-all duration-100 ${
+                  hud.p1.superMeter >= 100
+                    ? 'bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500'
+                    : 'bg-gradient-to-r from-lime-400 to-amber-400'
+                }`}
+                style={{ width: `${hud.p1.superMeter}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Center Quick Controls & On-Screen Special Buttons */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {mode === 'cpu_cpu' ? (
+              <span className="rounded-lg bg-violet-950/90 px-2.5 py-1 text-xs font-bold text-violet-100 sm:text-sm">CPU vs CPU</span>
+            ) : <>
+            <button
+              type="button"
+              onPointerDown={() => setVirtualKey('lp', true)}
+              onPointerUp={() => setVirtualKey('lp', false)}
+              onPointerLeave={() => setVirtualKey('lp', false)}
+              className="rounded-lg border border-white/30 bg-slate-900/90 px-2.5 py-1 text-xs font-bold text-white hover:bg-slate-800 sm:text-sm"
+            >
+              Jab (F)
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setVirtualKey('hp', true)}
+              onPointerUp={() => setVirtualKey('hp', false)}
+              onPointerLeave={() => setVirtualKey('hp', false)}
+              className="rounded-lg border border-white/30 bg-slate-900/90 px-2.5 py-1 text-xs font-bold text-white hover:bg-slate-800 sm:text-sm"
+            >
+              Heavy (G)
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setVirtualKey('hk', true)}
+              onPointerUp={() => setVirtualKey('hk', false)}
+              onPointerLeave={() => setVirtualKey('hk', false)}
+              className="rounded-lg border border-white/30 bg-slate-900/90 px-2.5 py-1 text-xs font-bold text-white hover:bg-slate-800 sm:text-sm"
+            >
+              Kick (H)
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setVirtualKey('special', true)}
+              onPointerUp={() => setVirtualKey('special', false)}
+              onPointerLeave={() => setVirtualKey('special', false)}
+              className="rounded-lg border border-amber-300/60 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/35 sm:text-sm"
+            >
+              Special (R)
+            </button>
+            </>}
+            <button
+              type="button"
+              onClick={toggleVoicesMuted}
+              className="rounded-lg border border-emerald-300/60 bg-emerald-950/90 px-2.5 py-1 text-xs font-bold text-emerald-100 hover:bg-emerald-900 sm:text-sm"
+            >
+              {voicesMuted ? 'SFX Off' : 'SFX On'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMoveList((v) => !v)}
+              className="rounded-lg border border-violet-300/60 bg-violet-950/90 px-2.5 py-1 text-xs font-bold text-violet-100 hover:bg-violet-900 sm:text-sm"
+            >
+              Moves
+            </button>
+            <button
+              type="button"
+              onClick={() => setScreen('select')}
+              className="rounded-lg border border-white/30 bg-slate-900/90 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800 sm:text-sm"
+            >
+              Select
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="rounded-lg border border-rose-300/50 bg-rose-950/80 px-2.5 py-1 text-xs font-bold text-rose-100 hover:bg-rose-900 sm:text-sm"
+            >
+              Exit
+            </button>
+          </div>
+
+          {/* P2 Super Gauge */}
+          <div>
+            <div className="mb-0.5 flex items-center justify-end text-xs font-bold sm:text-sm">
+              <span className={hud.p2.superMeter >= 100 ? 'animate-pulse text-cyan-300' : 'text-sky-100'}>
+                {hud.p2.superMeter >= 100 ? '★ SUPER READY!' : `SUPER METER ${hud.p2.superMeter}%`}
+              </span>
+            </div>
+            <div className="h-3.5 w-full skew-x-12 overflow-hidden rounded border-2 border-sky-200/80 bg-slate-900">
+              <div
+                className={`ml-auto h-full transition-all duration-100 ${
+                  hud.p2.superMeter >= 100
+                    ? 'bg-gradient-to-l from-white via-cyan-300 to-blue-500'
+                    : 'bg-gradient-to-l from-cyan-400 to-blue-500'
+                }`}
+                style={{ width: `${hud.p2.superMeter}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* MOVE LIST MODAL */}
+      {showMoveList && (
+        <div
+          role="dialog"
+          aria-label="Fighter Move List"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border-4 border-amber-300 bg-slate-900 p-5 text-white shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-3xl font-black text-amber-300">COMMAND LIST (PAUSED)</h2>
+              <button
+                type="button"
+                onClick={() => setShowMoveList(false)}
+                className="rounded-full bg-amber-400 px-5 py-1 text-xl font-black text-slate-950"
+              >
+                Resume
+              </button>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {FIGHTER_ROSTER.map((fighter) => (
+                <div key={fighter.id} className="rounded-2xl border border-white/15 bg-slate-950/85 p-3">
+                  <h3 className="text-2xl font-black" style={{ color: fighter.accentColor }}>
+                    {fighter.name}
+                  </h3>
+                  <p className="text-xs font-bold text-slate-300">{fighter.archetype}</p>
+                  <ul className="mt-2 space-y-1 text-sm">
+                    <li>
+                      <strong>{fighter.moves.fireball.displayName}:</strong> R (or ↓↘→ + F/G)
+                    </li>
+                    <li>
+                      <strong>{fighter.moves.uppercut.displayName}:</strong> ↑/→ + R (or →↓↘ + F/G)
+                    </li>
+                    <li>
+                      <strong>{fighter.moves.spinKick.displayName}:</strong> ←/↓ + R (or ↓↙← + H)
+                    </li>
+                    <li>
+                      <strong>{fighter.moves.lowKick.displayName}:</strong> ↓ + H (Low Sweep!)
+                    </li>
+                    <li>
+                      <strong>{fighter.moves.super.displayName}:</strong> T at 100% Super Meter
+                    </li>
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-sm text-slate-300">
+              Tip: Hold <strong>Back</strong> (away from opponent) to block! Cancel any Jab/Heavy/Kick on hit directly
+              into a Special move for classic Street Fighter combos!
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default StreetFighterMiniGame;

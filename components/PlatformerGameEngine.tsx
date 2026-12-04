@@ -460,6 +460,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let bestStompChain = 0;
     let stompCount = 0;
     let lastStompAt = -9999;
+    let bossBounceInvulnUntil = -9999;
     let lastStompBoosted = false;
     let lastStompSpeed = 0;
     let stompHint: Phaser.GameObjects.Text | null = null;
@@ -1071,11 +1072,13 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         enemies,
         platforms,
         isXGod,
+        isKai,
+        isMiniBossDefeated:()=>Boolean(miniBoss?.read()?.defeated),
         cameraMotion:()=>cameraMotionRef.current&&!isPausedRef.current,
         onDamageEnemy:(enemy,damage,isBlast)=>damageEnemy(scene,enemy,damage,false,false,isBlast),
-        onExplosion:(x,y,radius,damage)=>{
+        onExplosion:(x,y,radius,damage,source)=>{
           setPieces?.damageStructuresInRadius(x,y,radius,damage);
-          miniBoss?.damageInRadius(x,y,radius,damage);
+          miniBoss?.damageInRadius(x,y,radius,damage,source ?? 'blast');
           bossArenaCombat?.damageInRadius(x,y,radius,damage);
         },
         onPopupCallout:(x,y,text,color)=>battlefield?.popupCallout(x,y,text,color),
@@ -1425,14 +1428,14 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(!boss)throw Error('This scene has no ground boss');
         enemies.getChildren().slice().filter(e=>e!==boss).forEach(e=>e.destroy());
         projectiles.getChildren().slice().forEach(e=>e.destroy());
-        mobility?.cancel(true);signature?.cancel(false);movementLockedUntil=lastDamageAt=-9999;playerHealth=100;
+        mobility?.cancel(true);signature?.cancel(false);movementLockedUntil=lastDamageAt=bossBounceInvulnUntil=-9999;playerHealth=100;
         playerFreeze?.clear();
         if(!isNativeHero)equipment=equipPowerup(equipment,'blaster',currentLevel);
         const floor=Number(boss.getData('floorY')),x=boss.x,id=boss.getData('bossId') as BossId;
         setBossArenaCamera(scene,null,false);placePlayerOnPlatform(x-260,floor);placeBossAt(boss,x,floor);
         boss.setData('left',x-180).setData('right',x+200).setData('floorY',floor).setData('engaged',true)
           .setData('phase',options.phase??1).setData('phasePending',false).setData('hp',Math.max(1,options.hp??100)).setData('maxHp',Math.max(1,options.hp??100))
-          .setData('hurtUntil',-9999).setData('damageReadyAt',options.cooldown?scene.time.now+10000:0).setData('buttBombHits',0);
+          .setData('hurtUntil',-9999).setData('strobeUntil',-9999).setData('recoilUntil',-9999).setData('damageReadyAt',options.cooldown?scene.time.now+10000:0).setData('buttBombHits',0);
         if(id==='turkey'||id==='kilina')boss.setData('left',x-480).setData('right',x+200);
         if(id==='void_regent'&&options.regentMove){
           if(!isRegentMove(options.regentMove))throw Error('Unknown Regent attack');
@@ -1513,8 +1516,30 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         clearLine: enemy => !platformSeparatesPlayerAndEnemy(enemy),
         damage: (enemy, amount, direct) => {
           const damaged = damageEnemy(scene, enemy, amount, false, true, true);
-          if (direct && damaged && (isXGod || isElytron)) triggerHitStop(scene,72);
+          if (direct && damaged && (isXGod || isElytron)) triggerHitStop(scene,68);
           return damaged;
+        },
+        onBossBounce: (boss, _vx, vy) => {
+          const now = scene.time.now;
+          bossBounceInvulnUntil = Math.max(bossBounceInvulnUntil, now + 450);
+          movementLockedUntil = Math.max(movementLockedUntil, now + 185);
+          lastGroundedAt = jumpBufferedAt = -9999;
+          airLaunchKind = 'boss-stomp';
+          lastStompAt = now;
+          lastStompSpeed = Math.abs(vy);
+          lastStompBoosted = false;
+          stompCount += 1;
+          stompChain = 0;
+          const bBody = boss.body as Phaser.Physics.Arcade.Body | null;
+          const bx = bBody ? bBody.center.x : boss.x;
+          const by = bBody ? bBody.top - 18 : boss.y - 120;
+          battlefield?.popupCallout(bx, by, "SLAM BOUNCE!", "#fde047");
+        },
+        miniBossTarget: () => miniBoss?.activeSprite ?? null,
+        damageMiniBoss: (amount) => {
+          const hit = Boolean(miniBoss?.damage(amount, 'mortar'));
+          if (hit) miniBoss?.triggerStrobe(scene.time.now);
+          return hit;
         },
         smashSources: enemy => {
           if(enemy.getData('kind')!=='boss'||!bossAttackVisual?.active)return [enemy];
@@ -3251,6 +3276,40 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     function sceneHasBossFlow(boss:Phaser.Physics.Arcade.Sprite,id:BossId){return (FLOW_BOSSES as readonly string[]).includes(id)&&boss.scene.textures.exists('boss_flow_'+id);}
 
+    function applyBossImpactStrobe(boss: Phaser.Physics.Arcade.Sprite, now: number) {
+      const strobeUntil = Number(boss.getData("strobeUntil") ?? -9999);
+      const baseScale = Number(boss.getData("baseScale") ?? 1);
+      const targets = [boss, ...(bossAttackVisual?.active ? [bossAttackVisual] : [])];
+      if (now < strobeUntil) {
+        const startedAt = Number(boss.getData("strobeStartedAt") ?? now);
+        const step = Math.floor((now - startedAt) / 46) % 3;
+        const recoilUntil = Number(boss.getData("recoilUntil") ?? -9999);
+        const recoilDecay = now < recoilUntil ? Math.max(0, (recoilUntil - now) / 280) : 0;
+        const jitterX = recoilDecay > 0 ? Math.sin((now - startedAt) * 0.095) * 7.5 * recoilDecay : 0;
+        for (const spr of targets) {
+          if (step === 0) spr.setTintFill(0xffffff).setAlpha(1);
+          else if (step === 1) spr.setTint(0xfff07a).setAlpha(0.74);
+          else spr.clearTint().setAlpha(1);
+        }
+        // Apply visual squash & recoil jitter strictly from baseScale on the visual overlay (never compound physics body!)
+        if (bossAttackVisual?.active && bossAttackVisual.visible) {
+          if (recoilDecay > 0) {
+            bossAttackVisual.setScale(baseScale * (1 + 0.14 * recoilDecay), baseScale * (1 - 0.18 * recoilDecay));
+            bossAttackVisual.setX(boss.x + jitterX);
+          } else {
+            bossAttackVisual.setScale(baseScale);
+          }
+        }
+      } else if (strobeUntil > 0) {
+        boss.setData("strobeUntil", -9999);
+        boss.setData("recoilUntil", -9999);
+        for (const spr of targets) {
+          spr.clearTint().setAlpha(1);
+        }
+        if (bossAttackVisual?.active) bossAttackVisual.setScale(baseScale);
+      }
+    }
+
     function updateBoss(scene: Phaser.Scene, boss: Phaser.Physics.Arcade.Sprite, now: number) {
       preserveBossClock(scene,boss,now);
       const state = boss.getData('attackState');
@@ -3260,9 +3319,11 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const bossId = boss.getData("bossId") as BossId;
       if (bossId === "killinas_daughter") {
         updateKilina(scene, boss, now);
+        applyBossImpactStrobe(boss, now);
         return;
       }
       updateStageBoss(scene, boss, now);
+      applyBossImpactStrobe(boss, now);
     }
 
     function showStageBossPose(boss: Phaser.Physics.Arcade.Sprite, frame: number, angle = 0, stretch = 1, dragonWalkPose = false) {
@@ -4857,15 +4918,50 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const baseScale = enemy.getData("baseScale") as number;
       const knockDirection = enemy.x < player.x ? -1 : 1;
       if (isBoss) {
-        // Armor absorbs the stagger: attacks remain committed through sword hits.
-        const tint = 0xffe7a0;
-        enemy.setTint(tint);
-        bossAttackVisual?.setTint(tint);
-        scene.time.delayedCall(90, () => {
-          if (!enemy.active) return;
-          enemy.clearTint();
-          bossAttackVisual?.clearTint();
-        });
+        // Sonic-style rapid boss strobe + impact recoil sparks on Butt Bomb / Head Stomp!
+        const now = scene.time.now;
+        if (isButtBomb || isStomp) {
+          enemy.setData("strobeStartedAt", now).setData("strobeUntil", now + 680).setData("recoilUntil", now + 280);
+          const ring = scene.add
+            .circle(targetBody.center.x, targetBody.top + 22, 18, 0xfef08a, 0.72)
+            .setStrokeStyle(5, 0xffffff, 0.95)
+            .setDepth(27);
+          scene.tweens.add({
+            targets: ring,
+            scale: 3.1,
+            alpha: 0,
+            duration: 240,
+            ease: "quad.out",
+            onComplete: () => ring.destroy()
+          });
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI * 2 * i) / 6 + (i % 2) * 0.25;
+            const spark = scene.add
+              .circle(targetBody.center.x, targetBody.top + 22, i % 2 === 0 ? 7 : 5, i % 2 === 0 ? 0xfde047 : 0x67e8f9, 0.95)
+              .setStrokeStyle(2, 0x181326, 0.9)
+              .setDepth(27);
+            scene.tweens.add({
+              targets: spark,
+              x: spark.x + Math.cos(ang) * 78,
+              y: spark.y + Math.sin(ang) * 58 - 18,
+              alpha: 0,
+              scale: 0.3,
+              duration: 280,
+              ease: "quad.out",
+              onComplete: () => spark.destroy()
+            });
+          }
+        } else {
+          // Regular sword/blaster hits keep crisp 90ms armor flash
+          const tint = 0xffe7a0;
+          enemy.setTint(tint);
+          bossAttackVisual?.setTint(tint);
+          scene.time.delayedCall(90, () => {
+            if (!enemy.active || scene.time.now < Number(enemy.getData("strobeUntil") ?? -9999)) return;
+            enemy.clearTint();
+            bossAttackVisual?.clearTint();
+          });
+        }
         const wasPending = Boolean(enemy.getData("phasePending"));
         if(hp>0&&enemy.getData('bossId')==='void_regent')enemy.setData('phasePending',regentPhaseForHealth(hp,Number(enemy.getData('maxHp')))>Number(enemy.getData('phase')));
         else if (hp > 0 && enemy.getData("phase") === 1 && hp <= Number(enemy.getData("maxHp")) / 2) enemy.setData("phasePending", true);
@@ -5050,7 +5146,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function handlePlayerEnemyOverlap(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite) {
-      if(signature?.invulnerable||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now))return;
+      if(signature?.invulnerable||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now)||scene.time.now<bossBounceInvulnUntil)return;
       if(doodleSlug?.isPiloted){doodleSlug.absorbHit(scene.time.now);return;}
       if(mobility?.contact(enemy, canStomp(enemy))) return;
       if(selectedCharacterId==='teleportation_c'&&scene.time.now<teleport.phaseUntil)return;
@@ -5137,8 +5233,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const damaged = damageEnemy(scene, enemy, isBoss ? 4 : Number(enemy.getData("hp")), false, true);
       lastGroundedAt = jumpBufferedAt = -9999;
       body.blocked.down = body.touching.down = false;
-      lastStompSpeed = isBoss ? 430 : boosted ? STOMP_BOOST_SPEED : STOMP_HOP_SPEED;
-      body.setVelocityY(-lastStompSpeed);
+      lastStompSpeed = isBoss ? 485 : boosted ? STOMP_BOOST_SPEED : STOMP_HOP_SPEED;
+      if (isBoss) {
+        const dx = body.center.x - targetBody.center.x;
+        const pushDir = Math.abs(dx) > 10 ? Math.sign(dx) : -facingDirection;
+        body.setVelocity(pushDir * 245, -lastStompSpeed);
+        bossBounceInvulnUntil = Math.max(bossBounceInvulnUntil, scene.time.now + 380);
+        movementLockedUntil = Math.max(movementLockedUntil, scene.time.now + 150);
+      } else {
+        body.setVelocityY(-lastStompSpeed);
+      }
       airLaunchKind = isBoss ? "boss-stomp" : "stomp";
       lastStompAt = scene.time.now;
       lastStompBoosted = boosted;
@@ -5550,6 +5654,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           recoveryDurationMs: enemy.getData("kind") === "boss"
             ? Number(enemy.getData("recoveryDuration") ?? bossCounterWindow(Number(enemy.getData('phase')))) : null,
           buttBombHits:enemy.getData("buttBombHits")??0,
+          strobing:(enemy.scene?.time?.now??0)<Number(enemy.getData("strobeUntil")??-9999),
           guardedHits: enemy.getData("guardedHits") ?? null,
           openingHits: enemy.getData("openingHits") ?? null,
           attacksCompleted: enemy.getData("attacksCompleted") ?? null,

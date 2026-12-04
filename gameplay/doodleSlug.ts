@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import { shiftBridgeX } from "./bridgeChasms";
+import type { MiniBossDamageSource } from "./miniBosses";
 import { spawnShellCasing, type AimVector } from "./metalSlugCombat";
 
 export interface DoodleSlugPlan {
@@ -8,20 +9,24 @@ export interface DoodleSlugPlan {
   level: number;
   x: number;
   floor: number;
+  /** World X past the mini-boss courtyard where the mech's siege core begins venting. */
+  siegeEndX: number;
 }
 
 export function doodleSlugForLevel(level: number): DoodleSlugPlan | null {
-  const mk = (id: string, x: number, floor: number): DoodleSlugPlan => ({
+  const mk = (id: string, x: number, floor: number, siegeEndX: number): DoodleSlugPlan => ({
     id,
     level,
     x: shiftBridgeX(level, x),
-    floor
+    floor,
+    siegeEndX: shiftBridgeX(level, siegeEndX)
   });
-  if (level === 1) return mk("l1-doodle-slug", 8070, 480);
-  if (level === 2) return mk("l2-doodle-slug", 7680, 480);
-  if (level === 3) return mk("l3-doodle-slug", 5540, 520);
-  if (level === 4) return mk("l4-doodle-slug", 6820, 520);
-  if (level === 6) return mk("l6-doodle-slug", 5620, 520);
+  // Parked right at the entrance of each level's Armored War-Machine Mini-Boss courtyard!
+  if (level === 1) return mk("l1-doodle-slug", 5430, 480, 7020);
+  if (level === 2) return mk("l2-doodle-slug", 5180, 480, 6680);
+  if (level === 3) return mk("l3-doodle-slug", 3640, 520, 4850);
+  if (level === 4) return mk("l4-doodle-slug", 4910, 520, 6250);
+  if (level === 6) return mk("l6-doodle-slug", 3660, 520, 4920);
   return null;
 }
 
@@ -31,9 +36,11 @@ export interface DoodleSlugHost {
   enemies: Phaser.Physics.Arcade.Group;
   platforms: Phaser.Physics.Arcade.StaticGroup;
   isXGod: boolean;
+  isKai?: boolean;
+  isMiniBossDefeated?: () => boolean;
   cameraMotion: () => boolean;
   onDamageEnemy: (enemy: Phaser.Physics.Arcade.Sprite, damage: number, isBlast: boolean) => boolean;
-  onExplosion: (x: number, y: number, radius: number, damage: number) => void;
+  onExplosion: (x: number, y: number, radius: number, damage: number, source?: MiniBossDamageSource) => void;
   onPopupCallout: (x: number, y: number, text: string, color: string) => void;
   onTriggerHitStop: (ms: number) => void;
 }
@@ -45,6 +52,8 @@ export interface DoodleSlugSnapshot {
   ejected: boolean;
   hull: number;
   maxHull: number;
+  mortarsLeft: number;
+  maxMortars: number;
   x: number;
   floor: number;
   vulcanShots: number;
@@ -98,6 +107,7 @@ function ensureFallbackSlugTextures(scene: Phaser.Scene) {
 export class DoodleSlugRuntime {
   readonly plan: DoodleSlugPlan | null;
   private sprite: Phaser.GameObjects.Image | null = null;
+  private pilotOverlay: Phaser.GameObjects.Image | null = null;
   private prompt: Phaser.GameObjects.Text | null = null;
   private hudText: Phaser.GameObjects.Text | null = null;
   private beaconGfx: Phaser.GameObjects.Graphics | null = null;
@@ -109,6 +119,9 @@ export class DoodleSlugRuntime {
   private destroyed = false;
   private hull = 3;
   private readonly maxHull = 3;
+  private mortarsLeft = 6;
+  private readonly maxMortars = 6;
+  private coreBurnoutAt: number | null = null;
   private facing = 1;
   private lastVulcanAt = -9999;
   private lastMortarAt = -9999;
@@ -201,27 +214,49 @@ export class DoodleSlugRuntime {
     this.piloted = true;
     this.boardGraceUntil = now + 360;
     this.host.player.setVisible(false);
-    this.sprite.setTexture("ms_doodle_slug_piloted").setDisplaySize(156, 126).setDepth(15);
+
+    if (this.host.isXGod) {
+      this.sprite.setTexture("ms_doodle_slug_piloted").setDisplaySize(156, 134).setDepth(15);
+    } else if (this.host.isKai && this.scene.textures.exists("ms_doodle_slug_piloted_kai")) {
+      this.sprite.setTexture("ms_doodle_slug_piloted_kai").setDisplaySize(156, 132).setDepth(15);
+    } else {
+      // Dynamic cockpit portrait for any other playable character!
+      this.sprite.setTexture("ms_doodle_slug_idle").setDisplaySize(152, 124).setDepth(15);
+      const texKey = this.host.player.texture?.key;
+      if (texKey && this.scene.textures.exists(texKey)) {
+        this.pilotOverlay?.destroy();
+        const frame = this.scene.textures.get(texKey).getSourceImage() as { width?: number; height?: number } | undefined;
+        const fw = frame?.width || 128;
+        const fh = frame?.height || 128;
+        this.pilotOverlay = this.scene.add
+          .image(this.sprite.x, this.sprite.y - 82, texKey)
+          .setOrigin(0.5, 1)
+          .setCrop(0, 0, fw, Math.round(fh * 0.56))
+          .setDisplaySize(64, Math.round(64 * (fh / Math.max(1, fw))))
+          .setDepth(14.6);
+      }
+    }
+
     this.prompt?.setVisible(false);
     this.beaconGfx?.clear();
 
     playSfx("powerup", { volume: 0.78, pitch: 0.9 });
     playSfx("spring", { volume: 0.52, pitch: 0.85 });
-    this.host.onPopupCallout(this.sprite.x, this.sprite.y - 140, "DOODLE SLUG READY!", "#67e8f9");
+    this.host.onPopupCallout(this.sprite.x, this.sprite.y - 146, "DOODLE SLUG READY! BREAK ARMOR!", "#67e8f9");
     this.refreshHud(now);
     return true;
   }
 
   fireVulcan(facing: number, aim: AimVector, now: number): boolean {
     if (!this.piloted || !this.sprite) return false;
-    if (now - this.lastVulcanAt < 115) return false;
+    if (now - this.lastVulcanAt < 145) return false;
     this.lastVulcanAt = now;
     this.facing = facing >= 0 ? 1 : -1;
     this.vulcanFlip = -this.vulcanFlip;
 
     const muzzleX = this.sprite.x + (aim.mode === "up" ? this.facing * 12 : this.facing * 72);
     const muzzleY = this.sprite.y - (aim.mode === "up" ? 114 : 62) + this.vulcanFlip * 7;
-    const speed = 830;
+    const speed = 820;
 
     const boltTex = this.scene.textures.exists("ms_bolt_rapid") ? "ms_bolt_rapid" : "player_ink_shot";
     const bolt = this.host.projectiles.create(
@@ -231,7 +266,8 @@ export class DoodleSlugRuntime {
     ) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
     bolt
       .setTint(this.vulcanFlip > 0 ? 0x67e8f9 : 0xfde047)
-      .setData("damage", 2.5)
+      .setData("damage", 1.8)
+      .setData("mechVulcan", true)
       .setData("playerShotExpiresAt", now + 950)
       .setData("inkShot", true)
       .setDepth(22)
@@ -258,8 +294,13 @@ export class DoodleSlugRuntime {
 
   fireMortar(facing: number, now: number): boolean {
     if (!this.piloted || !this.sprite) return false;
-    if (now < this.boardGraceUntil || now - this.lastMortarAt < 1350) return false;
+    if (now < this.boardGraceUntil || now - this.lastMortarAt < 1400) return false;
+    if (this.mortarsLeft <= 0) {
+      playSfx("shield", { volume: 0.35, pitch: 0.65 });
+      return false;
+    }
     this.lastMortarAt = now;
+    this.mortarsLeft -= 1;
     this.facing = facing >= 0 ? 1 : -1;
 
     const sx = this.sprite.x + this.facing * 56;
@@ -295,7 +336,7 @@ export class DoodleSlugRuntime {
     const y = entry.sprite.y;
     entry.sprite.destroy();
     this.mortars = this.mortars.filter((m) => m !== entry);
-    this.triggerBlast(x, y, 215, 10, 0x38bdf8, 52);
+    this.triggerBlast(x, y, 210, 14, 0x38bdf8, 56, "mortar");
   }
 
   absorbHit(now: number): boolean {
@@ -328,6 +369,8 @@ export class DoodleSlugRuntime {
     this.ejectInvulnUntil = now + 1150;
     this.facing = facing >= 0 ? 1 : -1;
     this.hudText?.setVisible(false);
+    this.pilotOverlay?.destroy();
+    this.pilotOverlay = null;
 
     // Hero leaps cleanly out of the cockpit with brief invulnerability!
     const pBody = this.host.player.body as Phaser.Physics.Arcade.Body;
@@ -349,7 +392,7 @@ export class DoodleSlugRuntime {
       onComplete: () => {
         if (!this.scene.sys.isActive() || !tank.active) return;
         this.destroyed = true;
-        this.triggerBlast(tank.x, tank.y - 54, 245, 12, 0xff9f1c, 78);
+        this.triggerBlast(tank.x, tank.y - 54, 245, 16, 0xff9f1c, 78, "kamikaze");
         tank.setTexture("ms_doodle_slug_wreck").clearTint().setDisplaySize(148, 108).setDepth(10);
         this.scene.tweens.add({
           targets: tank,
@@ -363,7 +406,15 @@ export class DoodleSlugRuntime {
     return true;
   }
 
-  private triggerBlast(x: number, y: number, radius: number, damage: number, color: number, hitStopMs: number) {
+  private triggerBlast(
+    x: number,
+    y: number,
+    radius: number,
+    damage: number,
+    color: number,
+    hitStopMs: number,
+    source: MiniBossDamageSource = "blast"
+  ) {
     playSfx("explosion", { volume: 0.9, pitch: 0.76 });
     this.host.onTriggerHitStop(hitStopMs);
     if (this.host.cameraMotion() && !this.reducedMotion.matches) {
@@ -391,7 +442,7 @@ export class DoodleSlugRuntime {
         this.host.onDamageEnemy(enemy, damage, true);
       }
     }
-    this.host.onExplosion(x, y, radius, damage);
+    this.host.onExplosion(x, y, radius, damage, source);
   }
 
   private refreshHud(now: number) {
@@ -400,13 +451,22 @@ export class DoodleSlugRuntime {
       this.hudText.setVisible(false);
       return;
     }
-    const cd = Math.max(0, this.lastMortarAt + 1350 - now);
-    const mortarTag = cd <= 0 ? "[G] MORTAR READY" : `MORTAR ${(cd / 1000).toFixed(1)}s`;
+    const cd = Math.max(0, this.lastMortarAt + 1400 - now);
+    const mortarTag =
+      this.mortarsLeft <= 0
+        ? "MORTAR EMPTY"
+        : cd <= 0
+          ? `[G] AP MORTAR ${this.mortarsLeft}/${this.maxMortars}`
+          : `MORTAR ${(cd / 1000).toFixed(1)}s (${this.mortarsLeft}/${this.maxMortars})`;
+    const coreTag =
+      this.coreBurnoutAt !== null
+        ? `   ·   CORE ${Math.max(0, (this.coreBurnoutAt - now) / 1000).toFixed(1)}s`
+        : "";
     this.hudText
       .setText(
-        `DOODLE SLUG  ${"●".repeat(this.hull)}${"○".repeat(this.maxHull - this.hull)}   ·   [SPACE] VULCAN   ·   ${mortarTag}   ·   [SHIFT] EJECT`
+        `DOODLE SLUG  ${"●".repeat(this.hull)}${"○".repeat(this.maxHull - this.hull)}   ·   [SPACE] AP VULCAN   ·   ${mortarTag}   ·   [SHIFT] EJECT${coreTag}`
       )
-      .setColor(this.hull <= 1 ? "#fca5a5" : "#67e8f9")
+      .setColor(this.hull <= 1 || this.coreBurnoutAt !== null ? "#fca5a5" : "#67e8f9")
       .setVisible(true);
   }
 
@@ -429,23 +489,42 @@ export class DoodleSlugRuntime {
         .setPosition(this.host.player.x, pBody.bottom + 2 + bob)
         .setFlipX(this.facing < 0);
 
+      if (this.pilotOverlay?.active) {
+        this.pilotOverlay
+          .setPosition(this.sprite.x - this.facing * 4, this.sprite.y - 76)
+          .setFlipX(this.facing < 0);
+      }
+
       if (now < this.armorInvulnUntil) {
         this.sprite.setAlpha(Math.floor(now / 65) % 2 === 0 ? 0.55 : 1);
       } else {
         this.sprite.setAlpha(1);
       }
+
+      // Post-siege core burnout: once the courtyard War-Machine falls (or you drive far past the siege zone),
+      // give an 8-second victory push then cleanly auto-eject so the rest of the level stays challenging on foot!
+      const siegeFinished = Boolean(this.host.isMiniBossDefeated?.()) || this.sprite.x > this.plan.siegeEndX;
+      if (siegeFinished && this.coreBurnoutAt === null) {
+        this.coreBurnoutAt = now + 8000;
+        this.host.onPopupCallout(this.sprite.x, this.sprite.y - 148, "SIEGE COMPLETE — CORE VENTING!", "#fde047");
+      }
+      if (this.coreBurnoutAt !== null && now >= this.coreBurnoutAt) {
+        this.eject(this.facing, now);
+        return;
+      }
+
       this.refreshHud(now);
       return;
     }
 
     if (!this.ejected && !this.destroyed) {
       const pBody = this.host.player.body as Phaser.Physics.Arcade.Body;
-      const near = Math.abs(this.host.player.x - this.sprite.x) < 420;
+      const near = Math.abs(this.host.player.x - this.sprite.x) < 440;
       const inBoardRange = this.isNearParked(this.host.player.x, pBody.bottom);
       this.prompt?.setVisible(near);
       if (near && this.prompt) {
         this.prompt
-          .setText(inBoardRange ? "PRESS [E] TO PILOT!" : "DOODLE SLUG AHEAD!")
+          .setText(inBoardRange ? "PRESS [E] TO PILOT — ARMOR BREAKER!" : "DOODLE SLUG AHEAD!")
           .setColor(inBoardRange ? "#fde047" : "#67e8f9")
           .setY(this.plan.floor - 138 + (this.reducedMotion.matches ? 0 : Math.sin(now * 0.007) * 4));
       }
@@ -468,6 +547,8 @@ export class DoodleSlugRuntime {
       ejected: this.ejected,
       hull: this.hull,
       maxHull: this.maxHull,
+      mortarsLeft: this.mortarsLeft,
+      maxMortars: this.maxMortars,
       x: Math.round(this.sprite?.x ?? this.plan.x),
       floor: this.plan.floor,
       vulcanShots: this.vulcanShots,
@@ -478,6 +559,7 @@ export class DoodleSlugRuntime {
   destroy() {
     this.piloted = false;
     this.sprite?.destroy();
+    this.pilotOverlay?.destroy();
     this.prompt?.destroy();
     this.hudText?.destroy();
     this.beaconGfx?.destroy();

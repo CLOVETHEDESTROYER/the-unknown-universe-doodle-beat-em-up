@@ -1,5 +1,12 @@
 Original prompt: take a look at this git and lets clone it and start working on it https://github.com/CLOVETHEDESTROYER/the-unknown-universe-doodle-beat-em-up.git
 
+## 2026-12-03 — Z-God arena size and CPU vs CPU
+
+- User requested a smaller fighting-mode Z-God, then specified 80% of the other fighters. Applied 0.8 rendering scale to her sprites, foot offsets, shadows, afterimages and attached special aura in FighterCanvas2DStage. Combat rules and campaign sizing remain unchanged.
+- Added CPU vs CPU to fighter select with CPU 1/CPU 2 labels, single-controller selection of both slots, controller mode cycling and spectator help. Both slots use their existing fighter-specific AI; combat inputs are ignored. Spectator HUD hides attack buttons and manual-super prompts; Moves pauses, Select changes matchup, and Rematch retains CPU mode.
+- Production build/typecheck pass (existing Phaser size advisory). Focused browser regression scripts/test_fighter_cpu_mode.mjs passes real selection/autonomous damage, pause/resume, rematch, mode switching and exit, plus all 25 deterministic full AI matchups, combat-input isolation, and existing player-control modes. No application errors or failed local assets. Desktop/phone screenshots inspected under output/fighter-cpu-mode.
+- Size verification passes 32 pose/slot scale and foot-anchor measurements, real movement/jump/crouch/projectile checks, with desktop/phone captures in output/zgod-size-review. Standard develop-web-game action client ran and screenshot inspected; its external Google Fonts DNS warning is environment-only. Existing canvas resize timing requires an extra resize event after changing viewport during capture; fresh viewport startup is unaffected. No required feature work remains; changes are local in feat/street-fighter-minigame.
+
 ## 2026-12-02 — Game flow, iPad story and five-hero motion review
 
 - Current request: review campaign flow, missing iPad intro illustrations and natural sprite movement for X-God, Killer Kai, Z-God, Killer Klause and Ezra. Read web-game/playtest workflows; no new character redesigns requested or generated.

@@ -163,8 +163,9 @@ try {
     `Expected Iron Dozer mini-boss engaged and damaged, got ${JSON.stringify(afterMiniBossHit.miniBoss)}`
   );
 
-  // 4e. Board Rideable Doodle Slug Mech (shifted +1310 past bridge-1 & bridge-2: x=9380), fire Vulcan + Mortar, and Kamikaze Eject!
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(9380, 480));
+  // 4e. Board Rideable Doodle Slug Mech right outside Iron Dozer courtyard, fire AP Vulcan + AP Mortar, and Kamikaze Eject!
+  const slugX = initial.doodleSlug.x;
+  await page.evaluate((x) => window.__unknownPlatformerSetPlayerPosition(x, 480), slugX);
   await page.waitForTimeout(120);
   await page.keyboard.press("KeyE", { delay: 110 });
   await page.waitForFunction(
@@ -178,15 +179,18 @@ try {
     {},
     { timeout: 5000 }
   );
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.down("Space");
   await page.waitForTimeout(350);
   await page.keyboard.up("Space");
   await page.waitForTimeout(420);
   await page.keyboard.press("KeyG", { delay: 110 });
-  await page.waitForTimeout(260);
+  await page.waitForTimeout(180);
+  await page.screenshot({ path: "output/metal-slug-v1-mech-siege.png" });
   const midSlug = await read();
   assert(midSlug.doodleSlug.vulcanShots >= 1, `Expected Doodle Slug vulcan fire, got ${JSON.stringify(midSlug.doodleSlug)}`);
   assert(midSlug.doodleSlug.mortarsFired >= 1, `Expected Doodle Slug mortar fire, got ${JSON.stringify(midSlug.doodleSlug)}`);
+  assert.equal(midSlug.doodleSlug.mortarsLeft, midSlug.doodleSlug.maxMortars - midSlug.doodleSlug.mortarsFired, `Expected finite AP mortar ammo decrement, got ${JSON.stringify(midSlug.doodleSlug)}`);
   await page.keyboard.press("ShiftLeft", { delay: 110 });
   await page.waitForTimeout(240);
   const afterEject = await read();

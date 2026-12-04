@@ -150,6 +150,10 @@ export default defineConfig(() => {
               return "phaser-vendor";
             }
 
+            if (id.includes("three")) {
+              return "three-vendor";
+            }
+
             return "vendor";
           }
         }
