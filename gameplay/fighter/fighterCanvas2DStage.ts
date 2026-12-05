@@ -1,4 +1,11 @@
-import type { FighterActor, FighterMatchState, FighterProjectile, FighterVfxEvent } from './fighterEngine';
+import {
+  getActiveHitbox,
+  getHurtbox,
+  type FighterActor,
+  type FighterMatchState,
+  type FighterProjectile,
+  type FighterVfxEvent,
+} from './fighterEngine';
 import type { FighterId } from './fighterRoster';
 
 export type SpriteFrameName =
@@ -103,7 +110,11 @@ export function selectSpriteFrame(actor: FighterActor, tick: number): SpriteFram
   if (actor.state === 'ko' || actor.state === 'knockdown') {
     return actor.y > 0.16 ? 'ko_air' : 'ko_ground';
   }
-  if (actor.state === 'hitstun') return 'hitstun';
+  if (actor.state === 'being_thrown' || actor.state === 'hitstun') return 'hitstun';
+  if (actor.state === 'throw_whiff') return 'jab';
+  if (actor.state === 'throwing') {
+    return actor.stateFrame < 8 ? 'jab' : 'heavy';
+  }
   if (actor.state === 'block') return 'block';
   if (actor.state === 'crouch') return 'crouch';
 
@@ -502,6 +513,34 @@ export class FighterCanvas2DStage {
       return;
     }
 
+    if (ev.kind === 'throw_tech') {
+      // Crisp Street Fighter Throw Tech double shock-ring + gold/cyan sparks!
+      const rad = (0.45 + age * 1.05) * pxPerUnit;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8 + age * 0.6;
+        ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rad * 0.45, Math.sin(a) * rad * 0.45);
+        ctx.lineTo(Math.cos(a) * rad * 1.18, Math.sin(a) * rad * 1.18);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
     if (ev.kind === 'block') {
       // Classic Capcom hexagonal guard flash shield!
       const rad = (0.42 + age * 0.38) * pxPerUnit;
@@ -560,7 +599,7 @@ export class FighterCanvas2DStage {
     ctx.restore();
   }
 
-  public render(state: FighterMatchState, dt: number): void {
+  public render(state: FighterMatchState, dt: number, options?: { showHitboxes?: boolean }): void {
     if (this.disposed) return;
 
     const ctx = this.ctx;
@@ -684,8 +723,9 @@ export class FighterCanvas2DStage {
       this.drawTintedSprite(atlas, rect, g.color, sx, sy + footOffset, ghostDrawSize, ghostDrawSize, g.facing, g.alpha);
     }
 
-    // 6. Draw Both 2D Hand-Drawn Fighters (attacker draws on top!)
-    const drawOrder = state.fighters[0].state === 'attack' ? [1, 0] : [0, 1];
+    // 6. Draw Both 2D Hand-Drawn Fighters (attacker / thrower draws on top!)
+    const p1OnTop = state.fighters[0].state === 'attack' || state.fighters[0].state === 'throwing';
+    const drawOrder = p1OnTop ? [1, 0] : [0, 1];
     for (const idx of drawOrder) {
       const actor = state.fighters[idx];
       const atlas = this.atlases[idx];
@@ -808,6 +848,112 @@ export class FighterCanvas2DStage {
     // 8. Draw Hit-Sparks, Block Shields, Clashes & KO Bursts
     for (const ev of state.vfxEvents) {
       this.drawVfx(ev, worldToScreenX, worldToScreenY, pxPerUnit, state.tick);
+    }
+
+    // 9. Optional Training Mode Hitbox / Hurtbox Frame-Data Viewer!
+    if (options?.showHitboxes) {
+      ctx.save();
+      const drawWorldBox = (
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        fill: string,
+        stroke: string,
+        tag?: string,
+      ) => {
+        const sx1 = worldToScreenX(x1);
+        const sx2 = worldToScreenX(x2);
+        const syTop = worldToScreenY(y2);
+        const syBot = worldToScreenY(y1);
+        const bw = sx2 - sx1;
+        const bh = syBot - syTop;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2;
+        ctx.fillRect(sx1, syTop, bw, bh);
+        ctx.strokeRect(sx1, syTop, bw, bh);
+        if (tag) {
+          ctx.font = 'bold 11px monospace';
+          ctx.fillStyle = stroke;
+          ctx.fillText(tag, sx1 + 4, syTop + 13);
+        }
+      };
+
+      for (const actor of state.fighters) {
+        const hurt = getHurtbox(actor);
+        const isInvuln = actor.invulnFrames > 0;
+        drawWorldBox(
+          hurt.x1,
+          hurt.y1,
+          hurt.x2,
+          hurt.y2,
+          isInvuln ? 'rgba(255, 255, 255, 0.22)' : 'rgba(34, 197, 94, 0.18)',
+          isInvuln ? '#f8fafc' : '#4ade80',
+          isInvuln ? 'INVULN' : `P${actor.slot + 1} HURT`,
+        );
+
+        // Active melee hitbox
+        if (actor.state === 'attack' && actor.currentMove) {
+          const move = actor.def.moves[actor.currentMove];
+          if (
+            !move.projectile &&
+            actor.stateFrame >= move.startupFrames &&
+            actor.stateFrame <= move.startupFrames + move.activeFrames
+          ) {
+            const hit = getActiveHitbox(actor, move);
+            drawWorldBox(
+              hit.x1,
+              hit.y1,
+              hit.x2,
+              hit.y2,
+              'rgba(239, 68, 68, 0.28)',
+              '#f87171',
+              'HIT',
+            );
+          }
+        }
+
+        // Throw grab box visualization
+        if (actor.state === 'throwing' || (actor.state === 'throw_whiff' && actor.stateFrame <= 5)) {
+          const tx1 = actor.facing === 1 ? actor.x : actor.x - 1.38;
+          const tx2 = actor.facing === 1 ? actor.x + 1.38 : actor.x;
+          drawWorldBox(
+            tx1,
+            actor.y + 0.35,
+            tx2,
+            actor.y + 1.45,
+            'rgba(217, 70, 239, 0.24)',
+            '#e879f9',
+            'THROW',
+          );
+        }
+
+        // White foot-anchor crosshair
+        const fx = worldToScreenX(actor.x);
+        const fy = worldToScreenY(actor.y);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fx - 7, fy);
+        ctx.lineTo(fx + 7, fy);
+        ctx.moveTo(fx, fy - 7);
+        ctx.lineTo(fx, fy + 7);
+        ctx.stroke();
+      }
+
+      for (const proj of state.projectiles) {
+        drawWorldBox(
+          proj.x - proj.radius,
+          proj.y - proj.radius,
+          proj.x + proj.radius,
+          proj.y + proj.radius,
+          'rgba(245, 158, 11, 0.28)',
+          '#fbbf24',
+          'PROJ',
+        );
+      }
+      ctx.restore();
     }
   }
 

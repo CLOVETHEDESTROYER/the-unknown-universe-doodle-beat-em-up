@@ -691,6 +691,155 @@ async function main() {
       throw new Error(`Expected launched opponent to land flat on back (ko_ground) then wake up: sawFloorBack=${sawFloorBack}, sawWakeup=${sawWakeup}`);
     }
 
+    // 10b. Verify Close-Range Throw breaks turtle guard & 7-Frame Throw Tech escapes grabs!
+    await page.evaluate(() => {
+      const m = window.__fighterMatch;
+      if (m) {
+        m.fighters[0].x = -0.45;
+        m.fighters[1].x = 0.45;
+        m.fighters[0].state = 'idle';
+        m.fighters[1].state = 'idle';
+        m.fighters[0].invulnFrames = 0;
+        m.fighters[1].invulnFrames = 0;
+      }
+    });
+    const preThrowHp = (await readState()).fighters[1].hp;
+    // P2 holds ArrowRight (away from P1 -> blocking!), P1 presses E (Throw) while holding Back (KeyA -> Back Throw!)
+    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('KeyA');
+    await wait(30);
+    await page.keyboard.down('KeyE');
+    await wait(50);
+    await page.keyboard.up('KeyE');
+    await page.keyboard.up('KeyA');
+    await page.keyboard.up('ArrowRight');
+
+    let sawThrowSlam = false;
+    for (let i = 0; i < 60; i++) {
+      const cur = await readState();
+      const opp = cur?.fighters?.[1];
+      if (opp && opp.hp < preThrowHp && opp.state === 'knockdown' && opp.y > 0.5) {
+        sawThrowSlam = true;
+        await page.screenshot({ path: path.join(OUT_DIR, 'fighter_19_back_throw_slam.png') });
+        break;
+      }
+      await wait(25);
+    }
+    if (!sawThrowSlam) {
+      throw new Error('Expected close-range Back Throw to break P2 block and slam opponent into knockdown arc');
+    }
+
+    // Wait for wakeup, then verify 7-frame THROW TECH!
+    for (let i = 0; i < 90; i++) {
+      const cur = await readState();
+      if (cur && cur.fighters[1].state === 'idle') break;
+      await wait(25);
+    }
+    await page.evaluate(() => {
+      const m = window.__fighterMatch;
+      if (m) {
+        m.fighters[0].x = -0.4;
+        m.fighters[1].x = 0.4;
+        m.fighters[0].facing = 1;
+        m.fighters[1].facing = -1;
+        m.fighters[0].invulnFrames = 0;
+        m.fighters[1].invulnFrames = 0;
+      }
+    });
+    const preTechHp = (await readState()).fighters[1].hp;
+    await page.keyboard.down('KeyE');
+    await wait(35);
+    await page.keyboard.up('KeyE');
+    // P2 techs within 7 frames via KeyO!
+    await page.keyboard.down('KeyO');
+    await wait(40);
+    await page.keyboard.up('KeyO');
+    await wait(120);
+    const postTech = await readState();
+    if (postTech.fighters[1].hp !== preTechHp) {
+      throw new Error(`Expected 7-frame Throw Tech to escape with 0 damage (${preTechHp} -> ${postTech.fighters[1].hp})`);
+    }
+    console.log('Throw & Throw Tech Check PASSED!', { preThrowHp, postTechHp: postTech.fighters[1].hp });
+
+    // 10c. Verify Practice Mode (Infinite Timer, Input History, Hitbox Viewer & Guard Dummy) + Remap Pad Modal + 5-Stage Arcade Ladder!
+    await page.getByRole('button', { name: 'Select' }).click();
+    await page.locator('[data-testid="fighter-select-screen"]').waitFor({ state: 'visible', timeout: 8000 });
+
+    // Test USB Controller Button Remapping Modal
+    await page.locator('[data-testid="remap-pad-button"]').click();
+    await page.locator('[data-testid="remap-pad-modal"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.screenshot({ path: path.join(OUT_DIR, 'fighter_20_remap_pad_modal.png') });
+    await page.locator('[data-testid="remap-reset-defaults"]').click();
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    // Launch Practice Mode!
+    await page.getByRole('button', { name: 'Practice' }).click();
+    await page.locator('#fighter-start-match-button').click();
+    await page.locator('[data-testid="fighter-match-screen"]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-testid="practice-infinity-timer"]').waitFor({ state: 'visible', timeout: 5000 });
+
+    let pracSt = null;
+    for (let i = 0; i < 40; i++) {
+      pracSt = await readState();
+      if (pracSt && pracSt.modelsLoaded && pracSt.phase === 'fighting') break;
+      await wait(100);
+    }
+    if (!pracSt || pracSt.mode !== 'practice' || pracSt.fighters[0].superMeter < 100) {
+      throw new Error(`Expected Practice mode to start immediately in fighting with 100% meter: ${JSON.stringify(pracSt)}`);
+    }
+    await page.locator('[data-testid="hitbox-toggle"]').click();
+    await page.locator('[data-testid="practice-dummy-toggle"]').click(); // -> Guard
+    await page.keyboard.down('KeyF');
+    await wait(60);
+    await page.keyboard.up('KeyF');
+    await wait(80);
+    const pracAfter = await readState();
+    if (!pracAfter.showHitboxes || pracAfter.practiceDummy !== 'guard') {
+      throw new Error(`Expected Hitboxes=On and Dummy=guard in Practice mode: ${JSON.stringify(pracAfter)}`);
+    }
+    await page.screenshot({ path: path.join(OUT_DIR, 'fighter_21_practice_hitboxes.png') });
+
+    // Launch 5-Stage Arcade Ladder on X-God CPU Difficulty!
+    await page.getByRole('button', { name: 'Select' }).click();
+    await page.locator('[data-testid="fighter-select-screen"]').waitFor({ state: 'visible', timeout: 8000 });
+    await page.locator('[data-testid="difficulty-xgod"]').click();
+    await page.getByRole('button', { name: '1P Arcade' }).click();
+    await page.screenshot({ path: path.join(OUT_DIR, 'fighter_22_select_arcade_modes.png') });
+    await page.locator('#fighter-start-match-button').click();
+    await page.locator('[data-testid="arcade-stage-badge"]').waitFor({ state: 'visible', timeout: 8000 });
+    const stageBadge1 = await page.locator('[data-testid="arcade-stage-badge"]').textContent();
+    if (!stageBadge1 || !stageBadge1.includes('STAGE 1 / 5')) {
+      throw new Error(`Expected STAGE 1 / 5 badge in Arcade mode, got: ${stageBadge1}`);
+    }
+    for (let i = 0; i < 80; i++) {
+      const cur = await readState();
+      if (cur && cur.modelsLoaded && cur.phase === 'fighting') break;
+      await wait(120);
+    }
+    // Simulate Stage 1 match victory to verify Next Opponent (Stage 2/5) progression!
+    await page.evaluate(() => {
+      const m = window.__fighterMatch;
+      if (m) {
+        m.fighters[0].roundWins = 1;
+        m.fighters[1].health = 1;
+        m.fighters[0].x = -0.4;
+        m.fighters[1].x = 0.4;
+        m.fighters[1].state = 'idle';
+        m.fighters[1].invulnFrames = 0;
+      }
+    });
+    await page.keyboard.down('KeyE');
+    await wait(60);
+    await page.keyboard.up('KeyE');
+    await page.locator('[data-testid="arcade-next-stage-button"]').waitFor({ state: 'visible', timeout: 6000 });
+    await page.screenshot({ path: path.join(OUT_DIR, 'fighter_23_arcade_next_stage.png') });
+    await page.locator('[data-testid="arcade-next-stage-button"]').click();
+    await wait(250);
+    const stageBadge2 = await page.locator('[data-testid="arcade-stage-badge"]').textContent();
+    if (!stageBadge2 || !stageBadge2.includes('STAGE 2 / 5')) {
+      throw new Error(`Expected advancing to STAGE 2 / 5, got: ${stageBadge2}`);
+    }
+
     // 11. Verify clean exit back to Title Screen
     await page.getByRole('button', { name: 'Exit' }).click();
     await page.locator('#open-fighter-minigame-button').waitFor({ state: 'visible', timeout: 8000 });

@@ -28,6 +28,142 @@ export interface ConnectedGamepadInfo {
   mapping: string;
 }
 
+export interface FighterButtonMap {
+  lp: number;
+  hp: number;
+  hk: number;
+  special: number;
+  superBtn: number;
+  throwMacro: number;
+}
+
+export const DEFAULT_FIGHTER_BUTTON_MAP: FighterButtonMap = {
+  lp: 2, // X / Square
+  hp: 3, // Y / Triangle
+  hk: 0, // A / Cross
+  special: 1, // B / Circle
+  superBtn: 5, // RB / R1
+  throwMacro: 4, // LB / L1 (1-button Throw macro!)
+};
+
+const BUTTON_MAP_STORAGE_KEY = 'uu_fighter_button_map_v1';
+let cachedButtonMap: FighterButtonMap | null = null;
+
+export function getFighterButtonMap(): FighterButtonMap {
+  if (cachedButtonMap) return cachedButtonMap;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(BUTTON_MAP_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<FighterButtonMap>;
+        cachedButtonMap = {
+          lp: Number.isInteger(parsed.lp) ? parsed.lp! : DEFAULT_FIGHTER_BUTTON_MAP.lp,
+          hp: Number.isInteger(parsed.hp) ? parsed.hp! : DEFAULT_FIGHTER_BUTTON_MAP.hp,
+          hk: Number.isInteger(parsed.hk) ? parsed.hk! : DEFAULT_FIGHTER_BUTTON_MAP.hk,
+          special: Number.isInteger(parsed.special) ? parsed.special! : DEFAULT_FIGHTER_BUTTON_MAP.special,
+          superBtn: Number.isInteger(parsed.superBtn) ? parsed.superBtn! : DEFAULT_FIGHTER_BUTTON_MAP.superBtn,
+          throwMacro: Number.isInteger(parsed.throwMacro) ? parsed.throwMacro! : DEFAULT_FIGHTER_BUTTON_MAP.throwMacro,
+        };
+        return cachedButtonMap;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  cachedButtonMap = { ...DEFAULT_FIGHTER_BUTTON_MAP };
+  return cachedButtonMap;
+}
+
+export function setFighterButtonMap(next: FighterButtonMap): FighterButtonMap {
+  cachedButtonMap = { ...next };
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(BUTTON_MAP_STORAGE_KEY, JSON.stringify(cachedButtonMap));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return cachedButtonMap;
+}
+
+export function resetFighterButtonMap(): FighterButtonMap {
+  return setFighterButtonMap({ ...DEFAULT_FIGHTER_BUTTON_MAP });
+}
+
+export function formatPadButtonName(idx: number): string {
+  const labels: Record<number, string> = {
+    0: 'A / Cross (B0)',
+    1: 'B / Circle (B1)',
+    2: 'X / Square (B2)',
+    3: 'Y / Triangle (B3)',
+    4: 'LB / L1 (B4)',
+    5: 'RB / R1 (B5)',
+    6: 'LT / L2 (B6)',
+    7: 'RT / R2 (B7)',
+    10: 'L3 (B10)',
+    11: 'R3 (B11)',
+  };
+  return labels[idx] ?? `Button ${idx}`;
+}
+
+/**
+ * Returns the first pressed non-directional face/shoulder button index on a connected gamepad,
+ * used by the live "Press any controller button" remapping modal.
+ */
+export function findFirstPressedPadButton(slot?: 0 | 1): number | null {
+  const pads = getRealGamepads();
+  const candidates = slot !== undefined ? (pads[slot] ? [pads[slot]] : []) : pads;
+  for (const pad of candidates) {
+    for (let i = 0; i < pad.buttons.length; i++) {
+      // Skip Start/Select (8,9) and standard D-pad buttons (12..15)
+      if (i === 8 || i === 9 || (i >= 12 && i <= 15)) continue;
+      if (isBtnDown(pad, i, 0.5)) return i;
+    }
+  }
+  return null;
+}
+
+/**
+ * Fires dual-rumble haptic feedback on supported USB / Bluetooth controllers!
+ */
+export function triggerFighterGamepadRumble(
+  target: 0 | 1 | 'both',
+  kind: 'light' | 'heavy' | 'super',
+): void {
+  const pads = getRealGamepads();
+  if (pads.length === 0) return;
+
+  const profile =
+    kind === 'super'
+      ? { duration: 240, strongMagnitude: 0.9, weakMagnitude: 0.75 }
+      : kind === 'heavy'
+        ? { duration: 145, strongMagnitude: 0.68, weakMagnitude: 0.5 }
+        : { duration: 75, strongMagnitude: 0.28, weakMagnitude: 0.25 };
+
+  const slots: number[] = target === 'both' ? [0, 1] : [target];
+  for (const s of slots) {
+    const pad = pads[s] as (Gamepad & {
+      vibrationActuator?: {
+        playEffect?: (
+          type: string,
+          params: { startDelay?: number; duration: number; weakMagnitude: number; strongMagnitude: number },
+        ) => Promise<unknown>;
+      };
+    }) | undefined;
+    const actuator = pad?.vibrationActuator;
+    if (actuator && typeof actuator.playEffect === 'function') {
+      try {
+        void actuator.playEffect('dual-rumble', {
+          startDelay: 0,
+          ...profile,
+        });
+      } catch {
+        // Ignore unsupported browsers/devices
+      }
+    }
+  }
+}
+
 export interface GamepadMenuRaw {
   left: boolean;
   right: boolean;
@@ -189,17 +325,24 @@ export function pollFighterGamepadCombat(slot: 0 | 1): FighterInput {
   const pad = pads[slot];
   if (!pad) return EMPTY_INPUT;
 
+  const map = getFighterButtonMap();
+  const usedBtns = new Set([map.lp, map.hp, map.hk, map.special, map.superBtn, map.throwMacro]);
   const dir = readPadDirections(pad);
+  const throwPressed = isBtnDown(pad, map.throwMacro);
+  const extraSuperTrigger =
+    (!usedBtns.has(7) && isBtnDown(pad, 7, 0.35)) ||
+    (!usedBtns.has(6) && isBtnDown(pad, 6, 0.35));
+
   return {
     left: dir.left,
     right: dir.right,
     up: dir.up,
     down: dir.down,
-    lp: isBtnDown(pad, 2), // X / Square
-    hp: isBtnDown(pad, 3), // Y / Triangle
-    hk: isBtnDown(pad, 0), // A / Cross
-    special: isBtnDown(pad, 1) || isBtnDown(pad, 4), // B / Circle or LB
-    superBtn: isBtnDown(pad, 5) || isBtnDown(pad, 7, 0.35) || isBtnDown(pad, 6, 0.35), // RB / RT / LT
+    lp: isBtnDown(pad, map.lp) || throwPressed,
+    hp: isBtnDown(pad, map.hp),
+    hk: isBtnDown(pad, map.hk) || throwPressed,
+    special: isBtnDown(pad, map.special),
+    superBtn: isBtnDown(pad, map.superBtn) || extraSuperTrigger,
   };
 }
 

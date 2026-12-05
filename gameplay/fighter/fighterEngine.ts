@@ -46,6 +46,9 @@ export type FighterActionState =
   | 'dash_fwd'
   | 'dash_back'
   | 'attack'
+  | 'throw_whiff'
+  | 'throwing'
+  | 'being_thrown'
   | 'block'
   | 'hitstun'
   | 'knockdown'
@@ -77,7 +80,17 @@ export interface FighterProjectile {
 
 export interface FighterVfxEvent {
   id: number;
-  kind: 'hit' | 'heavy_hit' | 'block' | 'clash' | 'super_flash' | 'ko' | 'fireball_cast' | 'uppercut_aura' | 'ground_bounce';
+  kind:
+    | 'hit'
+    | 'heavy_hit'
+    | 'block'
+    | 'clash'
+    | 'throw_tech'
+    | 'super_flash'
+    | 'ko'
+    | 'fireball_cast'
+    | 'uppercut_aura'
+    | 'ground_bounce';
   x: number;
   y: number;
   color: string;
@@ -98,7 +111,14 @@ export type FighterAudioCue =
   | 'super'
   | 'ko'
   | 'round_bell'
-  | 'clash';
+  | 'clash'
+  | 'throw_grab'
+  | 'throw_slam';
+
+export interface FighterRumbleEvent {
+  slot: 0 | 1 | 'both';
+  kind: 'light' | 'heavy' | 'super';
+}
 
 export type FighterVoiceId =
   | 'round_1'
@@ -168,6 +188,7 @@ export interface FighterActor {
   moveHitsDealt: number;
   moveConnected: boolean;
   moveProjectileSpawned: boolean;
+  throwDir: 1 | -1;
   stunFrames: number;
   knockdownBounces: number;
   invulnFrames: number;
@@ -190,10 +211,21 @@ export interface FighterActor {
 }
 
 export type RoundPhase = 'intro' | 'fighting' | 'round_end' | 'match_end';
-export type FighterMatchMode = '1p_cpu' | '2p_local' | 'cpu_cpu';
+export type FighterMatchMode = '1p_cpu' | 'arcade_ladder' | 'practice' | '2p_local' | 'cpu_cpu';
+export type CpuDifficulty = 'easy' | 'arcade' | 'xgod';
+export type PracticeDummyMode = 'stand' | 'guard' | 'cpu';
+
+export interface CreateMatchOptions {
+  cpuDifficulty?: CpuDifficulty;
+  practiceDummy?: PracticeDummyMode;
+  arcadeStage?: number;
+}
 
 export interface FighterMatchState {
   mode: FighterMatchMode;
+  cpuDifficulty: CpuDifficulty;
+  practiceDummy: PracticeDummyMode;
+  arcadeStage: number;
   round: number;
   phase: RoundPhase;
   phaseFrames: number;
@@ -211,6 +243,7 @@ export interface FighterMatchState {
   vfxEvents: FighterVfxEvent[];
   audioQueue: FighterAudioCue[];
   voiceQueue: FighterVoiceCue[];
+  rumbleQueue: FighterRumbleEvent[];
   lastCounterVoiceTick: number;
   nextId: number;
 }
@@ -250,6 +283,7 @@ function createActor(slot: 0 | 1, fighterId: FighterId, roundWins = 0, superMete
     moveHitsDealt: 0,
     moveConnected: false,
     moveProjectileSpawned: false,
+    throwDir: slot === 0 ? 1 : -1,
     stunFrames: 0,
     knockdownBounces: 0,
     invulnFrames: 0,
@@ -274,26 +308,44 @@ export function createMatchState(
   p1Id: FighterId,
   p2Id: FighterId,
   mode: FighterMatchMode,
+  options?: CreateMatchOptions,
 ): FighterMatchState {
+  const isPractice = mode === 'practice';
+  const arcadeStage = options?.arcadeStage ?? 1;
   return {
     mode,
+    cpuDifficulty: options?.cpuDifficulty ?? 'arcade',
+    practiceDummy: options?.practiceDummy ?? 'stand',
+    arcadeStage,
     round: 1,
-    phase: 'intro',
-    phaseFrames: 100,
+    phase: isPractice ? 'fighting' : 'intro',
+    phaseFrames: isPractice ? 0 : 100,
     timerFrames: ROUND_TIME_SECONDS * 60,
     tick: 0,
     hitstopFrames: 0,
     superFreezeFrames: 0,
     screenShake: 0,
-    bannerText: 'ROUND 1',
-    bannerSubtext: 'GET READY!',
+    bannerText: isPractice
+      ? ''
+      : mode === 'arcade_ladder'
+        ? `STAGE ${arcadeStage}`
+        : 'ROUND 1',
+    bannerSubtext: isPractice
+      ? ''
+      : mode === 'arcade_ladder'
+        ? 'ROUND 1 · GET READY!'
+        : 'GET READY!',
     winnerSlot: null,
     firstAttackAwarded: false,
-    fighters: [createActor(0, p1Id), createActor(1, p2Id)],
+    fighters: [
+      createActor(0, p1Id, 0, isPractice ? 100 : 0),
+      createActor(1, p2Id, 0, isPractice ? 100 : 0),
+    ],
     projectiles: [],
     vfxEvents: [],
-    audioQueue: ['round_bell'],
-    voiceQueue: [{ id: 'round_1', channel: 'announcer', echo: true }],
+    audioQueue: isPractice ? [] : ['round_bell'],
+    voiceQueue: isPractice ? [] : [{ id: 'round_1', channel: 'announcer', echo: true }],
+    rumbleQueue: [],
     lastCounterVoiceTick: -120,
     nextId: 1,
   };
@@ -362,7 +414,7 @@ function hasMotionSequence(actor: FighterActor, seq: number[], maxWindowTicks: n
   return false;
 }
 
-function getHurtbox(actor: FighterActor): RectBox {
+export function getHurtbox(actor: FighterActor): RectBox {
   const crouching = actor.state === 'crouch' || (actor.state === 'attack' && actor.currentMove === 'lowKick');
   const h = crouching ? 1.18 : 1.72;
   const halfW = 0.44;
@@ -374,7 +426,7 @@ function getHurtbox(actor: FighterActor): RectBox {
   };
 }
 
-function getActiveHitbox(actor: FighterActor, move: FighterMoveDef): RectBox {
+export function getActiveHitbox(actor: FighterActor, move: FighterMoveDef): RectBox {
   const cx = actor.x + actor.facing * move.hitbox.x;
   const halfW = move.hitbox.width * 0.5;
   const halfH = move.hitbox.height * 0.5;
@@ -417,10 +469,13 @@ function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId
   const canShoutSpecial = state.tick - actor.lastVoiceTick >= voiceCooldown;
 
   if (move.superCost) {
-    actor.superMeter = Math.max(0, actor.superMeter - move.superCost);
+    actor.superMeter = state.mode === 'practice' && actor.slot === 0
+      ? 100
+      : Math.max(0, actor.superMeter - move.superCost);
     state.superFreezeFrames = 18;
     state.screenShake = Math.max(state.screenShake, 0.35);
     state.audioQueue.push('super');
+    state.rumbleQueue.push({ slot: actor.slot, kind: 'super' });
     actor.lastVoiceTick = state.tick;
     actor.lastVoiceMove = moveId;
     state.voiceQueue.push({
@@ -599,7 +654,8 @@ function applyHit(
     : 1.0;
   const finalDamage = Math.max(10, Math.round(params.damage * scale));
 
-  defender.health = Math.max(0, defender.health - finalDamage);
+  const minHealth = state.mode === 'practice' ? 1 : 0;
+  defender.health = Math.max(minHealth, defender.health - finalDamage);
   defender.flashFrames = 10;
   attacker.comboCount = defender.state === 'hitstun' || defender.comboTimer > 0 ? attacker.comboCount + 1 : 1;
   attacker.comboTimer = 55;
@@ -609,6 +665,11 @@ function applyHit(
 
   state.hitstopFrames = Math.max(state.hitstopFrames, params.hitstopFrames);
   state.screenShake = Math.max(state.screenShake, params.isHeavy ? 0.34 : 0.16);
+  if (params.isHeavy || params.knockdown) {
+    state.rumbleQueue.push({ slot: 'both', kind: 'heavy' });
+  } else {
+    state.rumbleQueue.push({ slot: defender.slot, kind: 'light' });
+  }
 
   pushVfx(state, {
     kind: params.isHeavy ? 'heavy_hit' : 'hit',
@@ -631,6 +692,7 @@ function applyHit(
     state.screenShake = 0.55;
     setClip(defender, 'Knockdown', true);
     state.audioQueue.push('ko');
+    state.rumbleQueue.push({ slot: 'both', kind: 'super' });
     state.voiceQueue.push({
       id: getFighterVoiceId(defender.fighterId, 'ko'),
       channel: defender.slot === 0 ? 'p1' : 'p2',
@@ -673,6 +735,218 @@ function applyHit(
     defender.vx = -defender.facing * (params.pushback * 6.4);
     setClip(defender, 'Hitstun', true);
   }
+}
+
+function isThrowAttemptInput(
+  actor: FighterActor,
+  opponent: FighterActor,
+  input: FighterInput,
+  justPressed: FighterInput,
+  now: number,
+  allowWhiffOutOfRange: boolean,
+): { attempted: boolean; throwDir: 1 | -1 } {
+  if (actor.y > 0.04) return { attempted: false, throwDir: actor.facing };
+  const relDir = getRelativeNumpadDir(input, actor.facing);
+  const holdingForward = relDir === 6 || relDir === 9 || relDir === 3;
+  const holdingBack = relDir === 4 || relDir === 7 || relDir === 1;
+  const throwDir: 1 | -1 = holdingBack ? (-actor.facing as 1 | -1) : actor.facing;
+
+  // 1. Modern SF two-button throw macro: LP + HK (F + H on keyboard / X + A on pad)
+  if (input.lp && input.hk && (justPressed.lp || justPressed.hk)) {
+    return { attempted: true, throwDir };
+  }
+
+  // 2. Classic SFII close-range Forward/Back + Heavy Punch throw
+  const closeToOpponent = Math.abs(opponent.x - actor.x) <= 1.38 && opponent.y <= 0.12;
+  if (
+    justPressed.hp &&
+    (holdingForward || holdingBack) &&
+    (closeToOpponent || !allowWhiffOutOfRange) &&
+    !hasMotionSequence(actor, [6, 2, 3], 18, now) &&
+    !hasMotionSequence(actor, [6, 2, 6], 18, now) &&
+    !hasMotionSequence(actor, [2, 3, 6], 16, now) &&
+    !hasMotionSequence(actor, [2, 6], 14, now)
+  ) {
+    return { attempted: true, throwDir };
+  }
+
+  return { attempted: false, throwDir };
+}
+
+function triggerThrowTech(state: FighterMatchState, a: FighterActor, b: FighterActor): void {
+  a.state = 'idle';
+  a.stateFrame = 0;
+  a.currentMove = null;
+  a.stunFrames = 0;
+  a.invulnFrames = 10;
+  a.vx = -a.facing * 5.4;
+  setClip(a, 'Idle', true);
+
+  b.state = 'idle';
+  b.stateFrame = 0;
+  b.currentMove = null;
+  b.stunFrames = 0;
+  b.invulnFrames = 10;
+  b.vx = -b.facing * 5.4;
+  setClip(b, 'Idle', true);
+
+  a.lastMoveLabel = 'THROW TECH';
+  a.lastMoveLabelTimer = 38;
+  b.lastMoveLabel = 'THROW TECH';
+  b.lastMoveLabelTimer = 38;
+
+  state.hitstopFrames = 8;
+  state.screenShake = Math.max(state.screenShake, 0.22);
+  state.audioQueue.push('clash');
+  state.rumbleQueue.push({ slot: 'both', kind: 'light' });
+  pushVfx(state, {
+    kind: 'throw_tech',
+    x: (a.x + b.x) * 0.5,
+    y: 1.05,
+    color: '#38bdf8',
+    lifeFrames: 22,
+    label: 'THROW TECH!',
+  });
+}
+
+function startThrowAttempt(
+  state: FighterMatchState,
+  actor: FighterActor,
+  opponent: FighterActor,
+  throwDir: 1 | -1,
+): void {
+  const dist = Math.abs(opponent.x - actor.x);
+  // Simultaneous throw clash -> instant Throw Tech!
+  if (dist <= 1.45 && opponent.state === 'throwing' && opponent.stateFrame <= 7) {
+    triggerThrowTech(state, actor, opponent);
+    return;
+  }
+
+  const canGrab =
+    dist <= 1.38 &&
+    opponent.y <= 0.12 &&
+    opponent.invulnFrames <= 0 &&
+    opponent.state !== 'ko' &&
+    opponent.state !== 'knockdown' &&
+    opponent.state !== 'hitstun' &&
+    opponent.state !== 'being_thrown' &&
+    opponent.state !== 'victory';
+
+  if (!canGrab) {
+    actor.state = 'throw_whiff';
+    actor.stateFrame = 0;
+    actor.currentMove = null;
+    actor.vx = 0;
+    state.audioQueue.push('whiff');
+    setClip(actor, 'LightPunch', true);
+    return;
+  }
+
+  // Unblockable close-range grab! Breaks standing & crouching block!
+  actor.state = 'throwing';
+  actor.stateFrame = 0;
+  actor.currentMove = null;
+  actor.throwDir = throwDir;
+  actor.vx = 0;
+  setClip(actor, 'LightPunch', true);
+
+  opponent.state = 'being_thrown';
+  opponent.stateFrame = 0;
+  opponent.currentMove = null;
+  opponent.stunFrames = 20;
+  opponent.vx = 0;
+  opponent.vy = 0;
+  opponent.x = clamp(actor.x + actor.facing * 0.72, STAGE_MIN_X, STAGE_MAX_X);
+  setClip(opponent, 'Hitstun', true);
+
+  state.audioQueue.push('throw_grab');
+  state.rumbleQueue.push({ slot: 'both', kind: 'light' });
+}
+
+function executeThrowSlam(
+  state: FighterMatchState,
+  attacker: FighterActor,
+  defender: FighterActor,
+): void {
+  const isBackThrow = attacker.throwDir !== attacker.facing;
+  if (isBackThrow) {
+    defender.x = clamp(attacker.x + attacker.throwDir * 0.92, STAGE_MIN_X, STAGE_MAX_X);
+    attacker.facing = attacker.throwDir;
+  }
+
+  let bonusLabel: string | undefined = isBackThrow ? 'BACK THROW!' : 'THROW!';
+  if (!state.firstAttackAwarded) {
+    state.firstAttackAwarded = true;
+    attacker.superMeter = clamp(attacker.superMeter + 10, 0, 100);
+    bonusLabel = 'FIRST ATTACK!';
+  }
+
+  const throwDamage = 115;
+  const minHealth = state.mode === 'practice' ? 1 : 0;
+  defender.health = Math.max(minHealth, defender.health - throwDamage);
+  defender.flashFrames = 10;
+  attacker.comboCount = 1;
+  attacker.comboTimer = 48;
+  defender.comboTimer = 48;
+  attacker.superMeter = clamp(attacker.superMeter + 12, 0, 100);
+  defender.superMeter = clamp(defender.superMeter + 8, 0, 100);
+  attacker.lastMoveLabel = isBackThrow ? 'BACK THROW' : 'THROW';
+  attacker.lastMoveLabelTimer = 44;
+
+  state.hitstopFrames = 10;
+  state.screenShake = Math.max(state.screenShake, 0.42);
+  state.audioQueue.push('throw_slam');
+  state.rumbleQueue.push({ slot: 'both', kind: 'heavy' });
+  setClip(attacker, 'HeavyPunch', true);
+
+  pushVfx(state, {
+    kind: 'heavy_hit',
+    x: defender.x,
+    y: 0.95,
+    color: attacker.def.vfxPrimary,
+    lifeFrames: 20,
+    slot: attacker.slot,
+    label: bonusLabel,
+  });
+
+  defender.facing = (-attacker.throwDir) as 1 | -1;
+
+  if (defender.health <= 0) {
+    defender.state = 'ko';
+    defender.stateFrame = 0;
+    defender.currentMove = null;
+    defender.knockdownBounces = 1;
+    defender.vx = attacker.throwDir * 6.4;
+    defender.vy = 9.0;
+    state.hitstopFrames = 18;
+    state.screenShake = 0.55;
+    setClip(defender, 'Knockdown', true);
+    state.audioQueue.push('ko');
+    state.rumbleQueue.push({ slot: 'both', kind: 'super' });
+    state.voiceQueue.push({
+      id: getFighterVoiceId(defender.fighterId, 'ko'),
+      channel: defender.slot === 0 ? 'p1' : 'p2',
+    });
+    pushVfx(state, {
+      kind: 'ko',
+      x: defender.x,
+      y: 0.95,
+      color: '#facc15',
+      lifeFrames: 36,
+      slot: attacker.slot,
+      label: 'K.O.!',
+    });
+    return;
+  }
+
+  defender.state = 'knockdown';
+  defender.stateFrame = 0;
+  defender.currentMove = null;
+  defender.stunFrames = 38;
+  defender.knockdownBounces = 1;
+  defender.vx = attacker.throwDir * 6.2;
+  defender.vy = 8.4;
+  setClip(defender, 'Knockdown', true);
 }
 
 function pickSpecialOrNormal(
@@ -799,6 +1073,53 @@ function updateActorControl(
     return;
   }
 
+  // Being grabbed -> 7-frame Street Fighter Throw Tech escape window!
+  if (actor.state === 'being_thrown') {
+    if (actor.stateFrame <= 7 && opponent.state === 'throwing') {
+      const techCheck = isThrowAttemptInput(actor, opponent, input, justPressed, state.tick, false);
+      if (techCheck.attempted) {
+        triggerThrowTech(state, opponent, actor);
+        actor.lastInput = { ...input };
+        return;
+      }
+    }
+    if (actor.stateFrame > 22 && opponent.state !== 'throwing') {
+      actor.state = 'idle';
+      actor.stateFrame = 0;
+      setClip(actor, 'Idle');
+    }
+    actor.lastInput = { ...input };
+    return;
+  }
+
+  // Executing a throw -> slam on frame 8, finish pose on frame 20
+  if (actor.state === 'throwing') {
+    if (actor.stateFrame === 8 && opponent.state === 'being_thrown') {
+      executeThrowSlam(state, actor, opponent);
+    }
+    if (actor.stateFrame >= 20) {
+      actor.state = 'idle';
+      actor.stateFrame = 0;
+      if (Math.abs(opponent.x - actor.x) > 0.08) {
+        actor.facing = opponent.x >= actor.x ? 1 : -1;
+      }
+      setClip(actor, 'Idle');
+    }
+    actor.lastInput = { ...input };
+    return;
+  }
+
+  // Throw whiff recovery (punishable if missed!)
+  if (actor.state === 'throw_whiff') {
+    if (actor.stateFrame >= 22) {
+      actor.state = 'idle';
+      actor.stateFrame = 0;
+      setClip(actor, 'Idle');
+    }
+    actor.lastInput = { ...input };
+    return;
+  }
+
   // Hitstun / Blockstun / Knockdown recovery
   if (actor.state === 'hitstun' || actor.state === 'block') {
     actor.stunFrames -= 1;
@@ -835,8 +1156,14 @@ function updateActorControl(
       actor.vx = 0;
       setClip(actor, 'Idle');
     } else {
-      // Allow canceling forward dash into attacks!
+      // Allow canceling forward dash into throws or attacks!
       if (actor.state === 'dash_fwd') {
+        const dashThrow = isThrowAttemptInput(actor, opponent, input, justPressed, state.tick, true);
+        if (dashThrow.attempted) {
+          startThrowAttempt(state, actor, opponent, dashThrow.throwDir);
+          actor.lastInput = { ...input };
+          return;
+        }
         const dashMove = pickSpecialOrNormal(actor, input, justPressed, state.tick, true);
         if (dashMove) {
           startMove(state, actor, dashMove);
@@ -919,7 +1246,14 @@ function updateActorControl(
     return;
   }
 
-  // Neutral / Walk / Crouch / Jump -> Check attacks first!
+  // Neutral / Walk / Crouch / Jump -> Check close-range Throws, then Specials/Normals!
+  const throwCheck = isThrowAttemptInput(actor, opponent, input, justPressed, state.tick, true);
+  if (throwCheck.attempted) {
+    startThrowAttempt(state, actor, opponent, throwCheck.throwDir);
+    actor.lastInput = { ...input };
+    return;
+  }
+
   const chosenMove = pickSpecialOrNormal(actor, input, justPressed, state.tick, true);
   if (chosenMove) {
     startMove(state, actor, chosenMove);
@@ -1052,12 +1386,17 @@ function stepPhysics(state: FighterMatchState, dt: number): void {
     actor.x = clamp(actor.x, STAGE_MIN_X, STAGE_MAX_X);
   }
 
-  // Pushbox collision (prevent overlap when close at similar height)
+  // Pushbox collision (prevent overlap when close at similar height, except during active grab)
   const [a, b] = state.fighters;
+  const inThrowGrab =
+    a.state === 'throwing' ||
+    b.state === 'throwing' ||
+    a.state === 'being_thrown' ||
+    b.state === 'being_thrown';
   const minPushDist = 0.88;
   const dx = b.x - a.x;
   const dy = Math.abs(b.y - a.y);
-  if (dy < 1.15 && Math.abs(dx) < minPushDist) {
+  if (!inThrowGrab && dy < 1.15 && Math.abs(dx) < minPushDist) {
     const overlap = (minPushDist - Math.abs(dx)) * 0.5;
     const sign = dx === 0 ? (a.facing === 1 ? 1 : -1) : Math.sign(dx);
     a.x = clamp(a.x - sign * overlap, STAGE_MIN_X, STAGE_MAX_X);
@@ -1321,24 +1660,42 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
   // Deterministic pseudo-random wave per tick for natural human-like pacing
   const r = Math.abs(Math.sin(state.tick * 0.37 + slot * 7.13));
   const r2 = Math.abs(Math.cos(state.tick * 0.21 + slot * 3.71));
+  const diff = state.cpuDifficulty ?? 'arcade';
+  const cadenceScale = diff === 'easy' ? 1.85 : diff === 'xgod' ? 0.76 : 1.0;
+  const blockScale = diff === 'easy' ? 0.36 : diff === 'xgod' ? 1.2 : 1.0;
+  const antiAirScale = diff === 'easy' ? 0.32 : diff === 'xgod' ? 1.16 : 1.0;
+  const scaledEvery = (base: number) => Math.max(4, Math.round(base * cadenceScale));
+
+  // Throw Tech reaction on Arcade / X-God difficulty!
+  if (me.state === 'being_thrown' && me.stateFrame >= 3 && me.stateFrame <= 6) {
+    const techChance = diff === 'xgod' ? 0.55 : diff === 'arcade' ? 0.22 : 0.0;
+    if (r < techChance) {
+      input.lp = true;
+      input.hk = true;
+      return input;
+    }
+  }
 
   // 1. Incoming projectile reaction: block, Amazon River Slide under, or jump over!
   const incomingProj = state.projectiles.find(
     (p) => p.ownerSlot !== slot && Math.abs(p.x - me.x) < 2.6 && Math.sign(p.vx) === Math.sign(me.x - p.x),
   );
   if (incomingProj && me.y <= 0.04) {
-    if (isBlankaStyle && dist < 3.4 && r < 0.42) {
+    if (diff === 'easy' && r > 0.45) {
+      return input;
+    }
+    if (isBlankaStyle && dist < 3.4 && r < 0.42 * blockScale) {
       // Blanka Amazon River Slide rushing low beneath fireballs!
       input.down = true;
       input.hk = true;
       return input;
     }
-    if (isGuileStyle && dist > 2.8 && state.tick % 12 === 0 && r < 0.45) {
+    if (isGuileStyle && dist > 2.8 && state.tick % scaledEvery(12) === 0 && r < 0.45) {
       // Guile counter-Sonic Boom clash!
       input.special = true;
       return input;
     }
-    if (r < (isGuileStyle ? 0.72 : 0.62)) {
+    if (r < Math.min(0.92, (isGuileStyle ? 0.72 : 0.62) * blockScale)) {
       // Hold back to block projectile
       input.left = !towardLeft;
       input.right = !towardRight;
@@ -1353,16 +1710,16 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
 
   // 2. Anti-air Shoryuken / Flash Kick / Vertical Roll when opponent jumps in close!
   const antiAirDist = isGuileStyle ? 2.4 : isBlankaStyle ? 2.3 : 2.1;
-  const antiAirChance = isGuileStyle ? 0.84 : isBlankaStyle ? 0.78 : 0.68;
-  if (opp.y > 0.6 && dist < antiAirDist && me.y <= 0.04 && state.tick % (isGuileStyle ? 7 : 9) === 0 && r < antiAirChance) {
+  const antiAirChance = Math.min(0.95, (isGuileStyle ? 0.84 : isBlankaStyle ? 0.78 : 0.68) * antiAirScale);
+  if (opp.y > 0.6 && dist < antiAirDist && me.y <= 0.04 && state.tick % scaledEvery(isGuileStyle ? 7 : 9) === 0 && r < antiAirChance) {
     input.up = true;
     input.special = true;
     return input;
   }
 
   // 3. Defensive blocking when opponent attacks nearby (or Blanka Electric Thunder trap!)
-  if (opp.state === 'attack' && dist < 2.05 && me.y <= 0.04 && r < (isGuileStyle ? 0.72 : 0.56)) {
-    if (isBlankaStyle && dist < 1.55 && r2 < 0.38) {
+  if (opp.state === 'attack' && dist < 2.05 && me.y <= 0.04 && r < Math.min(0.92, (isGuileStyle ? 0.72 : 0.56) * blockScale)) {
+    if (isBlankaStyle && dist < 1.55 && r2 < 0.38 && diff !== 'easy') {
       input.special = true; // Electric Thunder shock counter!
       return input;
     }
@@ -1374,14 +1731,35 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
 
   // 4. Super finish when meter is full and opponent is in range!
   const superRange = isKenStyle ? 3.2 : isChunStyle ? 3.8 : isBlankaStyle ? 5.0 : isGuileStyle ? 5.6 : 6.0;
-  if (me.superMeter >= 100 && dist < superRange && state.tick % 24 === 0 && r < 0.74) {
+  const superChance = diff === 'easy' ? 0.25 : diff === 'xgod' ? 0.88 : 0.74;
+  if (me.superMeter >= 100 && dist < superRange && state.tick % scaledEvery(24) === 0 && r < superChance) {
     input.superBtn = true;
     return input;
   }
 
-  // 5. Close-range pressure & combos (< 1.55)
+  // 5. Close-range pressure, guard-break throws & combos (< 1.55)
   if (dist < 1.55) {
-    if (me.state === 'attack' && me.moveConnected && !me.def.moves[me.currentMove!].isSpecial) {
+    // Throw turtle opponents who hold block up close!
+    if (
+      diff !== 'easy' &&
+      dist <= 1.28 &&
+      me.y <= 0.04 &&
+      opp.y <= 0.04 &&
+      (opp.state === 'block' || opp.state === 'crouch') &&
+      state.tick % scaledEvery(16) === 0 &&
+      r < (diff === 'xgod' ? 0.62 : 0.32)
+    ) {
+      input.lp = true;
+      input.hk = true;
+      if (r2 < 0.35) {
+        // Occasional back-throw into the corner!
+        input.left = !towardLeft;
+        input.right = !towardRight;
+      }
+      return input;
+    }
+
+    if (diff !== 'easy' && me.state === 'attack' && me.moveConnected && !me.def.moves[me.currentMove!].isSpecial) {
       // Cancel normal into special (Chun-Li cancels Lightning Legs into Spinning Bird Kick or Rising Star Kick!)
       input.special = true;
       if (isBlankaStyle) {
@@ -1402,7 +1780,7 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
       return input;
     }
 
-    if (state.tick % (isChunStyle ? 12 : 14) === 0) {
+    if (state.tick % scaledEvery(isChunStyle ? 12 : 14) === 0) {
       if (isBlankaStyle && r < 0.32) {
         // Signature Blanka Electric Thunder shock-field!
         input.special = true;
@@ -1443,7 +1821,7 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
       return input;
     }
 
-    const attackCadence = isKenStyle || isBlankaStyle || isChunStyle ? 17 : isGuileStyle ? 20 : 22;
+    const attackCadence = scaledEvery(isKenStyle || isBlankaStyle || isChunStyle ? 17 : isGuileStyle ? 20 : 22);
     if (state.tick % attackCadence === 0) {
       if (isChunStyle) {
         if (r < 0.34) {
@@ -1555,7 +1933,7 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
 
   // 7. Long range (> 3.6): Blanka launches Rolling Attack; zoners throw fireballs!
   if (isBlankaStyle) {
-    if (state.tick % 24 === 0 && r < 0.64) {
+    if (state.tick % scaledEvery(24) === 0 && r < 0.64) {
       input.special = true;
       input.left = !towardLeft;
       input.right = !towardRight;
@@ -1566,7 +1944,7 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
     return input;
   }
 
-  const longCadence = isKenStyle ? 34 : isGuileStyle ? 22 : 26;
+  const longCadence = scaledEvery(isKenStyle ? 34 : isGuileStyle ? 22 : 26);
   const longChance = isKenStyle ? 0.38 : isGuileStyle ? 0.82 : 0.74;
   if (state.tick % longCadence === 0 && r < longChance) {
     input.special = true;
@@ -1575,6 +1953,30 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
 
   input.left = towardLeft;
   input.right = towardRight;
+  return input;
+}
+
+function computePracticeDummyInput(state: FighterMatchState): FighterInput {
+  if (state.practiceDummy === 'cpu') {
+    return computeCpuInput(state, 1);
+  }
+  const input: FighterInput = { ...EMPTY_INPUT };
+  if (state.practiceDummy === 'stand') {
+    return input;
+  }
+  // 'guard' mode: block high/mid/low attacks automatically (still vulnerable to close-range Throws!)
+  const p1 = state.fighters[0];
+  const dummy = state.fighters[1];
+  const hasIncomingProj = state.projectiles.some((p) => p.ownerSlot === 0);
+  if (p1.state === 'attack' || hasIncomingProj || dummy.state === 'block') {
+    const towardLeft = p1.x < dummy.x;
+    input.left = !towardLeft;
+    input.right = towardLeft;
+    if (p1.state === 'attack' && p1.currentMove) {
+      const move = p1.def.moves[p1.currentMove];
+      input.down = move.hitHeight === 'low';
+    }
+  }
   return input;
 }
 
@@ -1590,6 +1992,7 @@ export function stepMatchFrame(
   state.tick += 1;
   state.audioQueue = [];
   state.voiceQueue = [];
+  state.rumbleQueue = [];
   state.screenShake = Math.max(0, state.screenShake * 0.84 - 0.004);
 
   // Prune expired VFX
@@ -1638,10 +2041,36 @@ export function stepMatchFrame(
   }
 
   // Active Fighting Phase!
-  state.timerFrames = Math.max(0, state.timerFrames - 1);
+  if (state.mode !== 'practice') {
+    state.timerFrames = Math.max(0, state.timerFrames - 1);
+  } else {
+    state.timerFrames = ROUND_TIME_SECONDS * 60;
+    // Auto-restore health & Super Meter in Practice mode once combos settle!
+    const [f0, f1] = state.fighters;
+    if (f0.state !== 'attack') {
+      f0.superMeter = Math.min(100, f0.superMeter + 3);
+    }
+    if (
+      f0.comboTimer === 0 &&
+      (f0.state === 'idle' || f0.state === 'walk_fwd' || f0.state === 'walk_back' || f0.state === 'crouch')
+    ) {
+      f0.health = Math.min(f0.maxHealth, f0.health + 24);
+    }
+    if (
+      f1.comboTimer === 0 &&
+      (f1.state === 'idle' || f1.state === 'walk_fwd' || f1.state === 'walk_back' || f1.state === 'crouch')
+    ) {
+      f1.health = Math.min(f1.maxHealth, f1.health + 24);
+      f1.superMeter = Math.min(100, f1.superMeter + 2);
+    }
+  }
 
   const p2Input =
-    state.mode !== '2p_local' ? computeCpuInput(state, 1) : (p2InputRaw ?? EMPTY_INPUT);
+    state.mode === 'practice'
+      ? computePracticeDummyInput(state)
+      : state.mode !== '2p_local'
+        ? computeCpuInput(state, 1)
+        : (p2InputRaw ?? EMPTY_INPUT);
   const inputs: [FighterInput, FighterInput] = [
     state.mode === 'cpu_cpu' ? computeCpuInput(state, 0) : p1Input,
     p2Input,
@@ -1653,5 +2082,7 @@ export function stepMatchFrame(
   stepPhysics(state, dt);
   resolveMeleeCombat(state, inputs);
   stepProjectiles(state, dt, inputs);
-  checkRoundCompletion(state);
+  if (state.mode !== 'practice') {
+    checkRoundCompletion(state);
+  }
 }

@@ -367,6 +367,15 @@ class FighterAudioSynth {
         tone('sine', 784, 784, 0.24, 0.13);
         tone('sine', 1175, 1175, 0.2, 0.09, 0.04);
         break;
+      case 'throw_grab':
+        tone('triangle', 320, 150, 0.08, 0.2);
+        noise(0.06, 0.16, 1350);
+        break;
+      case 'throw_slam':
+        tone('sawtooth', 165, 36, 0.26, 0.32);
+        tone('sine', 95, 28, 0.28, 0.26, 0.02);
+        noise(0.22, 0.26, 560);
+        break;
     }
   }
 }
