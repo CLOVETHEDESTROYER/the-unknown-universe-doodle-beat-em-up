@@ -1,0 +1,14 @@
+{
+  "id": "king-harvest-court",
+  "hero": "turkey_king",
+  "name": "The Harvest Court",
+  "series": "Mythic Legends",
+  "style": "Illuminated storybook",
+  "value": 650,
+  "description": "The Turkey King holds court beneath a canopy of copper and gold leaves.",
+  "reference": "public/cards/../characters/turkey-king-v3/card.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the EXACT Turkey King original design in the reference, his friendly human face, wavy brown hair and short brown beard, orange-leaf gold crown, broad adult silhouette, orange maple-patterned robe and glowing gold royal staff. He sits regally on a carved pumpkin-and-wood throne with his staff angled confidently beside him, a grand fan of autumn leaves behind his crown. Rows of small harvest pumpkins and warm hanging lanterns frame the foreground, no human subjects or new characters. Ornate illuminated storybook illustration, rich copper/red/gold pigments, subtle parchment texture but FULL-BLEED environment, no page borders or lettering.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-47baef98-bdb0-4f0a-963b-560bca1b09c3.png",
+  "localSource": "cards/king-harvest-court-source.png"
+}

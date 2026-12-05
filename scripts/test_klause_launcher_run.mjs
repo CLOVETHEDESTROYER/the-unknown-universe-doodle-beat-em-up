@@ -67,7 +67,9 @@ try{
   await page.keyboard.up('c');await page.waitForTimeout(1300);
   assert.equal((await read()).killerKlause.shots,2);record('held FIRE repeats and release stops without an unwanted extra shot');
 
-  await boot();await page.evaluate(()=>window.__unknownPlatformerEnemyTest('walker',5));
+  // The 240px Santa fires from a high shoulder. Use a clear ranged lane,
+  // before the raised platform at x=520, with the original aiming limits.
+  await boot();await page.evaluate(()=>window.__unknownPlatformerSpecialTest({offsets:[280],hp:5}));
   await page.keyboard.press('c');await wait(s=>s.enemyDeaths.length>0);
   record('visible present still hits and defeats an actual enemy');
 
@@ -78,20 +80,22 @@ try{
     const start=performance.now(),seen=new Map(),frames=[];
     const sampleFrame=()=>{
       const s=JSON.parse(window.render_game_to_text()),p=s.player;
-      if(p.texture==='klause_run'){
+      if(p.texture==='motion_killer_klause_launcher'&&s.heroMotion?.action==='run'){
         frames.push({x:p.x,bottom:p.bodyBottom,frame:p.frame,vx:p.velocityX,scale:p.visualScale});
         if(!seen.has(p.frame)){
-          const canvas=document.querySelector('canvas'),tile=document.createElement('canvas');tile.width=230;tile.height=225;
-          tile.getContext('2d').drawImage(canvas,p.x-110,p.bodyBottom-210,230,225,0,0,230,225);
+          const canvas=document.querySelector('canvas'),tile=document.createElement('canvas');tile.width=310;tile.height=285;
+          tile.getContext('2d').drawImage(canvas,p.x-155,p.bodyBottom-270,310,285,0,0,310,285);
           seen.set(p.frame,tile.toDataURL());
         }
       }
-      if(performance.now()-start<850)requestAnimationFrame(sampleFrame);
+      const distance=frames.length?frames.at(-1).x-frames[0].x:0;
+      if((seen.size<8||distance<160)&&performance.now()-start<12000)requestAnimationFrame(sampleFrame);
       else resolve({frames,images:[...seen.entries()]});
     };requestAnimationFrame(sampleFrame);
   }));
   await page.keyboard.down('ArrowRight');
   const running=await sample;await page.keyboard.up('ArrowRight');
+  await fs.writeFile(path.join(out,'run-sample.json'),JSON.stringify(running.frames,null,2));
   assert.equal(running.images.length,8,'all eight run poses appear during actual movement');
   assert(running.frames.at(-1).x-running.frames[0].x>150);
   assert.equal(new Set(running.frames.map(p=>p.bottom)).size,1,'fixed collider and floor through all poses');
@@ -102,10 +106,10 @@ try{
 
   await page.evaluate(()=>window.__unknownPlatformerSetPlayerPosition(100,480));
   await page.keyboard.down('ArrowRight');await page.keyboard.down('c');
-  await wait(s=>s.killerKlause.active&&s.player.texture==='klause_run');
-  await wait(s=>s.projectiles.some(p=>p.pattern==='present_rocket')&&s.player.texture==='klause_run');
+  await wait(s=>s.killerKlause.active&&s.heroMotion?.action==='run'&&s.player.texture==='motion_killer_klause_launcher');
+  await wait(s=>s.projectiles.some(p=>p.pattern==='present_rocket')&&s.heroMotion?.action==='run'&&s.player.texture==='motion_killer_klause_launcher');
   await shotCapture('running-fire');await page.keyboard.up('c');await page.keyboard.up('ArrowRight');
-  await page.keyboard.press('z');await wait(s=>!s.player.grounded&&s.player.texture==='klause_body');
+  await page.keyboard.press('z');await wait(s=>!s.player.grounded&&s.heroMotion?.action==='jump'&&s.player.texture==='motion_killer_klause_launcher');
   await wait(s=>s.player.grounded);record('running fire keeps leg animation; jump and landing retain their own poses');
 
   await page.setViewportSize({width:844,height:390});await boot();

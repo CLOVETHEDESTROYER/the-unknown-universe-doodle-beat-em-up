@@ -73,6 +73,7 @@ export default function LevelResults({result,gold,error,onContinue,outcome='clea
             <div><dt>{defeated?'Gems found':<>Gem haul <small>({result.gems} × 5)</small></>}</dt><dd>{defeated?number(count(result.gems)):`+${number(count(result.pickupGold))}`}</dd></div>
             <div><dt>Level clear</dt><dd>{defeated?'Not earned':`+${number(count(result.clearGold))}`}</dd></div>
             <div><dt>Performance bonus</dt><dd>{defeated?'Finish to earn':`+${number(count(result.performanceGold))}`}</dd></div>
+            {!!result.bonusGold&&<div><dt>Gold Rush</dt><dd>+{number(count(result.bonusGold))}</dd></div>}
             <div className="results-earned"><dt>{defeated?'Gold banked':'This level'}</dt><dd data-testid="result-earned">+{number(count(result.earnedGold))} Gold</dd></div>
           </dl>
           <p className="results-bonus-note">{defeated?'Clear the level to bank its gems and bonuses. Gold from earlier clears is safe.':'Combat and challenge points earn bonus Gold. Gem points are counted in your haul.'}</p>

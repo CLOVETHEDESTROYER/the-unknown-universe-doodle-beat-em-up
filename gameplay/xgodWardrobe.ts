@@ -2,8 +2,12 @@ import type Phaser from 'phaser';
 import type {CosmeticLoadout} from './shopCatalog';
 import anchors from './xgodWardrobeAnchors.json';
 import {kaiCanvasImage} from './kaiWorkshopArt';
+import {MOTION_ASSETS,motionTexture} from './heroMotion';
 
 const eyes: Record<string, (number[] | null)[]> = anchors;
+for(const asset of Object.values(MOTION_ASSETS))if(asset.hero==='xgod'){
+  eyes[asset.texture]=Array.from({length:24},(_,i)=>asset.attachments[String(i)]?.eye??null);
+}
 
 export function paintWardrobe(ctx: CanvasRenderingContext2D, key: string, frame: number, style: CosmeticLoadout, overlayOnly = false) {
   const poses = eyes[key];
@@ -14,11 +18,14 @@ export function paintWardrobe(ctx: CanvasRenderingContext2D, key: string, frame:
     const top = Math.floor(height * .72);
     const pixels = ctx.getImageData(0, top, width, height - top);
     const data = pixels.data;
-    const hasGun = key.startsWith('runner_blaster-') || key.startsWith('xgod_kai_arm');
+    const hasGun = key.startsWith('runner_blaster-') || key.startsWith('xgod_kai_arm') || /^motion_xgod_(blaster|up|down|arm)/.test(key);
+    const muzzle=motionTexture(key)?.attachments[String(frame)]?.muzzle;
     for (let i = 0; i < data.length; i += 4) {
       const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
       const x = (i / 4) % width, y = top + Math.floor(i / (4 * width));
-      const barrelArea = hasGun && eye && x > eye[0] && y < 451;
+      const barrelArea = hasGun && eye && (muzzle
+        ? x>=Math.min(eye[0],muzzle[0])-20&&x<=Math.max(eye[0],muzzle[0])+35&&y>=Math.min(eye[1],muzzle[1])-35&&y<=Math.max(eye[1],muzzle[1])+35
+        : x > eye[0] && y < 451);
       const nearHead = eye && Math.abs(x - eye[0]) < width * .15 && y < eye[1] + width * .07;
       // Only the lime sneaker accents below the knees receive the new palette.
       if (!barrelArea && !nearHead && a && g > 72 && g > r * .9 && b < g * .64 && r < g * 1.08) {

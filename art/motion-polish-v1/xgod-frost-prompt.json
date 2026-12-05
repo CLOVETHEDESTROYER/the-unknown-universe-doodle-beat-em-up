@@ -1,0 +1,29 @@
+{
+  "id": "xgod-frost",
+  "hero": "xgod",
+  "family": "frost",
+  "grid": [
+    4,
+    3
+  ],
+  "count": 12,
+  "reference": "art/motion-polish-v1/references/xgod-frost.png",
+  "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Keep the EXACT icy blue frost gauntlet from the reference attached to the SAME hand throughout.",
+  "actions": {
+    "start": [
+      4,
+      5
+    ],
+    "stop": [
+      6,
+      7
+    ],
+    "land": [
+      8,
+      9,
+      10
+    ]
+  },
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-bbe22460-b22e-44b2-aaea-5c87869c686d.png"
+}

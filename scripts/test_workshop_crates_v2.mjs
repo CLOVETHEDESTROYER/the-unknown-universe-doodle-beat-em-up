@@ -62,7 +62,8 @@ try{
     const legendary={epic:0,legendary:0};
     for(let i=0;i<2000;i++){const next=m.openWorkshopCrate(base,'legendary',random);check(next.crateReveal.reward.rarity==='epic'||next.crateReveal.reward.rarity==='legendary','Legendary minimum tier');legendary[next.crateReveal.reward.rarity]++;}
     check(Math.abs(legendary.legendary/2000-.25)<.04,'Legendary odds drift');
-    const complete={...base,owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
+    const discoveries=await import('/gameplay/chestDiscoveries.ts');
+    const complete={...base,gold:1e9,gems:1e9,discoveries:Object.fromEntries(discoveries.DISCOVERIES.map(d=>[d.id,99])),journalPages:discoveries.JOURNAL_PAGES.map(p=>p.id),owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
     check(m.lootPool(complete,'normal').every(reward=>catalog.isSupply(reward.id)),'Permanent duplicates must leave pool');
     check(m.lootOdds(complete,'legendary').find(tier=>tier.rarity==='epic').chance===1,'Exhausted tiers must renormalize');
     const full={...complete,inventory:Object.fromEntries(catalog.SHOP_ITEMS.filter(item=>catalog.isSupply(item.id)).map(item=>[item.id,999]))};
@@ -80,7 +81,12 @@ try{
     check(recovered.crateReveal.receipt===opened.crateReveal.receipt&&recovered.inventory.repair===1&&recovered.gold===opened.gold,'Receipt recovery cannot reroll or charge');
     const heroes=characters.CHARACTER_IDS;
     check(heroes.every(hero=>cards.COLLECTIBLE_CARDS.some(card=>card.hero===hero&&card.style==='3D render')),'Every character needs a 3D card');
-    check(cards.COLLECTIBLE_CARDS.length===33&&new Set(m.LOOT.map(reward=>reward.id)).size===m.LOOT.length,'Unique catalog IDs');
+    check(cards.COLLECTIBLE_CARDS.length===49&&new Set(m.LOOT.map(reward=>reward.id)).size===m.LOOT.length,'Unique catalog IDs');
+    const mythic=cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Mythic Legends');
+    check(mythic.length===11&&heroes.every(hero=>mythic.some(card=>card.hero===hero)),'Mythic set covers the complete roster');
+    check(cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Winter Wonders').length===5,'Five winter illustrations');
+    const newOwned={...base,cards:['xgod-dragonlight','zgod-ice-dance']};
+    check(!m.lootPool(newOwned,'normal').some(r=>newOwned.cards.includes(r.id))&&!m.lootPool(newOwned,'legendary').some(r=>newOwned.cards.includes(r.id)),'New owned art leaves both pools');
     const stats={...defaults,level:4,equipment:{active:'blaster',hits:1,unlocked:['blaster'],gunUpgrade:'rapid',blasterVariant:'kai_arm'}};
     const campaign={version:1,savedAt:Date.now(),difficulty:'EASY',story:'level3',stats};
     const supplyWallet={...base,inventory:Object.fromEntries(catalog.SHOP_ITEMS.filter(item=>catalog.isSupply(item.id)).map(item=>[item.id,2])),pending:{stage:'shop',campaign,purchases:[]}};
@@ -141,13 +147,30 @@ try{
   state=await read();assert.equal(state.resume.equipment.hits,3);assert.equal(state.resume.equipment.blasterVariant,'kai_arm');assert.equal(state.resume.equipment.gunUpgrade,'rapid');assert.equal(state.resume.health,100);assert.equal(state.resume.lives,3);assert(state.resume.inkShieldReady);assert.equal(state.wallet.gold,supplyGold);await shot('10-supplies-applied');
   await page.reload();state=await until(state=>state.mode==='workshop');assert.equal(state.resume.health,100);assert.equal(state.wallet.inventory.repair,1);
   await page.getByRole('button',{name:'Continue story',exact:false}).click();state=await until(state=>state.mode==='campaign-story');assert.equal(state.chapter,'level1');assert.equal(state.resume.equipment.hits,3);assert(state.resume.inkShieldReady);assert.equal((await wallet()).pending,null);
+  // New art uses the same real purchase/receipt flow and survives browser reload.
+  await seed({...oldWallet,gold:5000});await page.getByRole('button',{name:/^Character gallery/}).click();
+  await page.getByLabel('Series',{exact:true}).selectOption('Mythic Legends');assert.equal(await page.locator('.collectible-card').count(),11);
+  assert.equal(await page.locator('.collectible-card img').count(),0,'Locked artwork is not downloaded');
+  assert.equal(await page.locator('.collectible-lock small').first().innerText(),'MYTHIC LEGENDS');await shot('mythic-locked');
+  await page.getByRole('button',{name:/^The crates/}).click();await forceReward('xgod-dragonlight','legendary');state=await open('legendary');
+  await page.getByRole('button',{name:'Skip animation',exact:true}).click();await until(s=>s.cratePhase==='revealed');await shot('mythic-legendary-reveal');await collect(true);
+  assert.equal((await wallet()).gold,4600);assert.deepEqual((await wallet()).cards,['xgod-dragonlight']);
+  await page.getByRole('button',{name:'View Dragonlight Vanguard',exact:true}).click();await page.locator('.collectible-viewer>img').evaluate(image=>image.decode());
+  assert(await page.locator('.collectible-viewer>img').evaluate(image=>image.naturalWidth===1024&&!image.src.includes('-poster')));await shot('mythic-full-art');await page.keyboard.press('Escape');
+  await page.reload();await page.getByLabel('Shop wallet',{exact:true}).click();await until(s=>s.mode==='workshop');assert.deepEqual((await wallet()).cards,['xgod-dragonlight']);assert.equal((await wallet()).gold,4600);
+  await seed({...oldWallet,gold:5000});await forceReward('gem-pouch');await open();await page.getByRole('button',{name:'Skip animation',exact:true}).click();await until(s=>s.cratePhase==='revealed');
+  assert.equal((await wallet()).gems,5);assert.equal((await wallet()).gold,4875);await shot('gem-pouch-reveal');
+  await page.reload();await page.getByLabel('Shop wallet',{exact:true}).click();await until(s=>s.cratePhase==='revealed');assert.equal((await wallet()).gems,5);await collect();
+  await page.getByRole('button',{name:'Exchange 5 gems for 100 Gold',exact:true}).click();assert.equal((await wallet()).gems,0);assert.equal((await wallet()).gold,4975);await shot('gem-exchanged');
+  assert(await page.getByRole('button',{name:'Exchange 5 gems for 100 Gold',exact:true}).isDisabled());
   // Gallery composition and every generated file are verified using a complete review fixture.
   const fixture=await page.evaluate(async()=>{const c=await import('/gameplay/collectibleCards.ts'),s=await import('/gameplay/shopCatalog.ts'),w=await import('/gameplay/levelRewards.ts');return {...w.emptyWallet(),gold:1500,cards:c.COLLECTIBLE_CARDS.map(card=>card.id),owned:s.SHOP_ITEMS.filter(item=>!s.isSupply(item.id)).map(item=>item.id),inventory:Object.fromEntries(s.SHOP_ITEMS.filter(item=>s.isSupply(item.id)).map(item=>[item.id,2]))};});
   await seed(fixture);await page.getByRole('button',{name:/^Character gallery/}).click();
-  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),8);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),3);await page.getByLabel('Character',{exact:true}).selectOption('all');
+  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3],['Mythic Legends',11],['Winter Wonders',5]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),10);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),5);await page.getByLabel('Character',{exact:true}).selectOption('all');
   await page.locator('.collectible-card img').last().scrollIntoViewIfNeeded();await page.locator('.workshop').evaluate(element=>element.scrollTo(0,0));await page.waitForTimeout(200);await shot('11-character-gallery-desktop');
   for(const button of await page.locator('.collectible-card').all()){
-    await button.click();await page.locator('.collectible-viewer>img').waitFor();assert(await page.locator('.collectible-viewer>img').evaluate(image=>image.complete&&image.naturalWidth>0));await page.getByRole('button',{name:'Close artwork',exact:true}).click();
+    await button.locator('img').evaluate(image=>image.decode());assert(await button.locator('img').evaluate(image=>image.src.includes('-poster.webp')&&image.naturalWidth<=512));
+    await button.click();await page.locator('.collectible-viewer>img').evaluate(image=>image.decode());assert(await page.locator('.collectible-viewer>img').evaluate(image=>image.complete&&image.naturalWidth>0));await page.getByRole('button',{name:'Close artwork',exact:true}).click();
   }
   for(const [width,height,label] of [[393,852,'portrait'],[852,393,'landscape']]){
     await page.setViewportSize({width,height});await page.locator('.workshop').evaluate(element=>element.scrollTo(0,0));
@@ -159,7 +182,7 @@ try{
     await page.getByRole('button',{name:/^Character gallery/}).click();
   }
   await seed({...oldWallet,gold:100});assert(await page.getByRole('button',{name:'Open Normal Crate for 125 Gold',exact:true}).isDisabled());assert(await page.getByRole('button',{name:'Open Legendary Crate for 400 Gold',exact:true}).isDisabled());assert.equal((await wallet()).gold,100);
-  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,all33ArtFiles:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
+  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,artworkFiles:49,lightweightPosters:49,newArtPurchaseAndReload:true,lockedSeriesLabels:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
   assert.deepEqual(errors,[]);await fs.writeFile(`${out}/results.json`,JSON.stringify({passed:true,evidence,errors},null,2));console.log(JSON.stringify({passed:true,evidence,errors}));
 }catch(error){await shot('failure').catch(()=>{});await fs.writeFile(`${out}/failure.json`,JSON.stringify({error:String(error),state:await read(),errors,evidence},null,2));throw error;}
 finally{await browser.close();if(server)await server.close();}

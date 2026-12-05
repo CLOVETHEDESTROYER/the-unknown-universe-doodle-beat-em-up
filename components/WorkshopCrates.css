@@ -26,3 +26,9 @@
 @media(min-width:761px){.workshop-v2-header h1{font-size:42px}.crate-offer-description{padding-top:5px;padding-bottom:14px}}
 @media(min-width:521px) and (max-width:760px){.crate-art-button{height:185px}.crate-art-button .crate-sprite{width:245px;left:calc(50% - 122.5px);top:-49px}}
 @media(max-width:520px){.crate-art-button{height:225px}.crate-art-button .crate-sprite{width:285px;left:calc(50% - 142.5px);top:-55px}}
+
+.workshop-loadout button{min-height:44px;padding:8px 12px;border:1px solid #8b9d8e;border-radius:8px;background:#fffdf6;color:#253e36}.workshop-loadout button:disabled{opacity:.5}
+
+.chest-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}.chest-discovery-grid article{background:#fffdf6;border:1px solid #b8c8b5;border-radius:12px;padding:16px}.chest-discovery-grid select,.chest-discovery-grid button{display:block;min-height:44px;width:100%;max-width:100%;padding:8px;border:1px solid #65857c;border-radius:8px;background:#fffdf6;color:#183d35;margin:8px 0}.chest-discovery-grid p{font-size:15px}
+
+.chest-challenge{border:2px solid #759f94;border-radius:14px;padding:20px}.chest-challenge-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:420px;margin:20px auto}.chest-challenge-tiles button{min-height:75px;border:2px solid #759f94;border-radius:12px;background:#153842;color:#ffe299;font-size:38px}.chest-challenge-tiles button:disabled{opacity:.65}

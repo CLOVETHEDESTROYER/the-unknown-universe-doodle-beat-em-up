@@ -34,9 +34,26 @@ export const COLLECTIBLE_CARDS = [
   {"id":"shadow-arcade","hero":"shadow_kid","name":"High Score, Unknown","series":"City Legends","style":"Neon graphic novel","value":600,"description":"Shadow Kid bends a tiny black hole into an unbeatable arcade trick shot."},
   {"id":"king-holiday","hero":"turkey_king","name":"Royal Beach Day","series":"Off Duty","style":"3D beach diorama","value":450,"description":"Even the Turkey King deserves a little time under an umbrella."},
   {"id":"klause-toys","hero":"killer_klause","name":"After Hours at the Workshop","series":"Family Album","style":"Cozy painted illustration","value":450,"description":"Klause swaps his launcher for a paintbrush to finish a very special toy."},
+  {"id":"xgod-dragonlight","hero":"xgod","name":"Dragonlight Vanguard","series":"Mythic Legends","style":"Painted fantasy cover","value":1000,"description":"Lime spikes and a blazing blade shine above a misty mountain sanctuary."},
+  {"id":"kai-clockwork","hero":"killer_kai","name":"Clockwork Guardian","series":"Mythic Legends","style":"Steampunk comic","value":650,"description":"Kai keeps watch over a fantastical city of brass gears and blue light."},
+  {"id":"barrett-honeywood","hero":"barrett","name":"Honeywood Sentinel","series":"Mythic Legends","style":"Painted woodland storybook","value":400,"description":"The Bear stands guard among amber leaves and enormous hollow trees."},
+  {"id":"nico-skyship","hero":"nico","name":"Skyship Lookout","series":"Mythic Legends","style":"Adventure comic cover","value":600,"description":"Nico takes the lookout post on a skyship sailing through sunlit clouds."},
+  {"id":"ezra-cinder-crown","hero":"ezra","name":"Cinder Crown","series":"Mythic Legends","style":"Volcanic fantasy painting","value":1000,"description":"A halo of ember sparks crowns Ezra above a glowing river of lava."},
+  {"id":"c-folded-realms","hero":"teleportation_c","name":"Folded Realms","series":"Mythic Legends","style":"Layered paper sculpture","value":600,"description":"C steps between layered paper worlds through a violet portal."},
+  {"id":"zgod-star-meadow","hero":"zgod","name":"Star Meadow","series":"Mythic Legends","style":"Watercolor storybook","value":350,"description":"Z-God follows a little trail of starlight through a moonlit meadow."},
+  {"id":"kaden-thunder-temple","hero":"elytron","name":"Thunder Temple","series":"Mythic Legends","style":"Manga ink and gold","value":650,"description":"Kaden sends golden pulses across a quiet temple courtyard."},
+  {"id":"shadow-tiny-universe","hero":"shadow_kid","name":"A Universe in His Hands","series":"Mythic Legends","style":"Cosmic graphic novel","value":650,"description":"Shadow Kid studies a tiny swirling universe from a midnight observatory."},
+  {"id":"king-harvest-court","hero":"turkey_king","name":"The Harvest Court","series":"Mythic Legends","style":"Illuminated storybook","value":650,"description":"The Turkey King holds court beneath a canopy of copper and gold leaves."},
+  {"id":"klause-gift-titan","hero":"killer_klause","name":"The Gift Titan","series":"Mythic Legends","style":"Cinematic 3D diorama","value":1000,"description":"Klause carries his present launcher into a towering world of ice and aurora light."},
+  {"id":"xgod-snowboard","hero":"xgod","name":"Powder Day, X God","series":"Winter Wonders","style":"Retro winter poster","value":350,"description":"X God carves a lime trail through fresh powder under a clear winter sky."},
+  {"id":"zgod-ice-dance","hero":"zgod","name":"Starlight on Ice","series":"Winter Wonders","style":"Soft gouache illustration","value":300,"description":"Z-God traces a golden star across a frozen pond."},
+  {"id":"kai-ice-forge","hero":"killer_kai","name":"The Ice Forge","series":"Winter Wonders","style":"Miniature 3D workshop","value":650,"description":"Kai builds a tiny snow machine with a little cyan-powered ingenuity."},
+  {"id":"klause-aurora-watch","hero":"killer_klause","name":"Aurora Watch","series":"Winter Wonders","style":"Luminous painted illustration","value":1000,"description":"Klause and the surviving elves pause beneath the northern lights."},
+  {"id":"ezra-lanterns","hero":"ezra","name":"A Thousand Warm Lights","series":"Winter Wonders","style":"Hand-painted clay diorama","value":600,"description":"Ezra lights a winter lane with a careful spark of hellfire."},
 ] as const satisfies readonly {id:string;hero:CharacterId;name:string;series:string;style:string;value:number;description:string}[];
 
 export type CollectibleCard = typeof COLLECTIBLE_CARDS[number];
 export type CardId = CollectibleCard['id'];
 export const isCardId = (id:unknown):id is CardId => COLLECTIBLE_CARDS.some(card=>card.id===id);
 export const cardArt = (id:CardId) => `/workshop/crates-v2/cards/${id}.webp`;
+export const cardPoster = (id:CardId) => `/workshop/crates-v2/cards/${id}-poster.webp`;

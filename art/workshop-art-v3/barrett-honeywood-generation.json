@@ -1,0 +1,14 @@
+{
+  "id": "barrett-honeywood",
+  "hero": "barrett",
+  "name": "Honeywood Sentinel",
+  "series": "Mythic Legends",
+  "style": "Painted woodland storybook",
+  "value": 400,
+  "description": "The Bear stands guard among amber leaves and enormous hollow trees.",
+  "reference": "public/cards/barrett-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same wild young boy with spiky brown hair, golden eyes, pointed toothy grin, brown shaggy fur shoulders, oversized FURRY BEAR CLAW arms with long ivory claws, torn dark trousers, red/black sneakers. He is crouched proudly on a huge mossy tree root in an amber-lit woodland, giant hollow trees and a few fireflies, playful protective expression. The claws remain his natural stylized bear gauntlets/arms; no human warrior beard, no generic animal bear. Lush painted storybook art with etched ink details, autumn green/gold atmosphere.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-a8de3ff5-6f6c-4d14-b142-4ff9909e86ad.png",
+  "localSource": "cards/barrett-honeywood-source.png"
+}

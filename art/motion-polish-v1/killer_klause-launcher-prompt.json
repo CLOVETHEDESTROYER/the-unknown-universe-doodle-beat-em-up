@@ -1,0 +1,12 @@
+{
+  "id": "killer_klause-launcher",
+  "reference": "art/seasonal/christmas-v1/source/killer-klause-master.png",
+  "source": "C:/Users/analo/.codex/generated_images/01a1fb8b-1a83-7f20-b6b4-9b3e53448870/exec-b4826f9a-146b-4b1f-b470-13f5bedb56d1.png",
+  "prompt": "Create one production 2D animation sheet for the EXACT buff Rambo Santa in the reference, Killer Klause. Preserve beard, hat, scar, dog tags, red fur vest/trousers, black boots/gloves and HUGE GREEN PRESENT ROCKET LAUNCHER held in the SAME hand on shoulder pointed RIGHT. Illustrated crayon/pencil, thick ink, full body right-facing every cell. Native transparent background, no painted background, no ground shadow, no text or labels. EXACT 24 evenly spaced drawings in 4 columns x 6 rows, generous equal cells and transparent margins; no clipping or overlaps. ONE SHARED CHARACTER SCALE, consistent torso/hip pivot. Rows1-2 EIGHT-frame biomechanically correct heavyweight RUN cycle: near-leg contact/down/passing/up then FAR-leg contact/down/passing/up. In second half the BRIGHT NEAR LEG MUST BE BEHIND the hips while DARKER FAR LEG reaches forward. DO NOT repeat the same forward leg twice. Boots roll from heel contact to toe push-off, natural modest chest bounce, beard and hat trail with inertia. Launcher stays aimed right, coherent shoulder grip. Row3 FOUR airborne poses: jump push-off, ascent knees folded, apex beginning to unfold, falling boots reaching down. Body/boots/head anatomically consistent. Row4 FOUR breathing standing idle poses with BOTH BOOTS PLANTED at the same ground line in every idle frame. Row5 TWO forward start acceleration poses then TWO rearward leaning stop/brake poses. Row6 THREE landing recovery poses in order: deep knee bend, rebound, standing recovery; then ONE tucked preparation pose for a forward somersault. No rotation of the whole sheet or body in place; each pose is an actual coherent drawing. Keep head and feet connected correctly. High resolution portrait sheet.",
+  "grid": [
+    4,
+    6
+  ],
+  "count": 24,
+  "tool": "built-in image_gen"
+}

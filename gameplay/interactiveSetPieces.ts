@@ -565,7 +565,7 @@ export class InteractiveSetPiecesRuntime {
     this.bridgeColliders.add(deck);
 
     const prompt = this.scene.add
-      .text(plan.switchX, plan.switchY - 42, "SHOOT WINCH!", {
+      .text(plan.switchX, plan.switchY - 42, "HIT WINCH!", {
         fontFamily: "Gochi Hand, sans-serif",
         fontSize: "19px",
         color: "#ffe46b",
@@ -1430,6 +1430,12 @@ export class InteractiveSetPiecesRuntime {
         }
       }
     }
+  }
+
+  nearestWinch(x:number) {
+    const entry=this.drawbridges.filter(b=>!b.released&&x>=b.plan.bridgeX-560&&x<=b.plan.bridgeX+100)
+      .sort((a,b)=>Math.abs(a.plan.switchX-x)-Math.abs(b.plan.switchX-x))[0];
+    return entry?{id:entry.plan.id,x:entry.plan.switchX,y:entry.plan.switchY}:undefined;
   }
 
   read() {

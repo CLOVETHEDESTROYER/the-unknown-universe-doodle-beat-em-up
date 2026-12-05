@@ -1,0 +1,14 @@
+{
+  "id": "c-folded-realms",
+  "hero": "teleportation_c",
+  "name": "Folded Realms",
+  "series": "Mythic Legends",
+  "style": "Layered paper sculpture",
+  "value": 600,
+  "description": "C steps between layered paper worlds through a violet portal.",
+  "reference": "public/cards/teleportation-c-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Preserve the exact Teleportation C shadow ally in the reference, smooth inky black cat-eared head and fluid shadow body, almond-shaped white eyes, violet rim highlights; do not replace with a generic human wizard. He steps sideways through a large violet portal cut into a fantastical folded-paper bridge. One foot emerges onto a turquoise paper stair; flowing violet portal ribbons connect several layered architectural planes. Handcrafted 3D PAPER-CUT DIORAMA, visible paper edges, tactile cardstock, clean dimensional shadows, teal/lilac/coral shapes, playful surreal space. Clearly one C, not clones.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-a42723c5-3941-4e6a-b173-d57ac80a7680.png",
+  "localSource": "cards/c-folded-realms-source.png"
+}

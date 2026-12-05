@@ -3,6 +3,8 @@ import type { AudioSettings } from "../audio/gameAudio";
 import { FLIGHT_LEVEL } from "../campaign";
 import { HERO_MOBILITY, hasNewMobilityArt } from "../gameplay/heroMobility";
 import type { CharacterId } from "../types";
+import type { PowerupId } from "../gameplay/powerups";
+import { attackCapability } from "../gameplay/controlHintModel";
 import DisplayControls from "./DisplayControls";
 import SoundControls from "./SoundControls";
 import ControlsPreferenceCard from "./ControlsPreferenceCard";
@@ -13,6 +15,7 @@ interface PauseOverlayProps {
   playerSprite: string | null;
   level: number;
   selectedCharacterId: CharacterId;
+  equipment: PowerupId;
   saveError: string;
   audioSettings: AudioSettings;
   cameraMotionOption: React.ReactNode;
@@ -26,6 +29,7 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
   playerSprite,
   level,
   selectedCharacterId,
+  equipment,
   saveError,
   audioSettings,
   cameraMotionOption,
@@ -33,6 +37,7 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
   onResume
 }) => {
   const params = new URLSearchParams(window.location.search);
+  const capability = attackCapability(selectedCharacterId, equipment, "keyboard");
   const showXGodMobilityHint =
     !useLegacyBrawler &&
     level !== FLIGHT_LEVEL &&
@@ -94,8 +99,9 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
         )}
         {!useLegacyBrawler && level !== FLIGHT_LEVEL && (
           <p className="mb-3 text-base text-slate-700">
-            Hold Down / S to crouch and shoot low. Hold W (or Up in midair) to aim up/diagonal, and
-            hold Down while firing in midair to shoot downward. Press G or E to toss an Ink Grenade.
+            {capability.primary}. Hold Down / S to crouch.
+            {capability.aim ? " Hold W (or Up in midair) to aim up/diagonal. Hold Down while firing in midair to shoot downward; jump + fire to reach high targets. On touch, hold UP + FIRE while airborne." : ""}
+            {" Press G or E to toss an Ink Grenade."}
             {selectedCharacterId === "xgod"
               ? " Press Shift or Q (LT on gamepad) for an invulnerable Ink Dash / Air-Dash with a Counter-Shot bonus, and fire up close to slash enemies, crates, or barricades."
               : ""}
@@ -107,7 +113,7 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
           </p>
         )}
         <SoundControls settings={audioSettings} />
-        <ControlsPreferenceCard showQuickReference />
+        <ControlsPreferenceCard showQuickReference chargeEnabled={!useLegacyBrawler && level !== FLIGHT_LEVEL && capability.charge} />
         {cameraMotionOption}
         <DisplayControls />
         <button

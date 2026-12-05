@@ -15,7 +15,7 @@ const CrateOpening:React.FC<{opening:CrateReveal;animate:boolean;error:string;on
   const timers=useRef<number[]>([]),control=useRef<HTMLButtonElement>(null),skipped=useRef(false);
   const reduced=useRef(matchMedia('(prefers-reduced-motion: reduce)').matches).current;
   const reward=opening.reward,isCard=reward.kind==='card';
-  const art=isCard?cardArt(reward.id as CardId):lootItemArt(reward.id as ShopItemId);
+  const art=(reward.kind==='currency'||reward.kind==='discovery')?`/workshop/bonuses-v1/${reward.id}.webp`:isCard?cardArt(reward.id as CardId):lootItemArt(reward.id as ShopItemId);
   const clear=()=>{timers.current.forEach(window.clearTimeout);timers.current=[];};
   const skip=()=>{skipped.current=true;clear();setPhase('revealed');};
   useEffect(()=>{
@@ -46,9 +46,9 @@ const CrateOpening:React.FC<{opening:CrateReveal;animate:boolean;error:string;on
         {artError?<div className="reward-art-error">{reward.name}<small>Artwork is still loading. Your reward is saved.</small></div>:<img src={art} alt={reward.description} width={isCard?320:256} height={isCard?480:256} onError={()=>setArtError(true)}/>}
       </div>}
     </div>
-    <div className="opening-caption" aria-live="polite">{revealed?<><span className="opening-rarity">{reward.rarity} {isCard?'CHARACTER ART':isSupply(reward.id)?'SUPPLY':'ITEM'}</span><h2>{reward.name}</h2><p>{reward.description}</p><small>{isCard?'Saved to your character gallery.':isSupply(reward.id)?'Saved to your inventory. Use it between levels.':'Added to your inventory. Equip it whenever you like.'}</small></>:<><h2>{phase==='preparing'?'Getting your crate ready…':phase==='burst'?'Here it comes!':'What’s inside?'}</h2><p>Your discovery is on its way.</p></>}</div>
+    <div className="opening-caption" aria-live="polite">{revealed?<><span className="opening-rarity">{reward.rarity} {reward.kind==='currency'?'CURRENCY':isCard?'CHARACTER ART':isSupply(reward.id)?'SUPPLY':'ITEM'}</span><h2>{reward.name}</h2><p>{reward.description}</p><small>{reward.kind==='discovery'?'Saved to Chest bonuses in your inventory.':reward.kind==='currency'?'Added to your workshop wallet.':isCard?'Saved to your character gallery.':isSupply(reward.id)?'Saved to your inventory. Use it between levels.':'Added to your inventory. Equip it whenever you like.'}</small></>:<><h2>{phase==='preparing'?'Getting your crate ready…':phase==='burst'?'Here it comes!':'What’s inside?'}</h2><p>Your discovery is on its way.</p></>}</div>
     {error&&<p role="alert" className="workshop-error">{error}</p>}
-    <div className="opening-actions">{revealed?<><button type="button" ref={control} className="workshop-primary" onClick={()=>onCollect(true)}>{isCard?'View in gallery':'View in inventory'}</button><button type="button" className="workshop-secondary" onClick={()=>onCollect(false)}>Back to crates</button></>:<button ref={control} type="button" className="opening-skip" onClick={skip}>Skip animation</button>}</div>
+    <div className="opening-actions">{revealed?<>{reward.kind!=='currency'&&<button type="button" ref={control} className="workshop-primary" onClick={()=>onCollect(true)}>{isCard?'View in gallery':'View in inventory'}</button>}<button type="button" className="workshop-secondary" onClick={()=>onCollect(false)}>Back to crates</button></>:<button ref={control} type="button" className="opening-skip" onClick={skip}>Skip animation</button>}</div>
   </section>;
 }
 export default CrateOpening;

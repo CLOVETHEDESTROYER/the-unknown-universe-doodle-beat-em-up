@@ -1,0 +1,580 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "zgod-hands",
+      "hero": "zgod",
+      "family": "hands",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-hands.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Unarmed, no weapon.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "zgod-blaster",
+      "hero": "zgod",
+      "family": "blaster",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-blaster.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Hold the EXACT reference blaster pointed horizontally RIGHT in every pose, with the SAME weapon grip.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "zgod-sword",
+      "hero": "zgod",
+      "family": "sword",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-sword.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Hold the EXACT sword in the same anatomical hand, blade upright, face visible, weapon unclipped.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "zgod-frost",
+      "hero": "zgod",
+      "family": "frost",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-frost.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Keep the EXACT icy blue frost gauntlet from the reference attached to the SAME hand throughout.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "zgod-ember",
+      "hero": "zgod",
+      "family": "ember",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-ember.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Keep the EXACT ember equipment from the reference throughout every pose.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "zgod-storm",
+      "hero": "zgod",
+      "family": "storm",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/zgod-storm.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Z-God is the SAME young girl with brown shoulder-length hair, pink side bow, pink star sweater, raspberry skirt, lavender leggings and pink sneakers. Preserve small child proportions, gentle hair/bow/skirt follow-through. Keep the EXACT storm power equipment from the reference throughout every pose. If it floats above the head, keep it centered above the hero, not disconnected into another cell.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "ezra-hands",
+      "hero": "ezra",
+      "family": "hands",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-hands.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Unarmed, no weapon.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "ezra-blaster",
+      "hero": "ezra",
+      "family": "blaster",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-blaster.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Hold the EXACT reference blaster pointed horizontally RIGHT in every pose, with the SAME weapon grip.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "ezra-sword",
+      "hero": "ezra",
+      "family": "sword",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-sword.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Hold the EXACT sword in the same anatomical hand, blade upright, face visible, weapon unclipped.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "ezra-frost",
+      "hero": "ezra",
+      "family": "frost",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-frost.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Keep the EXACT icy blue frost gauntlet from the reference attached to the SAME hand throughout.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "ezra-ember",
+      "hero": "ezra",
+      "family": "ember",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-ember.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Keep the EXACT ember equipment from the reference throughout every pose.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "ezra-storm",
+      "hero": "ezra",
+      "family": "storm",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/ezra-storm.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. Ezra is the SAME orange cracked-lava fire hero, fire hair, black sleeveless shirt, dark charred trousers, brown boots. Preserve his face, muscular stylized proportions and outfit. Subtle fire-tip flutter and breathing, no changing body shape. Keep the EXACT storm power equipment from the reference throughout every pose. If it floats above the head, keep it centered above the hero, not disconnected into another cell.",
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-hands",
+      "hero": "xgod",
+      "family": "hands",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/xgod-hands.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Unarmed, no weapon.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-blaster",
+      "hero": "xgod",
+      "family": "blaster",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/xgod-blaster.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Hold the EXACT reference blaster pointed horizontally RIGHT in every pose, with the SAME weapon grip.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-sword",
+      "hero": "xgod",
+      "family": "sword",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/xgod-sword.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Hold the EXACT sword in the same anatomical hand, blade upright, face visible, weapon unclipped.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-frost",
+      "hero": "xgod",
+      "family": "frost",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/xgod-frost.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Keep the EXACT icy blue frost gauntlet from the reference attached to the SAME hand throughout.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-arm",
+      "hero": "xgod",
+      "family": "arm",
+      "grid": [
+        4,
+        3
+      ],
+      "count": 12,
+      "reference": "art/motion-polish-v1/references/xgod-arm.png",
+      "prompt": "Create ONE production sprite transition sheet for the EXACT referenced existing hero and outfit/equipment. Preserve identity, face, palette, clothing, proportions and weapon hand. Illustrated crayon/pencil with strong clean ink outlines, natural fluid arcade animation. Native transparent alpha background, no scenery, ground shadows, text, labels or cell borders. EXACTLY TWELVE FULL BODY drawings in a regular FOUR COLUMN by THREE ROW grid, every drawing facing RIGHT, consistent scale, generous empty margins, no overlapping or clipped limbs/weapons. ROW1: four consecutive subtle breathing IDLE poses. BOTH FEET STAY PLANTED ON THE SAME GROUND LINE in ALL FOUR idles; ONLY breathing torso, slight head bob, and hair/cloth/weapon secondary motion. ROW2: two accelerating START poses, then two planted braking STOP poses. ROW3: three consecutive LANDING poses: deep knee compression, gentle rebound, recovered standing stance; then one neutral reference pose. All poses anatomically coherent. No flip or hopping idles. X-God is the SAME lime-spiky-haired boy with X eyes, white smile-logo tee, orange cargo trousers and black/white sneakers with lime accents. Preserve his exact face, features and proportions. Keep the EXACT blue/silver cyan ARM CANNON attached to the SAME anatomical arm as the reference, pointed horizontally RIGHT throughout.",
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "xgod-down",
+      "hero": "xgod",
+      "family": "down",
+      "grid": [
+        4,
+        1
+      ],
+      "count": 4,
+      "reference": "art/motion-polish-v1/references/xgod-blaster.png",
+      "prompt": "Create EXACTLY FOUR full-body side-view right-facing airborne sprite drawings in ONE HORIZONTAL ROW, equal spacious cells, native transparent background, no scenery, no shadows, no text or labels. Preserve the EXACT X-God design in reference: lime hair, black X eyes, white smile tee, orange cargo pants, black sneakers with lime trim, exact white/green blaster held with both hands. The blaster MUST POINT STRAIGHT VERTICALLY DOWN in ALL FOUR drawings. Four consecutive airborne phases: push-off with feet stretching, ascent with knees folded, floating apex beginning to extend legs, descent with legs reaching to land. Same anatomy and proportions, consistent head and feet directions, no rotating the whole sprite, barrel aim independent of legs.",
+      "actions": {
+        "jump": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "xgod-down-diag",
+      "hero": "xgod",
+      "family": "down-diag",
+      "grid": [
+        4,
+        1
+      ],
+      "count": 4,
+      "reference": "art/motion-polish-v1/references/xgod-blaster.png",
+      "prompt": "Create EXACTLY FOUR full-body side-view right-facing airborne sprite drawings in ONE HORIZONTAL ROW, equal spacious cells, native transparent background, no scenery, no shadows, no text or labels. Preserve the EXACT X-God design in reference: lime hair, black X eyes, white smile tee, orange cargo pants, black sneakers with lime trim, exact white/green blaster held with both hands. The blaster MUST POINT DIAGONALLY DOWN-RIGHT at 45 degrees in ALL FOUR drawings. Four consecutive airborne phases: push-off with feet stretching, ascent with knees folded, floating apex beginning to extend legs, descent with legs reaching to land. Same anatomy and proportions, consistent head and feet directions, no rotating the whole sprite, barrel aim independent of legs.",
+      "actions": {
+        "jump": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ],
+  "aliases": {
+    "xgod-ember": "xgod-hands",
+    "xgod-storm": "xgod-hands"
+  }
+}

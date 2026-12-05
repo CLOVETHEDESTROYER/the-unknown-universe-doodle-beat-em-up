@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { COLLECTIBLE_CARDS } from './gameplay/collectibleCards';
 
 /**
  * Assets loaded directly without mobileImagePath/loadGameImage (index.html or legacy GameEngine.tsx)
@@ -116,6 +117,20 @@ function pruneRedundantDistAssets(): Plugin {
       storyImages.push(...christmas.panels.map(panel => '/seasonal/christmas-v1/' + panel.image));
       const missing = storyImages.filter(image => !fs.existsSync(path.join(outDir, image.replace(/^\//, ''))));
       if (missing.length) throw new Error('Missing published story artwork: ' + missing.join(', '));
+
+      const missingCards = COLLECTIBLE_CARDS.flatMap(card => [card.id + '.webp', card.id + '-poster.webp'])
+        .filter(file => !fs.existsSync(path.join(outDir, 'workshop/crates-v2/cards', file)));
+      if (missingCards.length) throw new Error('Missing collectible artwork: ' + missingCards.join(', '));
+
+      const motion = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'gameplay/heroMotion.generated.json'), 'utf8')) as {assets:Record<string,{url:string}>};
+      for (const asset of Object.values(motion.assets)) {
+        const atlasPath = path.join(outDir, asset.url.replace(/^\//, ''));
+        if (!fs.existsSync(atlasPath)) throw new Error('Missing published motion atlas: ' + asset.url);
+        const atlas = JSON.parse(fs.readFileSync(atlasPath, 'utf8')) as {textures:{image:string}[]};
+        for (const page of atlas.textures) {
+          if (!fs.existsSync(path.join(path.dirname(atlasPath), page.image))) throw new Error('Missing published motion page: ' + page.image);
+        }
+      }
 
       if (removedFiles > 0) {
         console.log(

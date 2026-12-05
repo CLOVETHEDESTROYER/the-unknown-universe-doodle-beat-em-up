@@ -1,3 +1,5 @@
+import {challengeAction} from './gameplay/chestChallenges';
+import {redeemDiscovery} from './gameplay/chestDiscoveries';
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import GameUpdates from "./components/GameUpdates";
 import { LATEST_UPDATE, markLatestUpdateSeen, readSeenUpdate } from "./gameplay/gameUpdates";
@@ -48,6 +50,7 @@ import {
 import {WALLET_KEY,readWallet,bankLevelResult,acknowledgeResults,unfinishedLevelResult,trackRewardRun,nextRewardLevel,levelResult,type LevelResult,type PendingResult,type Wallet} from './gameplay/levelRewards';
 import {redeemSupply,equipCosmetic} from './gameplay/workshop';
 import {openWorkshopCrate,collectCrateReward} from './gameplay/workshopCrates';
+import {exchangeChestGems} from './gameplay/chestBonuses';
 import {equippedSpecial,SPECIALS} from './gameplay/shopCatalog';
 import { LEVEL_EXIT_STORIES, STORY_CHAPTERS, type StoryChapterId } from './story/campaignStory';
 import { getAudioSettings, installGameAudio, installAudioDebug, subscribeAudioSettings, setEffectsPaused } from './audio/gameAudio';
@@ -743,6 +746,8 @@ const App: React.FC = () => {
             initialCheckpoint={restoreCheckpoint}
             initialCompletedEncounters={stats.completedEncounters}
             initialSupplyCrates={stats.supplyCrates}
+            initialChestStyles={Object.keys(wallet.enabledChestStyles??{}).filter(id=>wallet.enabledChestStyles?.[id as import('./gameplay/chestDiscoveries').GroundChestStyle]&&wallet.chestStyles?.[id as import('./gameplay/chestDiscoveries').GroundChestStyle]) as import('./gameplay/chestDiscoveries').GroundChestStyle[]}
+            initialChestBoosts={stats.chestBoosts}
             initialEquipment={stats.equipment}
             difficulty={difficulty}
             selectedCharacterId={selectedCharacterId}
@@ -1005,6 +1010,9 @@ const App: React.FC = () => {
         {appPhase === 'results' && results && <LevelResults result={results} gold={wallet.gold} error={resultError} onContinue={continueResults} nextLabel={results.level<FINAL_LEVEL?'Visit Kai’s Workshop':undefined} />}
         {appPhase === 'workshop' && <Workshop wallet={wallet} error={shopError} message={shopMessage} betweenLevels={Boolean(pendingResult.current)}
           onOpenCrate={id=>shopAction(w=>openWorkshopCrate(w,id),'Your discovery is saved.')}
+          onChallengeAction={action=>shopAction(w=>challengeAction(w,action),'Challenge progress saved.')}
+          onRedeemDiscovery={action=>shopAction(w=>redeemDiscovery(w,action),'Your selected discovery is saved.')}
+          onExchangeGems={()=>shopAction(exchangeChestGems,'Exchanged 5 workshop gems for 100 Gold.')}
           onCollectReward={receipt=>shopAction(w=>collectCrateReward(w,receipt),'Your discovery is saved.')}
           onUseSupply={id=>shopAction(w=>redeemSupply(w,id),'Supply used. Your next-level loadout is saved.')}
           onEquip={(slot,id)=>shopAction(w=>equipCosmetic(w,slot,id),'Loadout updated.')}
@@ -1040,6 +1048,7 @@ const App: React.FC = () => {
             playerSprite={playerSprite}
             level={stats.level}
             selectedCharacterId={selectedCharacterId}
+            equipment={stats.equipment?.active ?? (selectedCharacterId === 'xgod' || selectedCharacterId === 'killer_kai' ? 'blaster' : 'hands')}
             saveError={saveError}
             audioSettings={audioSettings}
             cameraMotionOption={cameraMotionOption}

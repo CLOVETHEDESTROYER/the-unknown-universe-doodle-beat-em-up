@@ -59,11 +59,11 @@ try{
   await page.getByRole('button',{name:'Begin Level 1',exact:true}).click();
   let state=await wait(s=>s.mode==='platforming'&&s.player?.grounded&&s.killerKlause);
   assert.equal(state.selectedCharacter.id,'killer_klause');assert.equal(state.seasonalTheme,'christmas');assert.deepEqual(state.failedAssets,[]);
-  assert.equal(state.weapon.primary,'present_launcher');assert(Math.abs(state.player.visibleHeight-160)<3);
+  assert.equal(state.weapon.primary,'present_launcher');assert(Math.abs(state.selectedCharacter.standingHeight-240)<3);
   await screenshot('klause-gameplay');record('all twelve story panels and actual Christmas gameplay');
-  const initialX=state.player.x;await page.keyboard.down('ArrowRight');await page.waitForTimeout(260);await page.keyboard.up('ArrowRight');
+  const initialX=state.player.x;await page.keyboard.down('ArrowRight');await wait(s=>s.player.x>initialX+40);await page.keyboard.up('ArrowRight');
   assert((await read()).player.x>initialX+30);await page.keyboard.press('z');await wait(s=>s.player&&!s.player.grounded);await wait(s=>s.player?.grounded);
-  await page.evaluate(()=>{window.__unknownPlatformerEnemyTest('walker',5);window.__unknownPlatformerSetPlayerPosition(160,480)});
+  await page.evaluate(()=>{window.__unknownPlatformerEnemyTest('walker',5);window.__unknownPlatformerSetPlayerPosition(160,480);window.__unknownPlatformerSpecialTest({offsets:[280],hp:5})});
   await page.keyboard.press('ArrowRight');await page.keyboard.down('c');await wait(s=>s.killerKlause.shots>=1);
   await wait(s=>s.enemyDeaths?.length>0||s.enemies.every(e=>e.kind!=='walker'));await page.keyboard.up('c');
   await screenshot('present-hit');record('movement, jump and real present projectile enemy defeat');
@@ -89,10 +89,15 @@ try{
   await page.evaluate(()=>window.__setChristmasTestDate('2026-12-26T06:59:59.000Z'));assert(await klause().isEnabled());
   await page.evaluate(()=>window.__setChristmasTestDate('2026-12-26T07:00:00.000Z'));await klause().waitFor({state:'detached'});
   record('automatic Thanksgiving opening and exclusive post-Christmas expiry without a code');
-  await fresh({date:'2026-11-26T12:00:00.000Z'});await page.goto(origin);await page.getByRole('button',{name:'Start game',exact:true}).click();
+  // World scenery is now an explicit title option; the calendar controls
+  // Klause availability without replacing a player's chosen Core Biomes.
+  await fresh({date:'2026-11-26T12:00:00.000Z'});await page.goto(origin);
+  await page.getByRole('button',{name:'Open options',exact:true}).click();await page.getByRole('button',{name:/Winter Holiday/}).click();await page.getByRole('button',{name:'CLOSE',exact:true}).click();
+  assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),previewKey),'true');
+  await page.getByRole('button',{name:'Start game',exact:true}).click();
   await page.locator('[data-character-id="xgod"]').click();await page.getByRole('button',{name:'Skip story',exact:true}).click();
   state=await wait(s=>s.mode==='platforming'&&s.player?.grounded);assert.equal(state.seasonalTheme,'christmas');
-  record('public Christmas scenery starts with an ordinary hero and no code');
+  record('chosen Christmas scenery starts with an ordinary hero and no code');
 
   await fresh({storageBlocked:true});await page.goto(origin);await enter('SantaKisComing');await page.getByRole('button',{name:'Start game',exact:true}).click();await klause().waitFor();assert(await klause().isEnabled());
   record('blocked browser storage still allows session preview');

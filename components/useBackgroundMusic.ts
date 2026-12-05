@@ -55,6 +55,8 @@ export function useBackgroundMusic({
       pendingMusicStartRef.current = false;
       if (backgroundMusicRef.current) {
         backgroundMusicRef.current.pause();
+        backgroundMusicRef.current.removeAttribute("src");
+        backgroundMusicRef.current.load();
         backgroundMusicRef.current = null;
       }
       return;
@@ -66,6 +68,8 @@ export function useBackgroundMusic({
     if (!audio || !audio.src.endsWith(musicSrc)) {
       if (audio) {
         audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
       }
       audio = new Audio(musicSrc);
       audio.preload = "none";
@@ -123,6 +127,8 @@ export function useBackgroundMusic({
     return () => {
       if (backgroundMusicRef.current) {
         backgroundMusicRef.current.pause();
+        backgroundMusicRef.current.removeAttribute("src");
+        backgroundMusicRef.current.load();
         backgroundMusicRef.current = null;
       }
     };

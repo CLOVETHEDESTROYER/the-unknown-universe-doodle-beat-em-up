@@ -1,0 +1,14 @@
+{
+  "id": "kai-clockwork",
+  "hero": "killer_kai",
+  "name": "Clockwork Guardian",
+  "series": "Mythic Legends",
+  "style": "Steampunk comic",
+  "value": 650,
+  "description": "Kai keeps watch over a fantastical city of brass gears and blue light.",
+  "reference": "public/cards/killer-kai-card-v2.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young curly-brown-haired cyborg boy in blue/black armor, normal expressive human face and glowing CYAN arm cannon; keep the cannon as his forearm weapon, not a handheld rifle. Braced on a broad brass clocktower gear above a whimsical steampunk city, one knee bent, cannon shining cyan. Clock faces without numbers, copper pipes, warm clouds and cool blue engineering lights. Richly inked steampunk comic illustration, dynamic perspective, strong readable silhouette, confident young engineer.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-332906dd-40d1-4387-90ab-f5defd0469d1.png",
+  "localSource": "cards/kai-clockwork-source.png"
+}

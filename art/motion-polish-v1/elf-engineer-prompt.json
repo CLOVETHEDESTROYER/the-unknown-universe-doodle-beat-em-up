@@ -1,0 +1,17 @@
+{
+  "id": "elf-engineer",
+  "prompt": "undefinedThis is the SAME SMALL FEMALE CHRISTMAS ELF engineer shown in the reference, preserve her face, pointed ears, outfit, colors, hat and gear. Red cap with goggles, brown hair, green/red work outfit, tool belt, brown curled boots, gift/tool backpack. Every frame is the same elf facing right. Cloth, hair and hat have subtle follow-through, not huge flapping. Keep equipment consistent. Do not add guns or another character. Especially make near and far feet alternate correctly across the eight-frame run.",
+  "references": [
+    "art/motion-polish-v1/references/elf-engineer.png"
+  ],
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-be6398a4-8a7f-43c1-8297-4430a9bd5572.png",
+  "acceptedLayout": {
+    "count": 8,
+    "grid": [
+      8,
+      1
+    ]
+  },
+  "reproductionPrompt": "Generate exactly eight isolated, right-facing full-body running frames for the referenced elf in one 8-column by 1-row strip, native transparent background, no labels or numbers; one consistent scale; alternate near/far foot contacts; preserve face, outfit, hat and equipment. This is the SAME SMALL FEMALE CHRISTMAS ELF engineer shown in the reference, preserve her face, pointed ears, outfit, colors, hat and gear. Red cap with goggles, brown hair, green/red work outfit, tool belt, brown curled boots, gift/tool backpack. Every frame is the same elf facing right. Cloth, hair and hat have subtle follow-through, not huge flapping. Keep equipment consistent. Do not add guns or another character. Especially make near and far feet alternate correctly across the eight-frame run."
+}

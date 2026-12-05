@@ -1,0 +1,10 @@
+{
+  "id": "killer_kai-sword",
+  "prompt": "Make ONE production animation sheet of the EXACT referenced game hero and equipment, preserving identity, face, colors, costume, weapon hand and illustrated ink/crayon style. Native TRANSPARENT background (alpha); no scenery, labels, cell outlines, cast shadows, or text. Exactly 24 full-body right-facing drawings in FOUR COLUMNS by SIX ROWS, equal spacious cells, one consistent scale and root registration. Row1 and Row2: eight consecutive run frames, with a COMPLETE alternating near/far foot cycle: near contact/down/passing/up, FAR contact/down/passing/up. The second contact must visibly have the OTHER leg forward; no duplicate half cycles. Row3: four jump phases (push-off, ascent, apex, descending reach). Row4: FOUR subtle breathing standing idles, BOTH FEET ALWAYS PLANTED on the SAME line, NO flying idle poses. Row5: two start acceleration poses followed by two braking/stop poses. Row6: three landing recovery poses (compression, rebound, recovered stance), then one neutral reference pose. Maintain anatomy, consistent proportions, fully intact weapons, clear silhouette, generous padding. No twisted head/feet directions, no changing hands, no clipping. Produce all frames in one coherent sequence sheet. Killer Kai wears blue/silver/black armor and curly brown hair, cyan cannon on the same arm as the seed. In his OTHER hand he carries the orange flaming sword shown in the second reference in EVERY frame. Blade is held safely upward/right throughout movement; no attacks. Cannon remains attached. Follow the second reference's exact weapon combination.",
+  "references": [
+    "art/killer-kai-v1/seed.png",
+    "art/motion-polish-v1/references/killer_kai-sword.png"
+  ],
+  "tool": "built-in image_gen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-b671c4de-0d48-468d-8587-d08aa1088890.png"
+}

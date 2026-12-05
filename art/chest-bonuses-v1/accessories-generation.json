@@ -1,0 +1,23 @@
+{
+  "tool": "Built-in ImageGen",
+  "prompt": "ONE production transparent game accessory animation sheet. Exact regular FOUR COLUMN by TWO ROW grid, EIGHT isolated drawings with generous transparent gutters, no text, no labels, no characters, no scenery. Style matches hand-painted crayon/ink cartoon platformer collectibles, clean bold black outlines. Row 1 four successive flutter poses of the SAME navy-blue and gold STAR CAPE seen from a side/three-quarter side view facing right, open at upper shoulder attachment with two small gold clasps, billowing left behind an invisible right-facing wearer. Smooth coherent cloth motion, same size and colors, gold edge piping and one golden five-point star near lower edge. Only the cape, no body or mannequin. Row 2 four successive twinkling poses of the SAME golden five-point STAR BADGE with cyan center gem, transparent surround, compact symmetric emblem with no straps. Each entire object fits completely inside its cell. Native transparent alpha background. No numbers or borders.",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-2c5cfce2-49d7-4a7b-bb41-30163278a0a3.png",
+  "grid": [
+    4,
+    2
+  ],
+  "frames": {
+    "cape": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "star": [
+      4,
+      5,
+      6,
+      7
+    ]
+  }
+}

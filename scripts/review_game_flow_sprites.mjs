@@ -112,17 +112,17 @@ try {
               if (!poses.has(key)) {
                 const c = document.createElement("canvas");
                 c.width = 420;
-                c.height = 340;
+                c.height = 500;
                 c.getContext("2d").drawImage(
                   document.querySelector("canvas"),
                   p.x - 160,
                   p.bodyBottom - 325,
                   420,
-                  340,
+                  500,
                   0,
                   0,
                   420,
-                  340
+                  500
                 );
                 poses.set(key, c.toDataURL());
               }
@@ -169,7 +169,7 @@ try {
     assert.deepEqual(evidence.final.failedAssets, [], `${hero}: no missing gameplay art`);
     if (hero === "killer_kai") {
       assert(
-        evidence.samples[1].poses.every((key) => key.startsWith("kai_movement-")),
+        evidence.samples[1].poses.every((key) => key.startsWith("kai_movement-")||key.startsWith("motion_killer_kai_cannon-")),
         "Kai keeps moving legs while firing"
       );
       assert(

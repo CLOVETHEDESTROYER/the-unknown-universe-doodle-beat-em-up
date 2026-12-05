@@ -1,0 +1,31 @@
+{
+  "tool": "Built-in ImageGen",
+  "prompt": "Create ONE production game inventory icon sheet on genuinely transparent background. EXACTLY TWENTY isolated icons in a regular FIVE COLUMN by FOUR ROW grid, same scale, ample clear margins, no labels, no text, no numbers, no background, no shadows connecting cells. Colorful tactile hand-painted storybook game style with bold dark outlines and gold highlights, clear at 96px. Row 1 left to right: small gold coin pouch; large overflowing gold treasure chest; huge gold crown coin jackpot; purple cut-gem pouch; cyan diamond cluster. Row 2: glowing horseshoe loot magnet; golden hourglass double-gold booster; cyan mechanical reload spring; orange ricochet bullet with curved bounce arrow; silver piercing bullet passing through two metal plates. Row 3: violet chain-lightning cartridge; folded colorful hero costume with star badge; two small red/green elf hats; gold victory trophy with cheering spark; cute fox buddy collar with star tag. Row 4: ornate golden collector-choice ticket with paintbrush symbol; green supply-choice ticket with medical plus; purple treasure-vault key; red arena-entry key with crossed swords; open magical lore journal with abstract drawings and no writing. Every icon distinct, coherent and completely inside its own cell. No frame borders, no lettering, no watermark.",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-a08bef21-eb01-4eb2-90ea-e30f8b23b60c.png",
+  "grid": [
+    5,
+    4
+  ],
+  "ids": [
+    "coin-pouch",
+    "gold-cache",
+    "gold-jackpot",
+    "gem-pouch",
+    "gem-cluster",
+    "loot-magnet",
+    "gold-rush",
+    "quick-reload",
+    "ricochet-rounds",
+    "piercing-rounds",
+    "chain-lightning",
+    "hero-costume",
+    "elf-outfits",
+    "victory-pose",
+    "buddy-accessory",
+    "collector-ticket",
+    "supply-ticket",
+    "treasure-key",
+    "arena-key",
+    "lore-journal"
+  ]
+}

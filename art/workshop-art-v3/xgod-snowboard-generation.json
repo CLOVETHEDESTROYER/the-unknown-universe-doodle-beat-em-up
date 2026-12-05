@@ -1,0 +1,14 @@
+{
+  "id": "xgod-snowboard",
+  "hero": "xgod",
+  "name": "Powder Day, X God",
+  "series": "Winter Wonders",
+  "style": "Retro winter poster",
+  "value": 350,
+  "description": "X God carves a lime trail through fresh powder under a clear winter sky.",
+  "reference": "public/cards/xgod-current-v2.webp",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same young lime-spiky-haired boy with BLACK X-shaped eyes, yellow smile emblem, orange trousers and black/lime footwear. His white top becomes a cozy white winter jacket with the SAME smile emblem, no hat hiding the lime spikes. He carves across a sunlit snow slope on a lime/orange snowboard, knees bent naturally, one arm forward and one trailing for balance, colorful powder arc. Turquoise sky, soft pine shapes, apricot sun. Finished retro ski-travel POSTER STYLE illustration with textured crayon/ink and halftone, but NO TEXT or border.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-17887c67-529e-4bb8-9c0a-035ce58abb62.png",
+  "localSource": "cards/xgod-snowboard-source.png"
+}

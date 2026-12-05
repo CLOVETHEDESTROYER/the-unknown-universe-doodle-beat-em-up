@@ -1,0 +1,14 @@
+{
+  "id": "ezra-lanterns",
+  "hero": "ezra",
+  "name": "A Thousand Warm Lights",
+  "series": "Winter Wonders",
+  "style": "Hand-painted clay diorama",
+  "value": 600,
+  "description": "Ezra lights a winter lane with a careful spark of hellfire.",
+  "reference": "public/cards/ezra-card.png",
+  "prompt": "Use case: illustration-story. Asset: ONE premium full-bleed PORTRAIT 2:3 collectible illustration for The Unknown Universe game. Input image is an IDENTITY REFERENCE ONLY: preserve the exact recognizable character, age, face, hair silhouette, signature colors, emblem and anatomy. Invent a new expressive pose and rich finished setting described below; do not copy the reference pose/composition. OMIT ALL reference writing, stats, labels, symbols used as UI and card borders. No text, typography, logos, watermark or framing border anywhere. Keep hands/limbs coherent and the whole key silhouette readable with generous composition margins. This is gallery art, not a gameplay sprite and not a stat card. Same youthful Ezra with orange skin, vivid red/orange flame hair and black volcanic armor with molten seams. Preserve young face and proportions, no adult beard. He gently lights one paper lantern hanging from a low wooden arch, holding a tiny controlled flame above his open finger, joyful focused expression. A winding snow-covered village lane of many warm lanterns stretches behind, deep cobalt evening, apricot reflections on snow. Premium HAND-PAINTED CLAY DIORAMA render with charming tactile surfaces, sculpted flame hair and atmospheric depth, no additional characters or writing.",
+  "generator": "Built-in ImageGen",
+  "source": "C:\\Users\\analo\\.codex\\generated_images\\01a1fb8b-1a83-7f20-b6b4-9b3e53448870\\exec-3f6ffbf1-4851-4a7f-9da9-657b6b266d5a.png",
+  "localSource": "cards/ezra-lanterns-source.png"
+}

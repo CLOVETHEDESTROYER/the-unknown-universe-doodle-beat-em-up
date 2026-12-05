@@ -1,0 +1,3551 @@
+{
+  "version": 1,
+  "assets": {
+    "zgod-hands": {
+      "hero": "zgod",
+      "family": "hands",
+      "texture": "motion_zgod_hands",
+      "url": "/characters/motion-polish-v1/zgod-hands.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            341,
+            367,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            339,
+            359,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            337,
+            354,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            337,
+            368,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            381,
+            387,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            409,
+            402,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            364,
+            376,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            346,
+            379,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            380,
+            424,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            357,
+            375,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            340,
+            360,
+            0
+          ]
+        }
+      }
+    },
+    "zgod-blaster": {
+      "hero": "zgod",
+      "family": "blaster",
+      "texture": "motion_zgod_blaster",
+      "url": "/characters/motion-polish-v1/zgod-blaster.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            343,
+            378,
+            0
+          ],
+          "muzzle": [
+            415,
+            450
+          ]
+        },
+        "1": {
+          "eye": [
+            345,
+            361,
+            0
+          ],
+          "muzzle": [
+            415,
+            446
+          ]
+        },
+        "2": {
+          "eye": [
+            344,
+            354,
+            0
+          ],
+          "muzzle": [
+            413,
+            445
+          ]
+        },
+        "3": {
+          "eye": [
+            339,
+            369,
+            0
+          ],
+          "muzzle": [
+            412,
+            452
+          ]
+        },
+        "4": {
+          "eye": [
+            368,
+            383,
+            0
+          ],
+          "muzzle": [
+            426,
+            460
+          ]
+        },
+        "5": {
+          "eye": [
+            400,
+            392,
+            0
+          ],
+          "muzzle": [
+            456,
+            458
+          ]
+        },
+        "6": {
+          "eye": [
+            356,
+            375,
+            0
+          ],
+          "muzzle": [
+            427,
+            455
+          ]
+        },
+        "7": {
+          "eye": [
+            339,
+            369,
+            0
+          ],
+          "muzzle": [
+            414,
+            450
+          ]
+        },
+        "8": {
+          "eye": [
+            360,
+            412,
+            0
+          ],
+          "muzzle": [
+            406,
+            395
+          ]
+        },
+        "9": {
+          "eye": [
+            350,
+            382,
+            0
+          ],
+          "muzzle": [
+            416,
+            460
+          ]
+        },
+        "10": {
+          "eye": [
+            339,
+            366,
+            0
+          ],
+          "muzzle": [
+            416,
+            448
+          ]
+        }
+      }
+    },
+    "zgod-sword": {
+      "hero": "zgod",
+      "family": "sword",
+      "texture": "motion_zgod_sword",
+      "url": "/characters/motion-polish-v1/zgod-sword.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            346,
+            392,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            348,
+            378,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            344,
+            374,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            342,
+            395,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            386,
+            412,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            415,
+            417,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            375,
+            405,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            355,
+            399,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            379,
+            427,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            362,
+            409,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            348,
+            388,
+            0
+          ]
+        }
+      }
+    },
+    "zgod-frost": {
+      "hero": "zgod",
+      "family": "frost",
+      "texture": "motion_zgod_frost",
+      "url": "/characters/motion-polish-v1/zgod-frost.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            346,
+            374,
+            0
+          ],
+          "hand": [
+            287,
+            462
+          ]
+        },
+        "1": {
+          "eye": [
+            350,
+            368,
+            0
+          ],
+          "hand": [
+            294,
+            463
+          ]
+        },
+        "2": {
+          "eye": [
+            352,
+            361,
+            0
+          ],
+          "hand": [
+            298,
+            457
+          ]
+        },
+        "3": {
+          "eye": [
+            352,
+            375,
+            0
+          ],
+          "hand": [
+            293,
+            464
+          ]
+        },
+        "4": {
+          "eye": [
+            392,
+            403,
+            0
+          ],
+          "hand": [
+            305,
+            460
+          ]
+        },
+        "5": {
+          "eye": [
+            419,
+            402,
+            0
+          ],
+          "hand": [
+            332,
+            450
+          ]
+        },
+        "6": {
+          "eye": [
+            368,
+            390,
+            0
+          ],
+          "hand": [
+            295,
+            463
+          ]
+        },
+        "7": {
+          "eye": [
+            345,
+            387,
+            0
+          ],
+          "hand": [
+            284,
+            470
+          ]
+        },
+        "8": {
+          "eye": [
+            357,
+            421,
+            0
+          ],
+          "hand": [
+            299,
+            479
+          ]
+        },
+        "9": {
+          "eye": [
+            369,
+            390,
+            0
+          ],
+          "hand": [
+            296,
+            462
+          ]
+        },
+        "10": {
+          "eye": [
+            344,
+            365,
+            0
+          ],
+          "hand": [
+            286,
+            456
+          ]
+        }
+      }
+    },
+    "zgod-ember": {
+      "hero": "zgod",
+      "family": "ember",
+      "texture": "motion_zgod_ember",
+      "url": "/characters/motion-polish-v1/zgod-ember.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            349,
+            389,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            349,
+            380,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            351,
+            362,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            348,
+            391,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            393,
+            401,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            400,
+            398,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            372,
+            394,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            350,
+            388,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            350,
+            416,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            356,
+            401,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            352,
+            372,
+            0
+          ]
+        }
+      }
+    },
+    "zgod-storm": {
+      "hero": "zgod",
+      "family": "storm",
+      "texture": "motion_zgod_storm",
+      "url": "/characters/motion-polish-v1/zgod-storm.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ],
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            342,
+            372,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            341,
+            366,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            340,
+            359,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            340,
+            370,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            370,
+            392,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            408,
+            394,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            362,
+            384,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            340,
+            369,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            362,
+            417,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            360,
+            380,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            344,
+            363,
+            0
+          ]
+        }
+      }
+    },
+    "ezra-hands": {
+      "hero": "ezra",
+      "family": "hands",
+      "texture": "motion_ezra_hands",
+      "url": "/characters/motion-polish-v1/ezra-hands.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            339,
+            367,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            337,
+            357,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            280,
+            408,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            340,
+            365,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            363,
+            374,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            301,
+            417,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            294,
+            407,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            279,
+            410,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            358,
+            378,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            285,
+            413,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            342,
+            351,
+            0
+          ]
+        }
+      }
+    },
+    "ezra-blaster": {
+      "hero": "ezra",
+      "family": "blaster",
+      "texture": "motion_ezra_blaster",
+      "url": "/characters/motion-polish-v1/ezra-blaster.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            400,
+            409,
+            0
+          ],
+          "muzzle": [
+            496,
+            388
+          ]
+        },
+        "1": {
+          "eye": [
+            271,
+            410,
+            0
+          ],
+          "muzzle": [
+            494,
+            389
+          ]
+        },
+        "2": {
+          "eye": [
+            271,
+            408,
+            0
+          ],
+          "muzzle": [
+            494,
+            389
+          ]
+        },
+        "3": {
+          "eye": [
+            269,
+            414,
+            0
+          ],
+          "muzzle": [
+            496,
+            389
+          ]
+        },
+        "4": {
+          "eye": [
+            275,
+            414,
+            0
+          ],
+          "muzzle": [
+            506,
+            399
+          ]
+        },
+        "5": {
+          "eye": [
+            301,
+            416,
+            0
+          ],
+          "muzzle": [
+            529,
+            404
+          ]
+        },
+        "6": {
+          "eye": [
+            275,
+            413,
+            0
+          ],
+          "muzzle": [
+            503,
+            398
+          ]
+        },
+        "7": {
+          "eye": [
+            397,
+            414,
+            0
+          ],
+          "muzzle": [
+            496,
+            395
+          ]
+        },
+        "8": {
+          "eye": [
+            360,
+            411,
+            0
+          ],
+          "muzzle": [
+            507,
+            419
+          ]
+        },
+        "9": {
+          "eye": [
+            405,
+            423,
+            0
+          ],
+          "muzzle": [
+            502,
+            404
+          ]
+        },
+        "10": {
+          "eye": [
+            395,
+            408,
+            0
+          ],
+          "muzzle": [
+            495,
+            391
+          ]
+        }
+      }
+    },
+    "ezra-sword": {
+      "hero": "ezra",
+      "family": "sword",
+      "texture": "motion_ezra_sword",
+      "url": "/characters/motion-polish-v1/ezra-sword.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            314,
+            350,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            336,
+            413,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            309,
+            342,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            314,
+            353,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            333,
+            348,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            368,
+            360,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            335,
+            339,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            318,
+            345,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            341,
+            396,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            327,
+            361,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            315,
+            354,
+            0
+          ]
+        }
+      }
+    },
+    "ezra-frost": {
+      "hero": "ezra",
+      "family": "frost",
+      "texture": "motion_ezra_frost",
+      "url": "/characters/motion-polish-v1/ezra-frost.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            279,
+            415,
+            0
+          ],
+          "hand": [
+            276,
+            490
+          ]
+        },
+        "1": {
+          "eye": [
+            282,
+            410,
+            0
+          ],
+          "hand": [
+            280,
+            479
+          ]
+        },
+        "2": {
+          "eye": [
+            287,
+            403,
+            0
+          ],
+          "hand": [
+            281,
+            474
+          ]
+        },
+        "3": {
+          "eye": [
+            278,
+            415,
+            0
+          ],
+          "hand": [
+            276,
+            488
+          ]
+        },
+        "4": {
+          "eye": [
+            296,
+            407,
+            0
+          ],
+          "hand": [
+            283,
+            465
+          ]
+        },
+        "5": {
+          "eye": [
+            316,
+            406,
+            0
+          ],
+          "hand": [
+            280,
+            439
+          ]
+        },
+        "6": {
+          "eye": [
+            292,
+            405,
+            0
+          ],
+          "hand": [
+            282,
+            470
+          ]
+        },
+        "7": {
+          "eye": [
+            270,
+            410,
+            0
+          ],
+          "hand": [
+            273,
+            482
+          ]
+        },
+        "8": {
+          "eye": [
+            375,
+            416,
+            0
+          ],
+          "hand": [
+            280,
+            480
+          ]
+        },
+        "9": {
+          "eye": [
+            294,
+            412,
+            0
+          ],
+          "hand": [
+            281,
+            480
+          ]
+        },
+        "10": {
+          "eye": [
+            275,
+            407,
+            0
+          ],
+          "hand": [
+            277,
+            478
+          ]
+        }
+      }
+    },
+    "ezra-ember": {
+      "hero": "ezra",
+      "family": "ember",
+      "texture": "motion_ezra_ember",
+      "url": "/characters/motion-polish-v1/ezra-ember.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            277,
+            414,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            286,
+            409,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            284,
+            407,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            277,
+            415,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            308,
+            414,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            314,
+            420,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            294,
+            412,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            278,
+            412,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            348,
+            400,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            285,
+            419,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            280,
+            409,
+            0
+          ]
+        }
+      }
+    },
+    "ezra-storm": {
+      "hero": "ezra",
+      "family": "storm",
+      "texture": "motion_ezra_storm",
+      "url": "/characters/motion-polish-v1/ezra-storm.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 319.99999999999994,
+      "distancePerFrame": 27,
+      "actions": {
+        "idle": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            338,
+            399,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            341,
+            391,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            337,
+            383,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            337,
+            398,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            373,
+            411,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            398,
+            420,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            372,
+            411,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            340,
+            401,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            356,
+            420,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            360,
+            419,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            344,
+            399,
+            0
+          ]
+        }
+      }
+    },
+    "xgod-hands": {
+      "hero": "xgod",
+      "family": "hands",
+      "texture": "motion_xgod_hands",
+      "url": "/characters/motion-polish-v1/xgod-hands.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.00000000000006,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "4": {
+          "eye": [
+            369,
+            399,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            384,
+            409,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            368,
+            397,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            329,
+            389,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            373,
+            429,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            352,
+            406,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            335,
+            384,
+            0
+          ]
+        }
+      }
+    },
+    "xgod-blaster": {
+      "hero": "xgod",
+      "family": "blaster",
+      "texture": "motion_xgod_blaster",
+      "url": "/characters/motion-polish-v1/xgod-blaster.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "4": {
+          "eye": [
+            367,
+            402,
+            0
+          ],
+          "muzzle": [
+            466,
+            452
+          ]
+        },
+        "5": {
+          "eye": [
+            408,
+            402,
+            0
+          ],
+          "muzzle": [
+            504,
+            452
+          ]
+        },
+        "6": {
+          "eye": [
+            342,
+            390,
+            0
+          ],
+          "muzzle": [
+            456,
+            446
+          ]
+        },
+        "7": {
+          "eye": [
+            340,
+            391,
+            0
+          ],
+          "muzzle": [
+            451,
+            444
+          ]
+        },
+        "8": {
+          "eye": [
+            384,
+            421,
+            0
+          ],
+          "muzzle": [
+            469,
+            477
+          ]
+        },
+        "9": {
+          "eye": [
+            344,
+            401,
+            0
+          ],
+          "muzzle": [
+            454,
+            452
+          ]
+        },
+        "10": {
+          "eye": [
+            338,
+            389,
+            0
+          ],
+          "muzzle": [
+            449,
+            442
+          ]
+        }
+      }
+    },
+    "xgod-sword": {
+      "hero": "xgod",
+      "family": "sword",
+      "texture": "motion_xgod_sword",
+      "url": "/characters/motion-polish-v1/xgod-sword.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "4": {
+          "eye": [
+            362,
+            414,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            381,
+            417,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            362,
+            407,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            347,
+            398,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            358,
+            422,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            349,
+            396,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            338,
+            388,
+            0
+          ]
+        }
+      }
+    },
+    "xgod-frost": {
+      "hero": "xgod",
+      "family": "frost",
+      "texture": "motion_xgod_frost",
+      "url": "/characters/motion-polish-v1/xgod-frost.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "4": {
+          "eye": [
+            358,
+            409,
+            0
+          ],
+          "hand": [
+            372,
+            502
+          ]
+        },
+        "5": {
+          "eye": [
+            400,
+            410,
+            0
+          ],
+          "hand": [
+            426,
+            486
+          ]
+        },
+        "6": {
+          "eye": [
+            355,
+            406,
+            0
+          ],
+          "hand": [
+            409,
+            486
+          ]
+        },
+        "7": {
+          "eye": [
+            337,
+            384,
+            0
+          ],
+          "hand": [
+            383,
+            503
+          ]
+        },
+        "8": {
+          "eye": [
+            359,
+            434,
+            0
+          ],
+          "hand": [
+            400,
+            517
+          ]
+        },
+        "9": {
+          "eye": [
+            343,
+            409,
+            0
+          ],
+          "hand": [
+            385,
+            504
+          ]
+        },
+        "10": {
+          "eye": [
+            334,
+            387,
+            0
+          ],
+          "hand": [
+            383,
+            503
+          ]
+        }
+      }
+    },
+    "xgod-arm": {
+      "hero": "xgod",
+      "family": "arm",
+      "texture": "motion_xgod_arm",
+      "url": "/characters/motion-polish-v1/xgod-arm.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "start": [
+          4,
+          5
+        ],
+        "stop": [
+          6,
+          7
+        ],
+        "land": [
+          8,
+          9,
+          10
+        ]
+      },
+      "attachments": {
+        "4": {
+          "eye": [
+            349,
+            408,
+            0
+          ],
+          "muzzle": [
+            461,
+            462
+          ]
+        },
+        "5": {
+          "eye": [
+            398,
+            416,
+            0
+          ],
+          "muzzle": [
+            502,
+            465
+          ]
+        },
+        "6": {
+          "eye": [
+            354,
+            395,
+            0
+          ],
+          "muzzle": [
+            460,
+            454
+          ]
+        },
+        "7": {
+          "eye": [
+            348,
+            383,
+            0
+          ],
+          "muzzle": [
+            451,
+            445
+          ]
+        },
+        "8": {
+          "eye": [
+            366,
+            426,
+            0
+          ],
+          "muzzle": [
+            452,
+            469
+          ]
+        },
+        "9": {
+          "eye": [
+            353,
+            409,
+            0
+          ],
+          "muzzle": [
+            467,
+            458
+          ]
+        },
+        "10": {
+          "eye": [
+            337,
+            391,
+            0
+          ],
+          "muzzle": [
+            455,
+            445
+          ]
+        }
+      }
+    },
+    "xgod-down": {
+      "hero": "xgod",
+      "family": "down",
+      "texture": "motion_xgod_down",
+      "url": "/characters/motion-polish-v1/xgod-down.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "jump": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            416,
+            381,
+            0
+          ],
+          "muzzle": [
+            420,
+            516
+          ]
+        },
+        "1": {
+          "eye": [
+            384,
+            419,
+            0
+          ],
+          "muzzle": [
+            386,
+            529
+          ]
+        },
+        "2": {
+          "eye": [
+            371,
+            396,
+            0
+          ],
+          "muzzle": [
+            375,
+            529
+          ]
+        },
+        "3": {
+          "eye": [
+            351,
+            378,
+            0
+          ],
+          "muzzle": [
+            354,
+            520
+          ]
+        }
+      }
+    },
+    "xgod-down-diag": {
+      "hero": "xgod",
+      "family": "down-diag",
+      "texture": "motion_xgod_down_diag",
+      "url": "/characters/motion-polish-v1/xgod-down-diag.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "jump": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            440,
+            384,
+            0
+          ],
+          "muzzle": [
+            528,
+            516
+          ]
+        },
+        "1": {
+          "eye": [
+            364,
+            404,
+            0
+          ],
+          "muzzle": [
+            458,
+            524
+          ]
+        },
+        "2": {
+          "eye": [
+            351,
+            375,
+            0
+          ],
+          "muzzle": [
+            448,
+            497
+          ]
+        },
+        "3": {
+          "eye": [
+            341,
+            364,
+            0
+          ],
+          "muzzle": [
+            429,
+            501
+          ]
+        }
+      }
+    },
+    "killer_kai-cannon": {
+      "hero": "killer_kai",
+      "family": "cannon",
+      "texture": "motion_killer_kai_cannon",
+      "url": "/characters/motion-polish-v1/killer_kai-cannon.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 30,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "jump": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "start": [
+          16,
+          17
+        ],
+        "stop": [
+          18,
+          19
+        ],
+        "land": [
+          20,
+          21,
+          22
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            350,
+            404,
+            0
+          ],
+          "muzzle": [
+            503,
+            439
+          ]
+        },
+        "1": {
+          "eye": [
+            343,
+            408,
+            0
+          ],
+          "muzzle": [
+            498,
+            441
+          ]
+        },
+        "2": {
+          "eye": [
+            368,
+            405,
+            0
+          ],
+          "muzzle": [
+            522,
+            440
+          ]
+        },
+        "3": {
+          "eye": [
+            374,
+            405,
+            0
+          ],
+          "muzzle": [
+            587,
+            421
+          ]
+        },
+        "4": {
+          "eye": [
+            281,
+            418,
+            0
+          ],
+          "muzzle": [
+            495,
+            433
+          ]
+        },
+        "5": {
+          "eye": [
+            330,
+            400,
+            0
+          ],
+          "muzzle": [
+            489,
+            436
+          ]
+        },
+        "6": {
+          "eye": [
+            332,
+            413,
+            0
+          ],
+          "muzzle": [
+            538,
+            431
+          ]
+        },
+        "7": {
+          "eye": [
+            378,
+            394,
+            0
+          ],
+          "muzzle": [
+            586,
+            415
+          ]
+        },
+        "8": {
+          "eye": [
+            307,
+            432,
+            0
+          ],
+          "muzzle": [
+            528,
+            454
+          ]
+        },
+        "9": {
+          "eye": [
+            375,
+            410,
+            0
+          ],
+          "muzzle": [
+            531,
+            443
+          ]
+        },
+        "10": {
+          "eye": [
+            237,
+            426,
+            0
+          ],
+          "muzzle": [
+            449,
+            440
+          ]
+        },
+        "11": {
+          "eye": [
+            297,
+            398,
+            0
+          ],
+          "muzzle": [
+            454,
+            431
+          ]
+        },
+        "16": {
+          "eye": [
+            357,
+            412,
+            0
+          ],
+          "muzzle": [
+            510,
+            443
+          ]
+        },
+        "17": {
+          "eye": [
+            303,
+            421,
+            0
+          ],
+          "muzzle": [
+            517,
+            432
+          ]
+        },
+        "18": {
+          "eye": [
+            334,
+            395,
+            0
+          ],
+          "muzzle": [
+            496,
+            432
+          ]
+        },
+        "19": {
+          "eye": [
+            277,
+            424,
+            0
+          ],
+          "muzzle": [
+            488,
+            433
+          ]
+        },
+        "20": {
+          "eye": [
+            352,
+            325,
+            0
+          ],
+          "muzzle": [
+            508,
+            464
+          ]
+        },
+        "21": {
+          "eye": [
+            335,
+            410,
+            0
+          ],
+          "muzzle": [
+            492,
+            448
+          ]
+        },
+        "22": {
+          "eye": [
+            322,
+            393,
+            0
+          ],
+          "muzzle": [
+            482,
+            437
+          ]
+        }
+      }
+    },
+    "killer_kai-sword": {
+      "hero": "killer_kai",
+      "family": "sword",
+      "texture": "motion_killer_kai_sword",
+      "url": "/characters/motion-polish-v1/killer_kai-sword.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 30,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "jump": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "start": [
+          16,
+          17
+        ],
+        "stop": [
+          18,
+          19
+        ],
+        "land": [
+          20,
+          21,
+          22
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            467,
+            352,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            477,
+            361,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            493,
+            359,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            502,
+            350,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            460,
+            356,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            477,
+            357,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            491,
+            353,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            500,
+            360,
+            0
+          ]
+        },
+        "8": {
+          "eye": [
+            484,
+            364,
+            0
+          ]
+        },
+        "9": {
+          "eye": [
+            466,
+            361,
+            0
+          ]
+        },
+        "10": {
+          "eye": [
+            460,
+            373,
+            0
+          ]
+        },
+        "11": {
+          "eye": [
+            376,
+            343,
+            0
+          ]
+        },
+        "16": {
+          "eye": [
+            482,
+            369,
+            0
+          ]
+        },
+        "17": {
+          "eye": [
+            475,
+            366,
+            0
+          ]
+        },
+        "18": {
+          "eye": [
+            451,
+            359,
+            0
+          ]
+        },
+        "19": {
+          "eye": [
+            454,
+            349,
+            0
+          ]
+        },
+        "20": {
+          "eye": [
+            471,
+            380,
+            0
+          ]
+        },
+        "21": {
+          "eye": [
+            459,
+            366,
+            0
+          ]
+        },
+        "22": {
+          "eye": [
+            455,
+            351,
+            0
+          ]
+        }
+      }
+    },
+    "killer_klause-launcher": {
+      "hero": "killer_klause",
+      "family": "launcher",
+      "texture": "motion_killer_klause_launcher",
+      "url": "/characters/motion-polish-v1/killer_klause-launcher.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 420.0,
+      "distancePerFrame": 24,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "jump": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "start": [
+          16,
+          17
+        ],
+        "stop": [
+          18,
+          19
+        ],
+        "land": [
+          20,
+          21,
+          22
+        ],
+        "flipEntry": [
+          23
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            284,
+            357,
+            0
+          ],
+          "muzzle": [
+            571,
+            268
+          ]
+        },
+        "1": {
+          "eye": [
+            236,
+            359,
+            0
+          ],
+          "muzzle": [
+            512,
+            269
+          ]
+        },
+        "2": {
+          "eye": [
+            284,
+            340,
+            0
+          ],
+          "muzzle": [
+            557,
+            260
+          ]
+        },
+        "3": {
+          "eye": [
+            350,
+            323,
+            0
+          ],
+          "muzzle": [
+            616,
+            248
+          ]
+        },
+        "4": {
+          "eye": [
+            271,
+            343,
+            0
+          ],
+          "muzzle": [
+            557,
+            258
+          ]
+        },
+        "5": {
+          "eye": [
+            223,
+            358,
+            0
+          ],
+          "muzzle": [
+            497,
+            264
+          ]
+        },
+        "6": {
+          "eye": [
+            319,
+            341,
+            0
+          ],
+          "muzzle": [
+            591,
+            262
+          ]
+        },
+        "7": {
+          "eye": [
+            357,
+            311,
+            0
+          ],
+          "muzzle": [
+            617,
+            239
+          ]
+        },
+        "8": {
+          "eye": [
+            344,
+            325,
+            0
+          ],
+          "muzzle": [
+            616,
+            245
+          ]
+        },
+        "9": {
+          "eye": [
+            287,
+            375,
+            0
+          ],
+          "muzzle": [
+            555,
+            308
+          ]
+        },
+        "10": {
+          "eye": [
+            226,
+            370,
+            0
+          ],
+          "muzzle": [
+            503,
+            307
+          ]
+        },
+        "11": {
+          "eye": [
+            259,
+            319,
+            0
+          ],
+          "muzzle": [
+            541,
+            250
+          ]
+        },
+        "16": {
+          "eye": [
+            275,
+            372,
+            0
+          ],
+          "muzzle": [
+            554,
+            290
+          ]
+        },
+        "17": {
+          "eye": [
+            326,
+            354,
+            0
+          ],
+          "muzzle": [
+            616,
+            290
+          ]
+        },
+        "18": {
+          "eye": [
+            200,
+            356,
+            0
+          ],
+          "muzzle": [
+            481,
+            284
+          ]
+        },
+        "19": {
+          "eye": [
+            154,
+            374,
+            0
+          ],
+          "muzzle": [
+            443,
+            298
+          ]
+        },
+        "20": {
+          "eye": [
+            248,
+            372,
+            0
+          ],
+          "muzzle": [
+            545,
+            284
+          ]
+        },
+        "21": {
+          "eye": [
+            251,
+            348,
+            0
+          ],
+          "muzzle": [
+            546,
+            269
+          ]
+        },
+        "22": {
+          "eye": [
+            235,
+            344,
+            0
+          ],
+          "muzzle": [
+            526,
+            253
+          ]
+        },
+        "23": {
+          "eye": [
+            294,
+            359,
+            0
+          ],
+          "muzzle": [
+            597,
+            320
+          ]
+        }
+      }
+    },
+    "xgod-up": {
+      "hero": "xgod",
+      "family": "up",
+      "texture": "motion_xgod_up",
+      "url": "/characters/motion-polish-v1/xgod-up.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "jump": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "idle": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "start": [
+          16,
+          17
+        ],
+        "stop": [
+          18,
+          19
+        ],
+        "land": [
+          20,
+          21,
+          22
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            336,
+            378,
+            0
+          ],
+          "muzzle": [
+            410,
+            270
+          ]
+        },
+        "1": {
+          "eye": [
+            315,
+            378,
+            0
+          ],
+          "muzzle": [
+            388,
+            270
+          ]
+        },
+        "2": {
+          "eye": [
+            362,
+            380,
+            0
+          ],
+          "muzzle": [
+            435,
+            275
+          ]
+        },
+        "3": {
+          "eye": [
+            393,
+            355,
+            0
+          ],
+          "muzzle": [
+            466,
+            249
+          ]
+        },
+        "4": {
+          "eye": [
+            331,
+            380,
+            0
+          ],
+          "muzzle": [
+            404,
+            274
+          ]
+        },
+        "5": {
+          "eye": [
+            343,
+            378,
+            0
+          ],
+          "muzzle": [
+            416,
+            271
+          ]
+        },
+        "6": {
+          "eye": [
+            353,
+            384,
+            0
+          ],
+          "muzzle": [
+            427,
+            277
+          ]
+        },
+        "7": {
+          "eye": [
+            408,
+            367,
+            0
+          ],
+          "muzzle": [
+            482,
+            261
+          ]
+        },
+        "8": {
+          "eye": [
+            344,
+            406,
+            0
+          ],
+          "muzzle": [
+            419,
+            301
+          ]
+        },
+        "9": {
+          "eye": [
+            349,
+            393,
+            0
+          ],
+          "muzzle": [
+            424,
+            290
+          ]
+        },
+        "10": {
+          "eye": [
+            344,
+            398,
+            0
+          ],
+          "muzzle": [
+            417,
+            292
+          ]
+        },
+        "11": {
+          "eye": [
+            343,
+            375,
+            0
+          ],
+          "muzzle": [
+            417,
+            270
+          ]
+        },
+        "12": {
+          "eye": [
+            330,
+            370,
+            0
+          ],
+          "muzzle": [
+            406,
+            265
+          ]
+        },
+        "13": {
+          "eye": [
+            329,
+            368,
+            0
+          ],
+          "muzzle": [
+            404,
+            263
+          ]
+        },
+        "14": {
+          "eye": [
+            328,
+            371,
+            0
+          ],
+          "muzzle": [
+            403,
+            265
+          ]
+        },
+        "15": {
+          "eye": [
+            328,
+            370,
+            0
+          ],
+          "muzzle": [
+            400,
+            264
+          ]
+        },
+        "16": {
+          "eye": [
+            364,
+            384,
+            0
+          ],
+          "muzzle": [
+            440,
+            276
+          ]
+        },
+        "17": {
+          "eye": [
+            350,
+            386,
+            0
+          ],
+          "muzzle": [
+            426,
+            281
+          ]
+        },
+        "18": {
+          "eye": [
+            346,
+            380,
+            0
+          ],
+          "muzzle": [
+            422,
+            276
+          ]
+        },
+        "19": {
+          "eye": [
+            333,
+            377,
+            0
+          ],
+          "muzzle": [
+            409,
+            274
+          ]
+        },
+        "20": {
+          "eye": [
+            341,
+            414,
+            0
+          ],
+          "muzzle": [
+            416,
+            316
+          ]
+        },
+        "21": {
+          "eye": [
+            342,
+            398,
+            0
+          ],
+          "muzzle": [
+            416,
+            294
+          ]
+        },
+        "22": {
+          "eye": [
+            331,
+            378,
+            0
+          ],
+          "muzzle": [
+            402,
+            275
+          ]
+        }
+      }
+    },
+    "xgod-up-diag": {
+      "hero": "xgod",
+      "family": "up-diag",
+      "texture": "motion_xgod_up_diag",
+      "url": "/characters/motion-polish-v1/xgod-up-diag.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 320.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "jump": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "idle": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "start": [
+          16,
+          17
+        ],
+        "stop": [
+          18,
+          19
+        ],
+        "land": [
+          20,
+          21,
+          22
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            339,
+            392,
+            0
+          ],
+          "muzzle": [
+            447,
+            379
+          ]
+        },
+        "1": {
+          "eye": [
+            324,
+            395,
+            0
+          ],
+          "muzzle": [
+            432,
+            379
+          ]
+        },
+        "2": {
+          "eye": [
+            348,
+            386,
+            0
+          ],
+          "muzzle": [
+            460,
+            376
+          ]
+        },
+        "3": {
+          "eye": [
+            362,
+            390,
+            0
+          ],
+          "muzzle": [
+            470,
+            376
+          ]
+        },
+        "4": {
+          "eye": [
+            339,
+            390,
+            0
+          ],
+          "muzzle": [
+            449,
+            372
+          ]
+        },
+        "5": {
+          "eye": [
+            346,
+            398,
+            0
+          ],
+          "muzzle": [
+            456,
+            380
+          ]
+        },
+        "6": {
+          "eye": [
+            351,
+            388,
+            0
+          ],
+          "muzzle": [
+            462,
+            374
+          ]
+        },
+        "7": {
+          "eye": [
+            405,
+            373,
+            0
+          ],
+          "muzzle": [
+            516,
+            354
+          ]
+        },
+        "8": {
+          "eye": [
+            354,
+            415,
+            0
+          ],
+          "muzzle": [
+            460,
+            413
+          ]
+        },
+        "9": {
+          "eye": [
+            343,
+            396,
+            0
+          ],
+          "muzzle": [
+            453,
+            370
+          ]
+        },
+        "10": {
+          "eye": [
+            330,
+            414,
+            0
+          ],
+          "muzzle": [
+            438,
+            387
+          ]
+        },
+        "11": {
+          "eye": [
+            341,
+            397,
+            0
+          ],
+          "muzzle": [
+            452,
+            365
+          ]
+        },
+        "12": {
+          "eye": [
+            328,
+            388,
+            0
+          ],
+          "muzzle": [
+            440,
+            377
+          ]
+        },
+        "13": {
+          "eye": [
+            328,
+            384,
+            0
+          ],
+          "muzzle": [
+            440,
+            374
+          ]
+        },
+        "14": {
+          "eye": [
+            330,
+            381,
+            0
+          ],
+          "muzzle": [
+            440,
+            368
+          ]
+        },
+        "15": {
+          "eye": [
+            327,
+            387,
+            0
+          ],
+          "muzzle": [
+            437,
+            378
+          ]
+        },
+        "16": {
+          "eye": [
+            355,
+            403,
+            0
+          ],
+          "muzzle": [
+            466,
+            394
+          ]
+        },
+        "17": {
+          "eye": [
+            444,
+            394,
+            0
+          ],
+          "muzzle": [
+            561,
+            373
+          ]
+        },
+        "18": {
+          "eye": [
+            336,
+            387,
+            0
+          ],
+          "muzzle": [
+            448,
+            372
+          ]
+        },
+        "19": {
+          "eye": [
+            329,
+            388,
+            0
+          ],
+          "muzzle": [
+            442,
+            374
+          ]
+        },
+        "20": {
+          "eye": [
+            337,
+            413,
+            0
+          ],
+          "muzzle": [
+            449,
+            399
+          ]
+        },
+        "21": {
+          "eye": [
+            335,
+            392,
+            0
+          ],
+          "muzzle": [
+            446,
+            381
+          ]
+        },
+        "22": {
+          "eye": [
+            329,
+            383,
+            0
+          ],
+          "muzzle": [
+            441,
+            374
+          ]
+        }
+      }
+    },
+    "elf-medic-follow": {
+      "hero": "elf-medic",
+      "family": "follow",
+      "texture": "motion_elf_medic_follow",
+      "url": "/characters/motion-polish-v1/elf-medic.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 230.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            351,
+            421,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            409,
+            423,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            326,
+            422,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            395,
+            410,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            410,
+            422,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            317,
+            421,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            351,
+            421,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            408,
+            415,
+            0
+          ]
+        }
+      }
+    },
+    "elf-engineer-follow": {
+      "hero": "elf-engineer",
+      "family": "follow",
+      "texture": "motion_elf_engineer_follow",
+      "url": "/characters/motion-polish-v1/elf-engineer.json",
+      "cell": 640,
+      "baseline": 600,
+      "sourceHeight": 230.0,
+      "distancePerFrame": 27,
+      "actions": {
+        "run": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "attachments": {
+        "0": {
+          "eye": [
+            347,
+            418,
+            0
+          ]
+        },
+        "1": {
+          "eye": [
+            376,
+            417,
+            0
+          ]
+        },
+        "2": {
+          "eye": [
+            395,
+            424,
+            0
+          ]
+        },
+        "3": {
+          "eye": [
+            305,
+            411,
+            0
+          ]
+        },
+        "4": {
+          "eye": [
+            350,
+            417,
+            0
+          ]
+        },
+        "5": {
+          "eye": [
+            376,
+            416,
+            0
+          ]
+        },
+        "6": {
+          "eye": [
+            369,
+            428,
+            0
+          ]
+        },
+        "7": {
+          "eye": [
+            317,
+            410,
+            0
+          ]
+        }
+      }
+    }
+  }
+}
