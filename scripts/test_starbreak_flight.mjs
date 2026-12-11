@@ -16,10 +16,10 @@ const read=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()));
 const advance=async ms=>{await page.evaluate(ms=>window.advanceTime(ms),ms);if(errors.length)throw new Error(errors.join('\n'));};
 const shot=name=>page.screenshot({path:fileURLToPath(new URL(`${name}.png`,out))});
 async function steerTouch(y,pointerId){
-  const joystick=page.locator('[data-touch-joystick]'),box=await joystick.boundingBox();
+  const dpad=page.locator('[data-touch-dpad]'),box=await dpad.boundingBox();
   const x=box.x+box.width/2,centerY=box.y+box.height/2;
-  await joystick.dispatchEvent('pointerdown',{pointerId,pointerType:'touch',button:0,buttons:1,clientX:x,clientY:centerY});
-  await joystick.dispatchEvent('pointermove',{pointerId,pointerType:'touch',buttons:1,clientX:x,clientY:centerY+y*box.height*.29});
+  await dpad.dispatchEvent('pointerdown',{pointerId,pointerType:'touch',button:0,buttons:1,clientX:x,clientY:centerY});
+  await dpad.dispatchEvent('pointermove',{pointerId,pointerType:'touch',buttons:1,clientX:x,clientY:centerY+y*box.height*.29});
 }
 async function boot(query=''){
   await page.goto(`${origin}/?autostart=1&level=5&capture=1&flightSeed=20261016&sword=1&swordUnlocked=1&dinio=1&doghost=1&teleportc=1${query}`);
@@ -86,6 +86,8 @@ try{
   await steerTouch(-1,91);
   await advance(2900);s=await read();assert.equal(s.flight.phase,'disembark');await shot('landing');
   await advance(2300);
+  await page.getByRole('button',{name:/Visit Kai.s Workshop/}).click();
+  await page.getByRole('button',{name:/Continue story/}).click();
   await page.getByRole('button',{name:'Skip story',exact:true}).click();
   await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).level===6&&JSON.parse(window.render_game_to_text()).player?.grounded);
   s=await read();assert(s.enemies.some(e=>e.bossId==='void_regent'));
@@ -135,7 +137,7 @@ try{
   await page.setViewportSize({width:844,height:390});await boot('&character=barrett&unlockRoster=1');await advance(5000);
   assert.equal((await read()).selectedCharacter.id,'barrett');
   assert.equal(await page.locator('[data-touch-control="attack"]').count(),1);
-  const down=page.locator('[data-touch-joystick]');
+  const down=page.locator('[data-touch-dpad]');
   await steerTouch(1,8);await advance(200);
   assert((await read()).player.velocityY>200);
   await down.dispatchEvent('pointercancel',{pointerId:8,pointerType:'touch',bubbles:true});await advance(200);
