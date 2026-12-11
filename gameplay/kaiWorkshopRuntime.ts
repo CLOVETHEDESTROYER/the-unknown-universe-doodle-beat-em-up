@@ -4,7 +4,7 @@ import type {CosmeticLoadout,ShopItemId} from './shopCatalog';
 
 export function loadKaiEquippedArt(load:Phaser.Loader.LoaderPlugin,style:CosmeticLoadout){
   const ids=new Set<ShopItemId>();
-  for(const value of [style.buddy,style.ink,style.trail,style.burst,style.xgodSpecial,style.kaiSpecial])if(value!=='classic')ids.add(value);
+  for(const value of [style.buddy,style.ink,style.trail,style.burst,style.xgodSpecial,style.kaiSpecial])if(value!=='classic'&&value in KAI_ART)ids.add(value);
   for(const id of ids)load.spritesheet(kaiArtKey(id),kaiArtPath(id),{frameWidth:256,frameHeight:256,endFrame:KAI_ART[id].frames-1});
 }
 export function makeKaiArtAnimations(scene:Phaser.Scene){

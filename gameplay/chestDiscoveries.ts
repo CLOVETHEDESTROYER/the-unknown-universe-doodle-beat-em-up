@@ -1,6 +1,6 @@
 import { restoreChallenge } from "./chestChallenges";
 import type { Wallet } from "./levelRewards";
-import { COLLECTIBLE_CARDS, isCardId } from "./collectibleCards";
+import { COLLECTIBLE_CARDS, isCardId, isHolidayCard } from "./collectibleCards";
 import { SHOP_ITEMS, isSupply } from "./shopCatalog";
 
 export const JOURNAL_PAGES = [
@@ -28,6 +28,12 @@ export const JOURNAL_PAGES = [
     id: "ezra",
     title: "Ezra · Hellfire Warrior",
     text: "Living flame, volcanic armor and molten cracks mark Ezra’s silhouette. The Hellfire Core and Hellfire Pillar give his fire a presence all its own."
+  },
+  {
+    id: "holiday-north-pole",
+    title: "North Pole Dispatch · The Everlight Tree",
+    holidayOnly: true,
+    text: "Even after the Void struck Santa’s workshop, the surviving elves kept one golden beacon burning atop the North Pole ridge — guiding Killer Klause, Frosty Flurry, and X God’s crew home through every winter storm."
   }
 ] as const;
 export const BOOST_IDS = [
@@ -44,7 +50,10 @@ export const STYLE_IDS = [
   "hero-costume",
   "elf-outfits",
   "victory-pose",
-  "buddy-accessory"
+  "buddy-accessory",
+  "festive-cape",
+  "reindeer-crown",
+  "snowfall-celebration"
 ] as const;
 export type GroundChestStyle = (typeof STYLE_IDS)[number];
 export const DISCOVERIES = [
@@ -147,20 +156,75 @@ export const DISCOVERIES = [
     name: "Character Journal",
     value: 350,
     description: "Choose an unread character page for your permanent journal collection."
+  },
+  {
+    id: "festive-cape",
+    name: "Royal Mantle of Noel",
+    value: 650,
+    holidayOnly: true,
+    description:
+      "Permanent crimson-and-ermine holiday cape for normal ground movement. Equip or remove it in your bonus collection."
+  },
+  {
+    id: "reindeer-crown",
+    name: "Starlight Antler Halo",
+    value: 600,
+    holidayOnly: true,
+    description:
+      "Permanent floating golden holiday star and holly halo above your hero in ground stages."
+  },
+  {
+    id: "snowfall-celebration",
+    name: "Snowglobe Victory",
+    value: 600,
+    holidayOnly: true,
+    description:
+      "Permanent gentle snowfall and golden holiday sparkles whenever you clear a ground stage."
+  },
+  {
+    id: "holiday-chronicle",
+    name: "The North Pole Signal",
+    value: 350,
+    holidayOnly: true,
+    description:
+      "Unlocks the special North Pole holiday dispatch in your permanent Character Journal."
+  },
+  {
+    id: "yuletide-stocking",
+    name: "Yuletide Gold Stocking",
+    value: 400,
+    holidayOnly: true,
+    description:
+      "One-time Christmas gift stocking: redeem in Chest bonuses for 500 Gold and 10 Workshop Gems."
+  },
+  {
+    id: "north-pole-care-pack",
+    name: "Elf Care Package",
+    value: 550,
+    holidayOnly: true,
+    description:
+      "One-time North Pole supply bundle: redeem for an Extra Life, Ink Shield, Frost Gauntlet, and Health Heart."
   }
 ] as const;
+export const HOLIDAY_GIFT_IDS = ["yuletide-stocking", "north-pole-care-pack"] as const;
 export type DiscoveryId = (typeof DISCOVERIES)[number]["id"];
 export type DiscoveryAction = { id: DiscoveryId; choice: string; toggle?: boolean };
 export const isDiscovery = (id: unknown): id is DiscoveryId => DISCOVERIES.some((b) => b.id === id);
+export const isHolidayDiscovery = (id: DiscoveryId) =>
+  DISCOVERIES.some((b) => b.id === id && "holidayOnly" in b && b.holidayOnly);
 export function discoveryAvailable(w: Wallet, id: DiscoveryId) {
   if (STYLE_IDS.some((s) => s === id))
     return !w.chestStyles?.[id as GroundChestStyle] && !w.discoveries?.[id];
+  if (id === "holiday-chronicle")
+    return !w.journalPages?.includes("holiday-north-pole") && !(w.discoveries?.["holiday-chronicle"] ?? 0);
+  if (HOLIDAY_GIFT_IDS.some((g) => g === id))
+    return !w.holidayGifts?.includes(id) && !(w.discoveries?.[id] ?? 0);
   if ((w.discoveries?.[id] ?? 0) >= 99) return false;
   if (BOOST_IDS.some((b) => b === id) || id === "arena-key" || id === "treasure-key") return true;
   return id === "collector-ticket"
-    ? COLLECTIBLE_CARDS.some((c) => !w.cards.includes(c.id))
+    ? COLLECTIBLE_CARDS.some((c) => !isHolidayCard(c.id) && !w.cards.includes(c.id))
     : id === "lore-journal"
-      ? JOURNAL_PAGES.some((p) => !w.journalPages?.includes(p.id))
+      ? JOURNAL_PAGES.some((p) => !("holidayOnly" in p && p.holidayOnly) && !w.journalPages?.includes(p.id))
       : SHOP_ITEMS.some((i) => isSupply(i.id) && (w.inventory[i.id] ?? 0) < 999);
 }
 export function redeemDiscovery(w: Wallet, { id, choice, toggle }: DiscoveryAction): Wallet {
@@ -226,15 +290,36 @@ export function redeemDiscovery(w: Wallet, { id, choice, toggle }: DiscoveryActi
       }
     };
   } else if (id === "collector-ticket") {
-    if (!isCardId(choice) || w.cards.includes(choice))
+    if (!isCardId(choice) || isHolidayCard(choice) || w.cards.includes(choice))
       throw Error("Choose an uncollected artwork.");
     next.cards = [...w.cards, choice];
   } else if (id === "supply-ticket") {
     if (!isSupply(choice) || (w.inventory[choice] ?? 0) >= 999)
       throw Error("Choose an available supply.");
     next.inventory = { ...w.inventory, [choice]: (w.inventory[choice] ?? 0) + 1 };
+  } else if (id === "holiday-chronicle") {
+    if (w.journalPages?.includes("holiday-north-pole"))
+      throw Error("You have already added the North Pole Signal to your journal.");
+    next.journalPages = [...(w.journalPages ?? []), "holiday-north-pole"];
+  } else if (id === "yuletide-stocking") {
+    if (w.gold > 1e9 - 500 || (w.gems ?? 0) > 1e9 - 10)
+      throw Error("Make room in your wallet before opening your stocking.");
+    next.gold = w.gold + 500;
+    next.gems = (w.gems ?? 0) + 10;
+    next.holidayGifts = [...new Set([...(w.holidayGifts ?? []), id])];
+  } else if (id === "north-pole-care-pack") {
+    const bundle = ["life", "shield", "frost-kit", "heart-kit"] as const;
+    if (bundle.some((s) => (w.inventory[s] ?? 0) >= 999))
+      throw Error("Use one of your maxed supplies before unpacking this bundle.");
+    const inv = { ...w.inventory };
+    for (const s of bundle) inv[s] = (inv[s] ?? 0) + 1;
+    next.inventory = inv;
+    next.holidayGifts = [...new Set([...(w.holidayGifts ?? []), id])];
   } else {
-    if (!JOURNAL_PAGES.some((p) => p.id === choice) || w.journalPages?.includes(choice))
+    if (
+      !JOURNAL_PAGES.some((p) => p.id === choice && !("holidayOnly" in p && p.holidayOnly)) ||
+      w.journalPages?.includes(choice)
+    )
       throw Error("Choose an unread journal page.");
     next.journalPages = [...(w.journalPages ?? []), choice];
   }
@@ -270,11 +355,22 @@ export function restoreDiscoveries(raw: Record<string, unknown>) {
         enabledChestStyles[id] = true;
     }
   }
+  const holidayGifts = Array.isArray(raw.holidayGifts)
+    ? [
+        ...new Set(
+          raw.holidayGifts.filter(
+            (id): id is string =>
+              typeof id === "string" && HOLIDAY_GIFT_IDS.some((g) => g === id)
+          )
+        )
+      ]
+    : [];
   return {
     chestStyles,
     enabledChestStyles,
     discoveries,
     journalPages,
+    holidayGifts,
     chestChallenge: restoreChallenge(raw.chestChallenge)
   };
 }

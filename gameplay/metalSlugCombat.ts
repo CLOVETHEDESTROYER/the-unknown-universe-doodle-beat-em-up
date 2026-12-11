@@ -338,6 +338,7 @@ interface BattlefieldHost {
   platforms: Phaser.Physics.Arcade.StaticGroup;
   enemies: Phaser.Physics.Arcade.Group;
   cameraMotion: () => boolean;
+  grenadeStyle?: () => "classic" | "ornament-grenades";
   onDamageEnemy: (enemy: Phaser.Physics.Arcade.Sprite, damage: number, isBlast: boolean) => boolean;
   onHealPlayer: (amount: number) => void;
   onGrantScore: (points: number) => void;
@@ -384,6 +385,7 @@ export class MetalSlugBattlefield {
   private barrelsExploded = 0;
   private barricadesDestroyed = 0;
   private grenadesThrown = 0;
+  private ornamentClustersTriggered = 0;
   private maxCombo = 0;
 
   constructor(
@@ -674,7 +676,11 @@ export class MetalSlugBattlefield {
       startY,
       "ms_grenade"
     ) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
-    sprite.setDepth(24).setDisplaySize(38, 38);
+    const isOrnament = this.host.grenadeStyle?.() === "ornament-grenades";
+    sprite.setDepth(24).setDisplaySize(isOrnament ? 42 : 38, isOrnament ? 42 : 38);
+    if (isOrnament) {
+      sprite.setTint(0xff3b5c).setData("ornamentBomb", true);
+    }
     const gBody = sprite.body as Phaser.Physics.Arcade.Body;
     gBody
       .setAllowGravity(true)
@@ -775,8 +781,43 @@ export class MetalSlugBattlefield {
     const [entry] = this.grenades.splice(idx, 1);
     const x = entry.sprite.x;
     const y = entry.sprite.y;
+    const isOrnament = Boolean(entry.sprite.getData("ornamentBomb"));
     if (entry.sprite.active) entry.sprite.destroy();
-    this.triggerExplosion(x, y, 170, 7, 0xff9f2e);
+    if (isOrnament) {
+      this.ornamentClustersTriggered += 1;
+      this.triggerExplosion(x, y, 182, 7, 0xf43f5e);
+      const now = this.scene.time.now;
+      for (const child of [...this.host.enemies.getChildren()]) {
+        const enemy = child as Phaser.Physics.Arcade.Sprite;
+        if (!enemy.active || Number(enemy.getData("hp")) <= 0 || enemy.getData("kind") === "boss") continue;
+        if (Phaser.Math.Distance.Between(x, y, enemy.x, enemy.y) <= 195) {
+          enemy.setData("frozenUntil", Math.max(Number(enemy.getData("frozenUntil") ?? 0), now + 950));
+          enemy.setVelocityX(0).setTint(0x8ce5fa);
+        }
+      }
+      [-92, 0, 92].forEach((offsetX, clusterIdx) => {
+        const bauble = this.scene.add
+          .circle(x, y - 8, 9, clusterIdx === 1 ? 0xfacc15 : clusterIdx === 0 ? 0x34d399 : 0x38bdf8, 0.95)
+          .setStrokeStyle(2.5, 0xffffff, 0.95)
+          .setDepth(28);
+        const targetX = x + offsetX;
+        const targetY = y - 16 - (clusterIdx === 1 ? 26 : 0);
+        this.scene.tweens.add({
+          targets: bauble,
+          x: targetX,
+          y: targetY,
+          duration: 150 + clusterIdx * 35,
+          ease: "quad.out",
+          onComplete: () => {
+            if (!bauble.active) return;
+            bauble.destroy();
+            this.triggerExplosion(targetX, targetY, 96, 3, clusterIdx === 1 ? 0xfacc15 : 0x34d399);
+          }
+        });
+      });
+    } else {
+      this.triggerExplosion(x, y, 170, 7, 0xff9f2e);
+    }
   }
 
   private triggerExplosion(x: number, y: number, radius: number, damage: number, coreColor: number) {
@@ -975,6 +1016,7 @@ export class MetalSlugBattlefield {
     return {
       bombs: this.bombCount,
       grenadesThrown: this.grenadesThrown,
+      ornamentClustersTriggered: this.ornamentClustersTriggered,
       barrelsLeft: this.props.filter((p) => !p.destroyed && p.plan.kind === "barrel").length,
       barrelsExploded: this.barrelsExploded,
       barricadesLeft: this.props.filter((p) => !p.destroyed && p.plan.kind === "barricade").length,

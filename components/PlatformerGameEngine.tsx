@@ -150,7 +150,7 @@ declare global {
     __unknownPlatformerDamagePlayer?: (damage?: number) => void;
     __unknownPlatformerSetPlayerPosition?: (x: number, y?: number) => void;
     __unknownPlatformerCollectPickup?: (kind?: string) => void;
-    __unknownPlatformerSetLoadoutForTest?: (kind:PowerupId) => void;
+    __unknownPlatformerSetLoadoutForTest?: (kind:PowerupId|'shield') => void;
     __unknownPlatformerSpecialTest?: (options?: {offsets?:number[];hp?:number;projectile?:boolean;incoming?:boolean;boss?:boolean;guarded?:boolean;lift?:number;wall?:boolean;clearProps?:boolean}) => void;
     __unknownPlatformerEnemyTest?: (kind:string,hp?:number)=>void;
     __unknownPlatformerPrepareGateTest?: () => void;
@@ -530,7 +530,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     swordDurability=hasFlameSword?equipment.hits:0;
     let powerHud:Phaser.GameObjects.Text;
     let powerAura:Phaser.GameObjects.Graphics;
-    let powerUses=0,powerHits=0,clearedBolts=0,lastPowerAt=-9999,emberUntil=-9999,emberDirection=1;
+    let powerUses=0,powerHits=0,clearedBolts=0,icicleSplinters=0,snowglobeShatters=0,lastPowerAt=-9999,emberUntil=-9999,emberDirection=1;
     let emberRemaining=0,emberClockAt=-9999;
     const emberTargets=new Set<Phaser.Physics.Arcade.Sprite>();
     const routePowers=isNativeHero?[]:powerupRoute(currentLevel,level);
@@ -1031,6 +1031,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         platforms,
         enemies,
         cameraMotion:()=>cameraMotionRef.current&&!isPausedRef.current,
+        grenadeStyle:()=>cosmeticsRef.current.grenade,
         onDamageEnemy:(enemy,damage,isBlast)=>damageEnemy(scene,enemy,damage,false,false,isBlast),
         onHealPlayer:amount=>{playerHealth=Math.min(100,playerHealth+amount);syncStats();},
         onGrantScore:points=>{currentScore+=points;syncStats();},
@@ -1230,6 +1231,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         const shot = projectile as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
         if (!shot.active || !shot.body) return;
         if (shot.getData('chargedShot')) chargeEffects.impact(shot.x,shot.y,false);
+        if (shot.getData('cosmeticInk') === 'snowball-rounds') spawnSnowballBurst(scene, shot.x, shot.y, Boolean(shot.getData('chargedShot')));
         if(shot.getData('bonusRicochet')>0){const v=shot.getData('bonusVelocity') as {x:number;y:number};const b=shot.body as Phaser.Physics.Arcade.Body;const x=b.blocked.left||b.blocked.right||b.touching.left||b.touching.right?-v.x:v.x,y=b.blocked.up||b.blocked.down||b.touching.up||b.touching.down?-v.y:v.y;shot.setVelocity(x,y).setRotation(Math.atan2(y,x)).setData('bonusVelocity',{x,y}).setData('bonusRicochet',shot.getData('bonusRicochet')-1);return;}
         uniqueProjectileWall(scene,shot);
       }, (_, platform) =>
@@ -1282,6 +1284,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(targets?.has(enemy))return;
         targets?.add(enemy);
         const isHomingShot = projectile.getData('gunUpgrade') === 'homing';
+        const isSnowballShot = projectile.getData('cosmeticInk') === 'snowball-rounds' && !projectile.getData('shatterShard');
+        const isIcicleShatter = Boolean(projectile.getData('icicleShatter')) && !projectile.getData('shatterShard');
+        const shotBody = projectile.body as Phaser.Physics.Arcade.Body;
+        const shotAngle = Math.atan2(shotBody?.velocity.y || 0, shotBody?.velocity.x || facingDirection);
         const hitX = projectile.x;
         const hitY = projectile.y;
         const bonusChain=Boolean(projectile.getData('bonusChain'));
@@ -1291,6 +1297,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           ? hitChargedShot(scene,enemy,damage)
           : damageEnemy(scene,enemy,damage,isPlayerShot||Boolean(companion)||workshopShot,false,false,elytronPulse);
         if(damaged&&bonusChain)chainChestHit(scene,enemy,hitX,hitY);
+        if(damaged&&isSnowballShot){
+          spawnSnowballBurst(scene,hitX,hitY,charged);
+          if(enemy.active&&enemy.body&&enemy.getData('kind')!=='boss'){
+            enemy.setData('frozenUntil',Math.max(Number(enemy.getData('frozenUntil')??0),scene.time.now+(charged?850:480)));
+            enemy.setVelocityX(0).setTint(0x8ce5fa);
+          }
+        }
+        if(damaged&&isIcicleShatter){
+          spawnIcicleSplinters(scene,enemy,hitX,hitY,shotAngle);
+        }
         if(damaged&&isHomingShot){
           const ring=scene.add.circle(hitX,hitY,18,0x38bdf8,0.6).setStrokeStyle(3,0xfef08a,0.95).setDepth(26);
           scene.tweens.add({targets:ring,scale:3.2,alpha:0,duration:220,ease:'quad.out',onComplete:()=>ring.destroy()});
@@ -1319,7 +1335,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           const source=projectile.getData('sourceBoss') as Phaser.Physics.Arcade.Sprite;
           const direction=Math.sign((projectile.body as Phaser.Physics.Arcade.Body).velocity.x);
           projectile.destroy();
-          if(!bossCanDamage(source,scene.time.now)||isRespawning||signature?.invulnerable||heroCelebration?.active||scene.time.now-lastDamageAt<850)return;
+          if(!bossCanDamage(source,scene.time.now)||isRespawning||signature?.invulnerable||workshopCombat?.isSnowProtected(scene.time.now)||heroCelebration?.active||scene.time.now-lastDamageAt<850)return;
           const shielded=inkShieldReady;
           damagePlayer(scene,7,false,source);
           if(!shielded&&!isZGod&&!isRespawning&&player.active&&player.body&&!(selectedCharacterId==='teleportation_c'&&scene.time.now<teleport.phaseUntil)){
@@ -1424,7 +1440,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if (target) collectPickup(scene, target);
       };
       if(params.get('capture')==='1')window.__unknownPlatformerSetLoadoutForTest=(kind)=>{
-        if(isNativeHero||!Object.hasOwn(POWERUPS,kind))return;
+        if(isNativeHero)return;
+        if(kind==='shield'){shieldUnlocked=true;inkShieldReady=true;syncStats();return;}
+        if(!Object.hasOwn(POWERUPS,kind))return;
         if(kind==='hands'){
           stopEmber();equipment={...createLoadout('hands'),unlocked:equipment.unlocked};hasFlameSword=false;swordDurability=0;
         }else applyEquipment(scene,kind);
@@ -2730,6 +2748,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if(!isXGod)powerHud.setText(powerHud.text.split('\n')[0]);
       powerHud.setFontSize(16);
       powerAura.clear();
+      if(inkShieldReady&&cosmeticsRef.current.shieldMod==='snowglobe-barrier'){
+        const cx=player.x,cy=body.center.y,pulse=Math.sin(now/240)*3;
+        powerAura.fillStyle(0x7dd3fc,.12).fillCircle(cx,cy,60+pulse);
+        powerAura.lineStyle(3,0xbae6fd,.82).strokeCircle(cx,cy,60+pulse);
+        powerAura.lineStyle(1.8,0xfef08a,.75).strokeEllipse(cx,body.bottom-4,76,16);
+        for(let i=0;i<6;i++){
+          const a=now/520+i*Math.PI/3,sx=cx+Math.cos(a)*46,sy=cy+Math.sin(a*1.3)*42;
+          powerAura.fillStyle(i%2===0?0xffffff:0xfde047,.88).fillCircle(sx,sy,i%2===0?2.8:2.2);
+        }
+      }
       if(now>=emberUntil&&!xgodDash?.isActive(now))body.setMaxVelocity(520,900);
       if(selectedCharacterId==='teleportation_c'&&teleport.anchor){
         powerAura.lineStyle(3,0xb9a0ff,.8).strokeEllipse(teleport.anchor.x,teleport.anchor.y-5,46+Math.sin(now/90)*4,12);
@@ -4204,6 +4232,58 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       return true;
     }
 
+    function spawnSnowballBurst(scene:Phaser.Scene,x:number,y:number,strong=false){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const count=strong?8:5;
+      for(let i=0;i<count;i++){
+        const ang=(Math.PI*2*i)/count+(i%2)*.22,dist=strong?44:28;
+        const puff=scene.add.circle(x,y,strong?6:4.2,i%2===0?0xffffff:0xbae6fd,.92).setStrokeStyle(1.5,0x1e293b,.75).setDepth(26);
+        scene.tweens.add({targets:puff,x:x+Math.cos(ang)*dist,y:y+Math.sin(ang)*dist-8,alpha:0,scale:.35,duration:220,ease:'quad.out',onComplete:()=>puff.destroy()});
+      }
+    }
+
+    function spawnIcicleSplinters(scene:Phaser.Scene,hitEnemy:Phaser.Physics.Arcade.Sprite,x:number,y:number,baseAngle:number){
+      icicleSplinters+=1;
+      for(const offset of [-0.28,0,0.28]){
+        const ang=baseAngle+offset;
+        const shard=projectiles.create(x+Math.cos(ang)*14,y+Math.sin(ang)*14,'player_ink_shot') as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+        shard.setData('damage',1).setData('playerShotExpiresAt',scene.time.now+360)
+          .setData('inkShot',true).setData('shatterShard',true).setData('frostShot',true)
+          .setData('companionPierces',2).setData('companionTargets',new Set<Phaser.Physics.Arcade.Sprite>([hitEnemy]))
+          .setDepth(23).setRotation(ang).setAlpha(0).setVelocity(Math.cos(ang)*700,Math.sin(ang)*700);
+        (shard.body as Phaser.Physics.Arcade.Body).setSize(18,12,true).setAllowGravity(false);
+      }
+      playSfx('frost',{volume:.42,pitch:1.35});
+    }
+
+    function shatterSnowglobeBarrier(scene:Phaser.Scene){
+      snowglobeShatters+=1;
+      const body=player.body as Phaser.Physics.Arcade.Body,cx=player.x,cy=body.center.y,now=scene.time.now;
+      const dome=scene.add.circle(cx,cy,56,0x7dd3fc,.42).setStrokeStyle(5,0xfef08a,.95).setDepth(28);
+      scene.tweens.add({targets:dome,scale:3.9,alpha:0,duration:320,ease:'quad.out',onComplete:()=>dome.destroy()});
+      spawnSnowballBurst(scene,cx,cy,true);
+      for(const child of [...projectiles.getChildren()]){
+        const bolt=child as Phaser.Physics.Arcade.Sprite;
+        if(bolt.active&&bolt.getData('enemyProjectile')&&Phaser.Math.Distance.Between(cx,cy,bolt.x,bolt.y)<=225){
+          bolt.destroy();clearedBolts+=1;
+        }
+      }
+      for(const child of [...enemies.getChildren()]){
+        const enemy=child as Phaser.Physics.Arcade.Sprite;
+        if(!enemy.active||Number(enemy.getData('hp'))<=0)continue;
+        if(Phaser.Math.Distance.Between(cx,cy,enemy.x,enemy.y)<=220){
+          damageEnemy(scene,enemy,3,true);
+          if(enemy.active&&enemy.body&&enemy.getData('kind')!=='boss'){
+            clearEnemyIntent(enemy);
+            enemy.setData('attackState','patrol').setData('nextAttackAt',now+2300).setData('frozenUntil',now+2000);
+            enemy.setVelocityX(0).setTint(0x8ce5fa);
+          }
+        }
+      }
+      showCompanionJoinNotice(scene,'SNOWGLOBE SHATTER!','#bae6fd');
+      playSfx('frost',{volume:.75,pitch:.92});
+    }
+
     function chainChestHit(scene:Phaser.Scene,enemy:Phaser.Physics.Arcade.Sprite,hitX:number,hitY:number){
       const nearby=(enemies.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(e=>e!==enemy&&e.active&&Number(e.getData('hp'))>0&&Phaser.Math.Distance.Between(e.x,e.y,hitX,hitY)<170&&!platformSeparatesPlayerAndEnemy(e)).slice(0,2);
       for(const target of nearby){
@@ -4312,6 +4392,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(cosmeticsRef.current.ink!=='classic')bolt.setTint(inkColor(cosmeticsRef.current,charged));
         (bolt.body as Phaser.Physics.Arcade.Body).setSize(charged?bolt.width*.8:isKai&&!customBoltTex?160:27,charged?bolt.height*.8:isKai&&!customBoltTex?130:13,true).setAllowGravity(false);
         if(!charged){
+          if(cosmeticsRef.current.ammoMod==='icicle-shatter')bolt.setData('icicleShatter',true);
           if(stageBoost('ricochet-rounds'))bolt.setData('bonusRicochet',2).setData('bonusVelocity',{x:Math.cos(finalAngle)*speed,y:Math.sin(finalAngle)*speed}).setTint(0xffbb66);
           if(stageBoost('piercing-rounds'))bolt.setData('companionPierces',3).setData('companionTargets',new Set<Phaser.Physics.Arcade.Sprite>()).setTint(0xe8f2ff);
           if(stageBoost('chain-lightning'))bolt.setData('bonusChain',true).setTint(0xcba2ff);
@@ -4344,7 +4425,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           (shot!.getData('companionTargets') as Set<Phaser.Physics.Arcade.Sprite>).add(closeTarget);
         }else if(!charged)shot!.destroy();
         if (charged) hitChargedShot(scene,closeTarget,damage);
-        else if(damageEnemy(scene, closeTarget, damage, true)&&stageBoost('chain-lightning'))chainChestHit(scene,closeTarget,muzzleX,muzzleY);
+        else {
+          const hitClose = damageEnemy(scene, closeTarget, damage, true);
+          if (hitClose && cosmeticsRef.current.ink === 'snowball-rounds') spawnSnowballBurst(scene, muzzleX, muzzleY, false);
+          if (hitClose && cosmeticsRef.current.ammoMod === 'icicle-shatter') spawnIcicleSplinters(scene, closeTarget, muzzleX, muzzleY, facingDirection > 0 ? 0 : Math.PI);
+          if (hitClose && stageBoost('chain-lightning')) chainChestHit(scene,closeTarget,muzzleX,muzzleY);
+        }
       }
 
       const flash = scene.add.ellipse(muzzleX, muzzleY, charged?70:mode==='fan'?46:mode==='homing'?34:28, charged?55:mode==='fan'?36:20, charged?0x9bf5ff:counterShot?0xfde047:(spec?.color??0xf4f0b3), 0.88).setDepth(21);
@@ -5228,7 +5314,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function handlePlayerEnemyOverlap(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite) {
-      if(signature?.invulnerable||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now)||scene.time.now<bossBounceInvulnUntil)return;
+      if(signature?.invulnerable||workshopCombat?.isSnowProtected(scene.time.now)||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now)||scene.time.now<bossBounceInvulnUntil)return;
       if(doodleSlug?.isPiloted){doodleSlug.absorbHit(scene.time.now);return;}
       if(mobility?.contact(enemy, canStomp(enemy))) return;
       if(selectedCharacterId==='teleportation_c'&&scene.time.now<teleport.phaseUntil)return;
@@ -5367,6 +5453,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if(!forceRespawn&&sourceBoss&&!(sourceProjectile?bossProjectileCanDamage(sourceBoss,scene.time.now):bossCanDamage(sourceBoss,scene.time.now)))return;
       if(!forceRespawn&&sourceBoss&&playerFreeze?.protected)return;
       if(!forceRespawn&&signature?.invulnerable)return;
+      if(!forceRespawn&&workshopCombat?.isSnowProtected(scene.time.now))return;
       if(!forceRespawn&&xgodDash?.isInvulnerable(scene.time.now))return;
       if(!forceRespawn&&doodleSlug?.isEjectInvulnerable(scene.time.now))return;
       if(!forceRespawn&&doodleSlug?.absorbHit(scene.time.now))return;
@@ -5399,6 +5486,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (inkShieldReady && !forceRespawn) {
         inkShieldReady = false;
         playSfx('shield');
+        if (cosmeticsRef.current.shieldMod === 'snowglobe-barrier') shatterSnowglobeBarrier(scene);
         syncStats();
         return;
       }
@@ -5801,6 +5889,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           bonusRicochet:projectile.getData("bonusRicochet")??0,bonusChain:Boolean(projectile.getData("bonusChain")),bonusPierces:projectile.getData("companionPierces")??1,
           playerShot: Boolean(projectile.getData("playerShotExpiresAt")),
           frostShot: Boolean(projectile.getData('frostShot')),
+          shatterShard: Boolean(projectile.getData('shatterShard')),
+          icicleShatter: Boolean(projectile.getData('icicleShatter')),
           chargedShot: Boolean(projectile.getData('chargedShot')),
           fireBlade: Boolean(projectile.getData('fireBlade')),
           texture:projectile.texture.key,frame:projectile.frame.name,
@@ -5816,7 +5906,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         cameraMotion: footfallCamera?.read() ?? null,
         combatEffects:combatEffects?.read()??null,
         wardrobe:wardrobe?.read()??null,
-        workshopCombat:{...workshopCombat?.read(),special:equippedSpecial(cosmeticsRef.current,selectedCharacterId)},
+        workshopCombat:{...workshopCombat?.read(),special:equippedSpecial(cosmeticsRef.current,selectedCharacterId),icicleSplinters,snowglobeShatters,grenade:cosmeticsRef.current.grenade,ammoMod:cosmeticsRef.current.ammoMod,shieldMod:cosmeticsRef.current.shieldMod},
         engine: "platformer",
         viewport: {...viewport},
         mode: isPausedRef.current ? "paused" : isLevelClearing ? "transition" : "platforming",

@@ -50,10 +50,20 @@ export const COLLECTIBLE_CARDS = [
   {"id":"kai-ice-forge","hero":"killer_kai","name":"The Ice Forge","series":"Winter Wonders","style":"Miniature 3D workshop","value":650,"description":"Kai builds a tiny snow machine with a little cyan-powered ingenuity."},
   {"id":"klause-aurora-watch","hero":"killer_klause","name":"Aurora Watch","series":"Winter Wonders","style":"Luminous painted illustration","value":1000,"description":"Klause and the surviving elves pause beneath the northern lights."},
   {"id":"ezra-lanterns","hero":"ezra","name":"A Thousand Warm Lights","series":"Winter Wonders","style":"Hand-painted clay diorama","value":600,"description":"Ezra lights a winter lane with a careful spark of hellfire."},
-] as const satisfies readonly {id:string;hero:CharacterId;name:string;series:string;style:string;value:number;description:string}[];
+  {"id":"xgod-sleigh-ride","hero":"xgod","name":"Rooftop Sleigh Run","series":"Holiday Specials","style":"Norman Rockwell holiday storybook","value":650,"holidayOnly":true,"description":"X God leaps across snowy chimney tops carrying a sack of glowing gifts under a December moon."},
+  {"id":"kai-nutcracker","hero":"killer_kai","name":"The Toymaker’s Cannon","series":"Holiday Specials","style":"Stop-motion wooden toy diorama","value":650,"holidayOnly":true,"description":"Killer Kai stands beneath a glowing Christmas tree as a handcrafted toy guardian."},
+  {"id":"nico-snowball-fort","hero":"nico","name":"Operation Snowball","series":"Holiday Specials","style":"Saturday-morning winter cartoon","value":400,"holidayOnly":true,"description":"Nico grins atop an elaborate ice-brick snow fort with a candy-cane launcher."},
+  {"id":"ezra-yule-hearth","hero":"ezra","name":"Yule Log Guardian","series":"Holiday Specials","style":"Stained-glass cathedral illumination","value":900,"holidayOnly":true,"description":"Ezra glows in ruby, emerald, and gold stained glass, cradling a warm Yule lantern."},
+  {"id":"c-wrapping-portal","hero":"teleportation_c","name":"Express Delivery Portal","series":"Holiday Specials","style":"Mid-century retro holiday print","value":600,"holidayOnly":true,"description":"Teleportation C leans through a violet portal to crown a stack of retro holiday gifts."},
+  {"id":"shadow-midnight-star","hero":"shadow_kid","name":"Silent Night Cosmos","series":"Holiday Specials","style":"Cut-paper shadowbox diorama","value":650,"holidayOnly":true,"description":"Shadow Kid guides a luminous Christmas star over a miniature paper-craft winter village."},
+  {"id":"king-feast-carol","hero":"turkey_king","name":"A Royal Holiday Truce","series":"Holiday Specials","style":"Victorian Dickensian etching","value":600,"holidayOnly":true,"description":"The Turkey King raises a warm brass lantern beneath a holly-garlanded snowy streetlamp."},
+  {"id":"xgod-rudolph-stopmotion","hero":"xgod","name":"Christmastown Stop-Motion Special","series":"Holiday Specials","style":"1964 Animagic stop-motion puppet","value":950,"holidayOnly":true,"description":"X God, Z-God, and Killer Kai gather as felt-and-wood stop-motion puppets beside a glowing red-nosed reindeer post."},
+  {"id":"klause-rudolph-stopmotion","hero":"killer_klause","name":"North Pole Misfit Patrol","series":"Holiday Specials","style":"1964 Animagic stop-motion puppet","value":950,"holidayOnly":true,"description":"Killer Klause and Barrett trek past glittering snowbanks toward Santa’s castle as classic holiday stop-motion puppets."},
+] as const satisfies readonly {id:string;hero:CharacterId;name:string;series:string;style:string;value:number;holidayOnly?:boolean;description:string}[];
 
 export type CollectibleCard = typeof COLLECTIBLE_CARDS[number];
 export type CardId = CollectibleCard['id'];
 export const isCardId = (id:unknown):id is CardId => COLLECTIBLE_CARDS.some(card=>card.id===id);
+export const isHolidayCard = (id:CardId) => COLLECTIBLE_CARDS.some(card=>card.id===id&&'holidayOnly' in card&&card.holidayOnly);
 export const cardArt = (id:CardId) => `/workshop/crates-v2/cards/${id}.webp`;
 export const cardPoster = (id:CardId) => `/workshop/crates-v2/cards/${id}-poster.webp`;

@@ -4,7 +4,16 @@ import {CHARGED_BOLT_TEXTURE} from './chargedBlasterEffects';
 import {SPECIALS, type BuddyId, type SpecialId} from './shopCatalog';
 import {buddyFrame,kaiArtKey} from './kaiWorkshopArt';
 import {playKaiEffect} from './kaiWorkshopRuntime';
-import {isNewBuddy,newBuddyState,updateBuddyHelp} from './buddyAbilities';
+import {
+  FROSTY_RECHARGE_MS,
+  FROSTY_SHIELD_MS,
+  frostyRechargeRemainingMs,
+  frostyShieldRemainingMs,
+  isFrostyShieldActive,
+  isNewBuddy,
+  newBuddyState,
+  updateBuddyHelp,
+} from './buddyAbilities';
 
 type Actor = Phaser.Physics.Arcade.Sprite;
 type Body = Phaser.Physics.Arcade.Body;
@@ -24,6 +33,7 @@ interface Hooks {
 export class WorkshopCombat {
   get buddyVisual(){return {x:this.buddyArt.x,y:this.buddyArt.y,visible:this.buddyArt.visible};}
   private readonly buddyArt:Phaser.GameObjects.Sprite;
+  private readonly snowAura:Phaser.GameObjects.Graphics;
   private assistAt=-9999;
   private readonly reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   private nextSpecial=0;
@@ -35,6 +45,11 @@ export class WorkshopCombat {
   private buddy:BuddyId|'classic'='classic';
   constructor(private readonly scene:Phaser.Scene,private readonly hooks:Hooks){
     this.buddyArt=scene.add.sprite(0,0,'__DEFAULT').setDepth(19).setVisible(false).setDisplaySize(62,62);
+    this.snowAura=scene.add.graphics().setDepth(24);
+  }
+
+  isSnowProtected(now=this.scene.time.now):boolean {
+    return isFrostyShieldActive(this.help,this.buddy,now);
   }
 
   private bolt(x:number,y:number,angle:number,speed:number,damage:number,color:number,size:number,pierces=1) {
@@ -59,6 +74,25 @@ export class WorkshopCombat {
     const {x,y}=body.center;
     this.nextSpecial=now+spec.cooldown;
     this.uses++;
+    if(id==='blizzard-burst'){
+      for(const offset of [-.34,-.17,0,.17,.34]){
+        this.bolt(x+direction*18,y,(direction<0?Math.PI:0)+offset,540,3,spec.color,44,1);
+      }
+      this.pulse(x+direction*28,y,74,58,spec.color);
+      playSfx('blasterChargeFire');
+      return;
+    }
+    if(id==='north-star-beam'){
+      this.bolt(x+direction*22,y,direction<0?Math.PI:0,880,7,spec.color,94,4);
+      const beamCorridor=new Phaser.Geom.Rectangle(direction>0?x:x-260,y-45,260,90);
+      for(const object of [...this.hooks.projectiles.getChildren()]){
+        const shot=object as Actor;
+        if(shot.active&&shot.getData('enemyProjectile')&&beamCorridor.contains(shot.x,shot.y))shot.destroy();
+      }
+      this.pulse(x+direction*55,y,140,56,spec.color);
+      playSfx('blasterChargeFire');
+      return;
+    }
     if(id==='ink-fan'||id==='rail-pulse'){
       const rail=id==='rail-pulse';
       for(const offset of rail?[0]:[-.26,0,.26]){
@@ -85,8 +119,46 @@ export class WorkshopCombat {
     playSfx(isNet?'storm':'slamCharge');
   }
 
+  private drawSnowAura(cx:number,cy:number,now:number){
+    const g=this.snowAura;
+    const shieldLeft=frostyShieldRemainingMs(this.help,this.buddy,now);
+    if(shieldLeft>0){
+      const ratio=Phaser.Math.Clamp(shieldLeft/FROSTY_SHIELD_MS,0,1);
+      const pulse=this.reducedMotion.matches?1:1+Math.sin(now/180)*.04;
+      const rx=58*pulse,ry=68*pulse;
+      g.fillStyle(0x9ef6ff,.14).fillEllipse(cx,cy,rx*2,ry*2);
+      g.lineStyle(3,0xdffbff,.72).strokeEllipse(cx,cy,rx*2,ry*2);
+      // Remaining 30s snow-shield arc around the hero
+      g.lineStyle(3,0xfde047,.85).beginPath();
+      g.arc(cx,cy,rx+7,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio,false);
+      g.strokePath();
+      const count=this.reducedMotion.matches?6:12;
+      for(let i=0;i<count;i++){
+        const speed=i%2===0?1/520:-1/680;
+        const a=(i*Math.PI*2)/count+(this.reducedMotion.matches?0:now*speed);
+        const orbitR=i%2===0?1:.72;
+        const sx=cx+Math.cos(a)*rx*orbitR;
+        const sy=cy+Math.sin(a)*ry*orbitR;
+        const r=i%3===0?4.5:3;
+        g.lineStyle(1.8,i%3===0?0xffffff:0x7dd3fc,.92);
+        g.lineBetween(sx-r,sy,sx+r,sy);
+        g.lineBetween(sx,sy-r,sx,sy+r);
+        g.fillStyle(0xffffff,.95).fillCircle(sx,sy,1.5);
+      }
+      return;
+    }
+    const rechargeLeft=frostyRechargeRemainingMs(this.help,this.buddy,now);
+    if(rechargeLeft>0&&this.buddyArt.visible){
+      const progress=Phaser.Math.Clamp(1-rechargeLeft/FROSTY_RECHARGE_MS,0,1);
+      g.lineStyle(2.5,0x7dd3fc,.55).beginPath();
+      g.arc(this.buddyArt.x,this.buddyArt.y,30,-Math.PI/2,-Math.PI/2+Math.PI*2*progress,false);
+      g.strokePath();
+    }
+  }
+
   updateBuddy(id:BuddyId|'classic',delta:number,assistance=true) {
     this.buddy=id;
+    this.snowAura.clear();
     const player=this.hooks.player,art=this.buddyArt;
     if(id==='classic'||!player.active||!this.scene.textures.exists(kaiArtKey(id))){art.setVisible(false);return;}
     const now=this.scene.time.now,facing=this.hooks.facing(), body=player.body as Body;
@@ -112,11 +184,12 @@ export class WorkshopCombat {
       }));
       const used=updateBuddyHelp(this.help,id,now,{x:body.center.x,y:body.center.y,targets,shots,kills:this.kills,heal:this.hooks.heal,repair:this.hooks.repair,magnet:this.hooks.magnet});
       if(used){
-        const color=id==='puddle'?0x8ee5b0:id==='orbit'?0xbd9cfa:id==='scribble-fox'?0xc5ec45:0xffce65;
-        this.pulse(body.center.x,body.center.y,id==='rumble-puff'?370:95,id==='rumble-puff'?370:85,color);
-        playSfx(id==='puddle'?'pickup':id==='orbit'?'shield':'powerup',{volume:.35});
+        const color=id==='frosty-flurry'?0x9ef6ff:id==='puddle'?0x8ee5b0:id==='orbit'?0xbd9cfa:id==='scribble-fox'?0xc5ec45:0xffce65;
+        this.pulse(body.center.x,body.center.y,id==='rumble-puff'?370:id==='frosty-flurry'?165:95,id==='rumble-puff'?370:id==='frosty-flurry'?185:85,color);
+        playSfx(id==='puddle'?'pickup':id==='orbit'||id==='frosty-flurry'?'shield':'powerup',{volume:.35});
         if(id==='scribble-fox'&&targets.length&&!this.reducedMotion.matches){this.scene.tweens.add({targets:art,x:targets[0].x,y:targets[0].y,duration:140,yoyo:true});}
       }
+      if(id==='frosty-flurry')this.drawSnowAura(body.center.x,body.center.y,now);
       return;
     }
     if(now<this.nextAssist)return;
@@ -146,8 +219,13 @@ export class WorkshopCombat {
     this.assistAt=now;
   }
   read() {
+    const now=this.scene.time.now;
     return {uses:this.uses,cooldownRemainingMs:this.cooldownRemainingMs,buddy:this.buddy,
-      buddyVisible:this.buddyArt.visible,buddyTexture:this.buddyArt.texture.key,buddyFrame:this.buddyArt.frame.name,assists:this.assists+this.help.assists,buddyHelp:{...this.help}};
+      buddyVisible:this.buddyArt.visible,buddyTexture:this.buddyArt.texture.key,buddyFrame:this.buddyArt.frame.name,assists:this.assists+this.help.assists,
+      snowShieldActive:this.isSnowProtected(now),
+      snowShieldRemainingMs:frostyShieldRemainingMs(this.help,this.buddy,now),
+      snowRechargeRemainingMs:frostyRechargeRemainingMs(this.help,this.buddy,now),
+      buddyHelp:{...this.help}};
   }
   enemyDefeated(){this.kills++;}
   get cooldownRemainingMs(){return Math.max(0,this.nextSpecial-this.scene.time.now);}

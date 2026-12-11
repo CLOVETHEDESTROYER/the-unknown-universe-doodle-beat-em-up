@@ -81,10 +81,11 @@ try{
     check(recovered.crateReveal.receipt===opened.crateReveal.receipt&&recovered.inventory.repair===1&&recovered.gold===opened.gold,'Receipt recovery cannot reroll or charge');
     const heroes=characters.CHARACTER_IDS;
     check(heroes.every(hero=>cards.COLLECTIBLE_CARDS.some(card=>card.hero===hero&&card.style==='3D render')),'Every character needs a 3D card');
-    check(cards.COLLECTIBLE_CARDS.length===49&&new Set(m.LOOT.map(reward=>reward.id)).size===m.LOOT.length,'Unique catalog IDs');
+    check(cards.COLLECTIBLE_CARDS.length===58&&new Set(m.ALL_LOOT.map(reward=>reward.id)).size===m.ALL_LOOT.length,'Unique catalog IDs');
     const mythic=cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Mythic Legends');
     check(mythic.length===11&&heroes.every(hero=>mythic.some(card=>card.hero===hero)),'Mythic set covers the complete roster');
     check(cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Winter Wonders').length===5,'Five winter illustrations');
+    check(cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Holiday Specials').length===9,'Nine Holiday Specials illustrations');
     const newOwned={...base,cards:['xgod-dragonlight','zgod-ice-dance']};
     check(!m.lootPool(newOwned,'normal').some(r=>newOwned.cards.includes(r.id))&&!m.lootPool(newOwned,'legendary').some(r=>newOwned.cards.includes(r.id)),'New owned art leaves both pools');
     const stats={...defaults,level:4,equipment:{active:'blaster',hits:1,unlocked:['blaster'],gunUpgrade:'rapid',blasterVariant:'kai_arm'}};
@@ -106,7 +107,7 @@ try{
   // Start with a pre-crate wallet to exercise the real upgrade path through the UI.
   const oldWallet={version:1,gold:5000,receipts:[],pending:null,owned:[],equipped:classic};
   await seed(oldWallet);await shot('01-crate-shop-desktop');
-  assert.equal(await page.locator('.crate-offer').count(),2);
+  assert.equal(await page.locator('.crate-offer').count(),(await read()).christmasAvailable?3:2);
   await page.getByRole('button',{name:'Inspect Legendary Crate',exact:true}).click();
   await page.locator('.crate-odds summary').click();assert((await page.locator('.crate-odds-tiers').innerText()).includes('25%'));
   await page.locator('.crate-odds summary').click();
@@ -166,7 +167,7 @@ try{
   // Gallery composition and every generated file are verified using a complete review fixture.
   const fixture=await page.evaluate(async()=>{const c=await import('/gameplay/collectibleCards.ts'),s=await import('/gameplay/shopCatalog.ts'),w=await import('/gameplay/levelRewards.ts');return {...w.emptyWallet(),gold:1500,cards:c.COLLECTIBLE_CARDS.map(card=>card.id),owned:s.SHOP_ITEMS.filter(item=>!s.isSupply(item.id)).map(item=>item.id),inventory:Object.fromEntries(s.SHOP_ITEMS.filter(item=>s.isSupply(item.id)).map(item=>[item.id,2]))};});
   await seed(fixture);await page.getByRole('button',{name:/^Character gallery/}).click();
-  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3],['Mythic Legends',11],['Winter Wonders',5]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),10);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),5);await page.getByLabel('Character',{exact:true}).selectOption('all');
+  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3],['Mythic Legends',11],['Winter Wonders',5],['Holiday Specials',9]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),12);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),5);await page.getByLabel('Character',{exact:true}).selectOption('all');
   await page.locator('.collectible-card img').last().scrollIntoViewIfNeeded();await page.locator('.workshop').evaluate(element=>element.scrollTo(0,0));await page.waitForTimeout(200);await shot('11-character-gallery-desktop');
   for(const button of await page.locator('.collectible-card').all()){
     await button.locator('img').evaluate(image=>image.decode());assert(await button.locator('img').evaluate(image=>image.src.includes('-poster.webp')&&image.naturalWidth<=512));
@@ -182,7 +183,7 @@ try{
     await page.getByRole('button',{name:/^Character gallery/}).click();
   }
   await seed({...oldWallet,gold:100});assert(await page.getByRole('button',{name:'Open Normal Crate for 125 Gold',exact:true}).isDisabled());assert(await page.getByRole('button',{name:'Open Legendary Crate for 400 Gold',exact:true}).isDisabled());assert.equal((await wallet()).gold,100);
-  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,artworkFiles:49,lightweightPosters:49,newArtPurchaseAndReload:true,lockedSeriesLabels:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
+  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,artworkFiles:58,lightweightPosters:58,newArtPurchaseAndReload:true,lockedSeriesLabels:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
   assert.deepEqual(errors,[]);await fs.writeFile(`${out}/results.json`,JSON.stringify({passed:true,evidence,errors},null,2));console.log(JSON.stringify({passed:true,evidence,errors}));
 }catch(error){await shot('failure').catch(()=>{});await fs.writeFile(`${out}/failure.json`,JSON.stringify({error:String(error),state:await read(),errors,evidence},null,2));throw error;}
 finally{await browser.close();if(server)await server.close();}

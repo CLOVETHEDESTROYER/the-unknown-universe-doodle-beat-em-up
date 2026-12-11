@@ -115,6 +115,12 @@ export default function AlleyRescue({onRescue, onExit, onContinue, alreadyRescue
         const flap=reduced.matches?0:Math.sin(animationTime*9);
         g.save();g.translate(Math.max(25,Math.min(935,s.x-s.facing*85)),buddy==='scribble-fox'||buddy==='chomp-chest'?425:310+flap*5);
         paintBuddy(g,buddy,s.facing,flap,animationTime*1000,reduced.matches,moving);g.restore();
+        if(buddy==='frosty-flurry'){
+          g.save();g.strokeStyle='rgba(186,250,255,0.62)';g.lineWidth=3;
+          g.beginPath();g.ellipse(s.x,378,66,82,0,0,Math.PI*2);g.stroke();
+          for(let i=0;i<8;i++){const a=(i*Math.PI)/4+(reduced.matches?0:animationTime*2.1);g.fillStyle=i%2===0?'#ffffff':'#7dd3fc';g.beginPath();g.arc(s.x+Math.cos(a)*62,378+Math.sin(a)*76,3.5,0,Math.PI*2);g.fill();}
+          g.restore();
+        }
       }
       if(s.arm&&animationTime-s.shotTime<.35){g.fillStyle='#6defff';const d=(animationTime-s.shotTime)*500;g.beginPath();g.ellipse(s.x+s.facing*(81+d),369,22,6,0,0,Math.PI*2);g.fill();}
       if(near()&&s.phase==='idle'){g.fillStyle='rgba(15,23,42,.88)';g.fillRect(300,25,360,45);g.fillStyle='#fff';g.font='bold 21px sans-serif';g.textAlign='center';g.fillText(s.room==='gunroom'&&s.x>590?(s.arm?'E / USE: REPLAY RESCUE':'E / USE: HELP KAI'):'E / USE: OPEN DOOR',480,54);g.textAlign='left';}

@@ -5,10 +5,11 @@ import {
   JOURNAL_PAGES,
   BOOST_IDS,
   STYLE_IDS,
+  HOLIDAY_GIFT_IDS,
   type DiscoveryAction,
   type DiscoveryId
 } from "../gameplay/chestDiscoveries";
-import { COLLECTIBLE_CARDS } from "../gameplay/collectibleCards";
+import { COLLECTIBLE_CARDS, isHolidayCard } from "../gameplay/collectibleCards";
 import { SHOP_ITEMS, isSupply } from "../gameplay/shopCatalog";
 export default function ChestDiscoveries({
   wallet,
@@ -51,6 +52,8 @@ export default function ChestDiscoveries({
             BOOST_IDS.some((id) => id === b.id) ||
             b.id === "treasure-key" ||
             b.id === "arena-key" ||
+            b.id === "holiday-chronicle" ||
+            HOLIDAY_GIFT_IDS.some((g) => g === b.id) ||
             STYLE_IDS.some((s) => s === b.id);
           const options = boost
             ? [
@@ -58,16 +61,22 @@ export default function ChestDiscoveries({
                   id: "activate",
                   name: STYLE_IDS.some((s) => s === b.id)
                     ? "Add to permanent collection"
-                    : b.id.endsWith("-key")
-                      ? "Enter optional challenge"
-                      : "Activate for next ground stage"
+                    : b.id === "holiday-chronicle"
+                      ? "Add North Pole dispatch to journal"
+                      : HOLIDAY_GIFT_IDS.some((g) => g === b.id)
+                        ? "Unwrap holiday gift"
+                        : b.id.endsWith("-key")
+                          ? "Enter optional challenge"
+                          : "Activate for next ground stage"
                 }
               ]
             : b.id === "collector-ticket"
-              ? COLLECTIBLE_CARDS.filter((c) => !wallet.cards.includes(c.id))
+              ? COLLECTIBLE_CARDS.filter((c) => !isHolidayCard(c.id) && !wallet.cards.includes(c.id))
               : b.id === "supply-ticket"
                 ? SHOP_ITEMS.filter((c) => isSupply(c.id) && (wallet.inventory[c.id] ?? 0) < 999)
-                : JOURNAL_PAGES.filter((c) => !wallet.journalPages?.includes(c.id)).map((c) => ({
+                : JOURNAL_PAGES.filter(
+                    (c) => !("holidayOnly" in c && c.holidayOnly) && !wallet.journalPages?.includes(c.id)
+                  ).map((c) => ({
                     ...c,
                     name: c.title
                   }));

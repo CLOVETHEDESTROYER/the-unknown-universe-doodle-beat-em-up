@@ -1,0 +1,72 @@
+{
+  "crate": {
+    "strip": "public\\workshop\\crates-v2\\christmas.webp",
+    "poster": "public\\workshop\\crates-v2\\christmas-poster.webp",
+    "bytes": 595556
+  },
+  "buddy": {
+    "sheet": "public\\buddies\\v2\\frosty-flurry.webp",
+    "poster": "public\\buddies\\v2\\frosty-flurry-poster.webp",
+    "bytes": 781110
+  },
+  "icons": {
+    "shopIcons": 12,
+    "discoveryIcons": 6
+  },
+  "cards": [
+    {
+      "id": "xgod-sleigh-ride",
+      "sourceSha256": "f54beda41b2ff52882e9b3d60ca77538cd678a1fcda0b5197903d8b9d44635c8",
+      "fullBytes": 350136,
+      "posterBytes": 79960
+    },
+    {
+      "id": "kai-nutcracker",
+      "sourceSha256": "f87369ba310702141030f4cbbf8e1696f14aca852764253407b1f251669fb4d6",
+      "fullBytes": 291872,
+      "posterBytes": 80364
+    },
+    {
+      "id": "nico-snowball-fort",
+      "sourceSha256": "ac2a2832260ef5e503289f47dc5a49ab630887ea703b0d12cb5e065e6debe148",
+      "fullBytes": 258996,
+      "posterBytes": 75922
+    },
+    {
+      "id": "ezra-yule-hearth",
+      "sourceSha256": "9035f9a7023880bd4994265cd1935e6dd39299f0a36b521aeb5589b534c6246b",
+      "fullBytes": 498824,
+      "posterBytes": 131366
+    },
+    {
+      "id": "c-wrapping-portal",
+      "sourceSha256": "eb6dd71238aca683562921df92b3c9b97e0be38eba5733db6f9f26eb42b32543",
+      "fullBytes": 210362,
+      "posterBytes": 55556
+    },
+    {
+      "id": "shadow-midnight-star",
+      "sourceSha256": "6e60e008b6e031ae1127d88aeec742e49239a7ddb13f460577848d8f7a26a9eb",
+      "fullBytes": 209838,
+      "posterBytes": 39412
+    },
+    {
+      "id": "king-feast-carol",
+      "sourceSha256": "ff22d3e5c97298398ec3a89e77feaf2ad4b086f1ab5d8cb404c90fc96619219f",
+      "fullBytes": 554766,
+      "posterBytes": 126568
+    },
+    {
+      "id": "xgod-rudolph-stopmotion",
+      "sourceSha256": "986560f9b27c3325dbe81dc7b21e68b3335f5d07d8a4632716d75d17a41b29d0",
+      "fullBytes": 189596,
+      "posterBytes": 49984
+    },
+    {
+      "id": "klause-rudolph-stopmotion",
+      "sourceSha256": "60e645b2730ce609a6b7327d6b539b2d31cc2f2c97ab11b9613c74dc5a8680d5",
+      "fullBytes": 204764,
+      "posterBytes": 52532
+    }
+  ]
+}

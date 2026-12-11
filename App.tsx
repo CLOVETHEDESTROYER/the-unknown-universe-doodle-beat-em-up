@@ -954,7 +954,7 @@ const App: React.FC = () => {
               </div>
 
               <SecretCodeEntry {...secretCodeProps} />
-              <BuddyPicker wallet={wallet} error={shopError} onChoose={id=>shopAction(w=>equipCosmetic(w,'buddy',id),'Buddy selected.')} />
+              <BuddyPicker wallet={wallet} christmasAvailable={christmasAvailable} error={shopError} onChoose={id=>shopAction(w=>equipCosmetic(w,'buddy',id),'Buddy selected.')} />
               <div className="character-roster grid min-h-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-7 md:gap-4" role="group" aria-label="Choose a character" tabIndex={0}>
                 {CHARACTER_IDS.filter(id=>id!=='killer_klause'||christmasAvailable).map((characterId) => {
                   const character = CHARACTER_CONFIGS[characterId];
@@ -1008,8 +1008,8 @@ const App: React.FC = () => {
           <CutscenePlayer key={storyChapter} chapter={STORY_CHAPTERS[storyChapter]} resumeStats={stats} onComplete={completeStory} />
         )}
         {appPhase === 'results' && results && <LevelResults result={results} gold={wallet.gold} error={resultError} onContinue={continueResults} nextLabel={results.level<FINAL_LEVEL?'Visit Kai’s Workshop':undefined} />}
-        {appPhase === 'workshop' && <Workshop wallet={wallet} error={shopError} message={shopMessage} betweenLevels={Boolean(pendingResult.current)}
-          onOpenCrate={id=>shopAction(w=>openWorkshopCrate(w,id),'Your discovery is saved.')}
+        {appPhase === 'workshop' && <Workshop wallet={wallet} christmasAvailable={christmasAvailable} error={shopError} message={shopMessage} betweenLevels={Boolean(pendingResult.current)}
+          onOpenCrate={id=>shopAction(w=>openWorkshopCrate(w,id),id==='christmas'?'Your two holiday discoveries are saved.':'Your discovery is saved.')}
           onChallengeAction={action=>shopAction(w=>challengeAction(w,action),'Challenge progress saved.')}
           onRedeemDiscovery={action=>shopAction(w=>redeemDiscovery(w,action),'Your selected discovery is saved.')}
           onExchangeGems={()=>shopAction(exchangeChestGems,'Exchanged 5 workshop gems for 100 Gold.')}
