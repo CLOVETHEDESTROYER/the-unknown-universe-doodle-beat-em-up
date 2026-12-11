@@ -7,7 +7,7 @@ const origin=process.env.GAME_TEST_URL||'http://127.0.0.1:3000';
 const out=new URL('../output/starbreak-flight-v1/playtest/',import.meta.url);
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
-const page=await browser.newPage({viewport:{width:1280,height:800}});
+const page=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true});
 await page.route('https://fonts.googleapis.com/**', route=>route.fulfill({body:'',contentType:'text/css'}));
 const errors=[];const evidence={};
 page.on('pageerror',e=>errors.push(e.message));

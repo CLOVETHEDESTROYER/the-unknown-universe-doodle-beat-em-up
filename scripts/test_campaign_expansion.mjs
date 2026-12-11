@@ -32,7 +32,7 @@ async function press(name, down) {
 try {
   for (const level of useTouch ? [1] : [1, 2, 3, 4, 6]) {
     const hero = useTouch ? 'killer_klause' : level === 2 ? 'xgod' : 'barrett';
-    await page.goto(`${origin}/?autostart=1&deterministic=1&unlockRoster=1&capture=1&level=${level}&character=${hero}${useTouch ? '&code=SantaKisComing' : ''}`);
+    await page.goto(`${origin}/?autostart=1&deterministic=1&unlockRoster=1&capture=1&level=${level}&character=${hero}${useTouch ? '&code=SantaKisComing' : ''}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForFunction(() => {
       try { return JSON.parse(window.render_game_to_text()).player?.grounded; } catch { return false; }
     }, {}, { timeout: 90000 }).catch(async error => {
