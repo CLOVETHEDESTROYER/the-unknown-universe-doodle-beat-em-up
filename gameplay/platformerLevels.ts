@@ -958,7 +958,7 @@ export const CHARACTER_FEEL: Record<CharacterId, {
   attackRange: number;
 }> = {
   killer_kai: {runSpeed:350,acceleration:2350,braking:2900,turnAcceleration:3200,airAcceleration:1400,airBraking:450,jumpVelocity:780,attackCooldown:280,attackRange:520},
-  killer_klause:{runSpeed:300,acceleration:2250,braking:2900,turnAcceleration:3000,airAcceleration:1400,airBraking:450,jumpVelocity:780,attackCooldown:550,attackRange:136},
+  killer_klause:{runSpeed:360,acceleration:2600,braking:3200,turnAcceleration:3500,airAcceleration:1400,airBraking:450,jumpVelocity:780,attackCooldown:550,attackRange:136},
   turkey_king:{runSpeed:310,acceleration:2250,braking:2900,turnAcceleration:3000,airAcceleration:1400,airBraking:450,jumpVelocity:780,attackCooldown:550,attackRange:145},
   shadow_kid: {runSpeed:370,acceleration:2450,braking:2950,turnAcceleration:3250,airAcceleration:1450,airBraking:450,jumpVelocity:780,attackCooldown:800,attackRange:125},
   elytron: {runSpeed:365,acceleration:2450,braking:2950,turnAcceleration:3250,airAcceleration:1450,airBraking:450,jumpVelocity:780,attackCooldown:320,attackRange:125},

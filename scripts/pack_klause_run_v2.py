@@ -55,7 +55,7 @@ def pack():
              'worldStandingHeight': 240, 'worldDistancePerFrame': 24, 'muzzles': muzzles,
              'animations': {'run': {'frames': list(range(8)), 'frameRate': 12.5, 'repeat': -1}}, 'bounds': audit}
     (OUT / 'killer-klause/run-v2.json').write_text(json.dumps(entry, indent=2) + '\n')
-    runtime = {'distancePerFrame': 24, 'muzzles': muzzles}
+    runtime = {'distancePerFrame': 36, 'muzzles': muzzles}
     (ART.parents[2] / 'gameplay/klauseRun.generated.json').write_text(json.dumps(runtime, indent=2) + '\n')
     contact(normalized, 'klause-run-v2')
     loop(normalized, list(range(8)), 12.5, 'klause-run-v2')

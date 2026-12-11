@@ -2525,7 +2525,7 @@
       "cell": 640,
       "baseline": 600,
       "sourceHeight": 420.0,
-      "distancePerFrame": 24,
+      "distancePerFrame": 36,
       "actions": {
         "run": [
           0,

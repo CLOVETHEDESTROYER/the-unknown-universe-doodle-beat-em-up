@@ -169,7 +169,7 @@ for recipe in recipes:
     key=recipe['hero']+'-'+recipe['family']
     assets[key]={'hero':recipe['hero'],'family':recipe['family'],'texture':'motion_'+key.replace('-','_'),
                  'url':'/characters/motion-polish-v1/'+name+'.json','cell':640,'baseline':600,'sourceHeight':source_height,
-                 'distancePerFrame':24 if recipe['hero']=='killer_klause' else 30 if recipe['hero']=='killer_kai' else 27,
+                 'distancePerFrame':36 if recipe['hero']=='killer_klause' else 30 if recipe['hero']=='killer_kai' else 27,
                  'actions':actions,'attachments':attachments}
     contact=Image.new('RGB',(1024,((len(selected)+3)//4)*280),'#dfddcf');draw=ImageDraw.Draw(contact)
     for i,(n,frame) in enumerate(frames.items()):

@@ -1,5 +1,14 @@
 Original prompt: take a look at this git and lets clone it and start working on it https://github.com/CLOVETHEDESTROYER/the-unknown-universe-doodle-beat-em-up.git
 
+## 2026-12-10 — Natural running and ground-travel audit
+
+- User reported Klause running without enough travel and requested a roster review. Work isolated in codex/natural-run-motion at ../the-unknown-universe-natural-run, based on pushed main b8f68cb, preserving the primary worktree's uncommitted tank-visibility work.
+- Baseline one-second trials: Klause 274px, Kai 321px, X God 345px, Z-God 336px, Ezra 282px. Klause's enlarged 240px body retained 300px/s travel and 24px per run frame. Increased Klause to 360px/s with 2600 acceleration, 3200 braking and 3500 turn acceleration; increased authored and fallback cadence to 36px/frame (288px per eight-frame cycle). Packers retain the same metadata. Corrected first-second travel measures 328–332px, with normal acceleration.
+- Shared RunTravel samples actual grounded body displacement once per update. Every hero's manual run family and HeroMotion use that travel; extra visual passes during firing cannot advance legs twice. Teleport placement, airborne motion and idle movement on a carrier do not add run stride. Existing hero roles/speeds outside Klause, attacks, powers, story and hitboxes are retained.
+- All eleven heroes pass measured travel, attacks during movement, forward jump momentum, double jump, stopping, skid reversal, wall contact and pause. Turkey King fixture now enters his existing code rather than bypassing the unlock gate. Unit checks cover 30/60/120 Hz travel, blocked travel, teleports/air/carriers and duplicate firing passes. Existing motion/flow models and 72 Kai pose cases pass.
+- WebKit iPad touch run+fire, double jump, elf visibility, release and stopping pass; run/present/airborne captures inspected. Build/typecheck and diff checks pass, lint returns zero errors and the original 30 warnings. Standard production action-client smoke passes with Klause in the Christmas theme; actual gameplay screenshot/state inspected with no failed assets. Implementation and verification are complete; Git main publication follows. Evidence: output/natural-run.
+
+
 ## 2026-12-05 — Street Fighter throws, Arcade Ladder, Practice mode & controller remapping
 
 - Added close-range throws (`E`, `F+H`, `→/← + G`, `LB` on USB pad), side-switching Back Throws, and 7-frame `THROW TECH!` escapes in `fighterEngine.ts` and `fighterAudio.ts`.

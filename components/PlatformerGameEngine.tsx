@@ -1,3 +1,4 @@
+import {RunTravel} from '../gameplay/runTravel';
 import {ChestLooks,loadChestLooks} from '../gameplay/chestLooks';
 import type {GroundChestStyle} from '../gameplay/chestDiscoveries';
 import { encountersForLevel } from '../gameplay/routeEncounters';
@@ -439,6 +440,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     const teleport=createTeleport();
     let blinkHeld=false,recallHeld=false,teleportStride=0;
     let characterStride=0;
+    const runTravel=new RunTravel();
     let blinkQueuedAt=-9999,recallQueuedAt=-9999;
     let teleportHud:Phaser.GameObjects.Text|null=null;
     let allyAssistAt=0,allyReturnAt=0,allyAssistKind:'none'|'intercept'|'strike'='none',allyIntercepts=0,allyStrikes=0;
@@ -1697,6 +1699,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const body = player.body as Phaser.Physics.Arcade.Body;
       const touch = readVirtualControls();
       const grounded = isPlayerGrounded(body);
+      runTravel.sample(body.center.x,grounded,body.velocity.x,delta);
       const wasFrozen=Boolean(playerFreeze?.active);
       const escapeHeld=jumpKey.isDown||jumpAltKey.isDown||attackKey.isDown||shootKey.isDown||Boolean(touch.jump||touch.up||touch.attack||touch.shoot)
         ||performance.now()-jumpQueuedAt<180||performance.now()-equipmentAttackQueuedAt<180;
@@ -4505,11 +4508,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function updatePlayerVisual(scene: Phaser.Scene, grounded: boolean, delta: number) {
+      characterStride=teleportStride=runTravel.stride;
       choosePlayerVisual(scene,grounded,delta);
       const body=player.body as Phaser.Physics.Arcade.Body,now=scene.time.now;
       const nativeObscured=isNativeHero&&!['klause_body','klause_run'].includes(player.texture.key);
       const pose=heroMotion.select({hero:selectedCharacterId,equipment:equipment.active,arm:hasKaiArm(),aim:currentAimMode,
-        now,delta,grounded,vx:body.velocity.x,vy:body.velocity.y,facing:facingDirection,crouching:isCrouching,skidding:isSkidding,firing:now<shotRecoilUntil,reducedMotion:reducedHeroMotion.matches,
+        now,delta,grounded,distance:runTravel.distance,vx:body.velocity.x,vy:body.velocity.y,facing:facingDirection,crouching:isCrouching,skidding:isSkidding,firing:now<shotRecoilUntil,reducedMotion:reducedHeroMotion.matches,
         blocked:!player.visible||isRespawning||Boolean(heroDeathVisual?.active||heroCelebration?.active||signature?.casting||playerFreeze?.active||xgodDamagePose?.active)
           ||now<attackVisualUntil||now<emberUntil||now-lastDamageAt<280||nativeObscured||Boolean(xgodDash?.isActive(now))||now<zGodDashUntil
           ||grounded&&Math.abs(body.velocity.x)<=18&&now<shotRecoilUntil&&currentAimMode==='forward'});
@@ -4524,10 +4528,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       player.setFlipX(facingDirection < 0);
       const body = player.body as Phaser.Physics.Arcade.Body;
       if(isNativeHero){
-        if(isKlause){
-          // Air travel and idle time must not advance the ground run cycle.
-          characterStride=grounded&&Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
-        }else characterStride+=Math.abs(body.velocity.x)*delta/1000;
+        // The shared ground-travel phase also drives native fallback art.
         const pose=nativeCombat?.pose(grounded,body.velocity.x,body.velocity.y,characterStride,scene.time.now-lastDamageAt,isCrouching)??{texture:isKlause?'klause_body':'turkey_king_body',frame:0};
         player.anims.stop();player.setTexture(pose.texture,pose.frame)
           .setOrigin(.5,600/640).setFlipX((nativeCombat?.facing??facingDirection)<0).setAngle(0);
@@ -4543,7 +4544,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isShadow){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=shadowKidPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active,crouching:isCrouching});
@@ -4554,7 +4555,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isElytron){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=elytronPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active,crouching:isCrouching});
@@ -4571,7 +4572,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isKai){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=killerKaiPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active});
@@ -4602,7 +4603,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }else if(now-landingVisualStartedAt<90){
           player.setTexture('character_land').setAngle(0);
         }else if(Math.abs(body.velocity.x)>18){
-          teleportStride+=Math.abs(body.velocity.x)*delta/1000;
+
           player.setTexture('character_walk',[0,1,2,3][Math.floor(teleportStride/32)%4]).setAngle(Math.sin(teleportStride/32*Math.PI)*1.2+(isSkidding?-facingDirection*4:facingDirection*1.5));
         }else{
           teleportStride=0;player.setTexture('character_idle').setAngle(Math.sin(now/300)*.45);
@@ -4630,7 +4631,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           player.setTexture('character_attack',now-lastShotAt<95?1:2).setAngle(0);
         }else if(Math.abs(body.velocity.x)>18){
           const stride=selectedCharacterId==='barrett'?27:selectedCharacterId==='nico'?31:29;
-          characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
           player.setTexture('character_walk',Math.floor(characterStride/stride)%8)
             .setAngle(isSkidding?-facingDirection*4:0);
         }else{
@@ -4805,7 +4806,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       player.anims.stop();player.setAngle(0);
       crouchVisualProgress=!grounded?0:Phaser.Math.Clamp(crouchVisualProgress+(isCrouching?1:-1)*delta/150,0,1);
       if(equipment.active==='frost'){
-        characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
         const pose=xgodFrostPose({now,grounded,vy:body.velocity.y,vx:body.velocity.x,stride:characterStride,
           crouching:isCrouching,crouchProgress:crouchVisualProgress,shotAge:now-lastShotAt,jumpAge:now-jumpVisualStartedAt,
           landingAge:now-landingVisualStartedAt,skidding:isSkidding,skidAge:now-skidUntil+TURN_SKID_DURATION_MS});
@@ -4840,7 +4841,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         const frame=Math.min(3,Math.floor((now-skidUntil+TURN_SKID_DURATION_MS)/50));
         player.setTexture(armCannon ? 'xgod_kai_arm' : prefix+'skid',armCannon?1:Math.max(0,frame));
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         const elemental = equipment.active==='ember' || equipment.active==='storm';
         const key=armCannon?'xgod_kai_arm_run':hasFlameSword?'xgod_side_scroll_fire_sword_run_v1':elemental?'runner_elemental-run':prefix+'run';
         player.setTexture(key,Math.floor(characterStride/(equipment.active==='hands'?34:27))%8);
@@ -4853,7 +4854,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       body.setSize(96,height,false).setOffset((player.width-96)/2,480-height);
     }
 
-    function updateZGodVisual(scene:Phaser.Scene,grounded:boolean,delta:number){
+    function updateZGodVisual(scene:Phaser.Scene,grounded:boolean,_delta:number){
       const now=scene.time.now,body=player.body as Phaser.Physics.Arcade.Body;
       const equipped=equipment.active!=='hands';
       const key=(action:string)=>equipped?`hero_${equipment.active}_${action}`:action==='run'?'character_walk':action==='jump'?'character_jump':action==='attack'?'character_attack':'z_idle';
@@ -4872,7 +4873,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }else if(now<shotRecoilUntil&&Math.abs(body.velocity.x)<80){
         player.setTexture(key('attack'),now-lastShotAt<95?1:2);
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         player.setTexture(key('run'),Math.floor(characterStride/27)%8).setAngle(isSkidding?-facingDirection*4:0);
       }else if(!equipped&&now<zGodVictoryUntil){
         player.setTexture('z_victory',Math.floor(now/180)%2);
@@ -4886,7 +4887,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       body.setSize(heroBodyWidth,height,false).setOffset((player.width-heroBodyWidth)/2,480-height);
     }
 
-    function updateEquippedHeroVisual(scene:Phaser.Scene,grounded:boolean,delta:number){
+    function updateEquippedHeroVisual(scene:Phaser.Scene,grounded:boolean,_delta:number){
       const now=scene.time.now,body=player.body as Phaser.Physics.Arcade.Body;
       const prefix=`hero_${equipment.active}_`;
       const count=(action:string)=>Math.max(1,scene.textures.get(prefix+action).frameTotal-1);
@@ -4908,7 +4909,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }else if(now-landingVisualStartedAt<(Math.abs(body.velocity.x)>80?65:120)){
         player.setTexture(prefix+'jump',0);
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         const stride=selectedCharacterId==='barrett'?27:selectedCharacterId==='nico'?31:selectedCharacterId==='teleportation_c'?32:29;
         const n=count('run'),distancePerFrame=n===4?stride*2:stride;
         player.setTexture(prefix+'run',Math.floor(characterStride/distancePerFrame)%n).setAngle(isSkidding?-facingDirection*4:0);
@@ -5975,6 +5976,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         aimMode:currentAimMode,
         controlHint:controlHints?.read()??null,
         heroMotion:heroMotion.read(),
+        runTravel:{stride:Math.round(runTravel.stride*100)/100,distance:Math.round(runTravel.distance*100)/100},
         chestLooks:chestLooks?.read(),
         chestBoosts:initialChestBoosts?.level===currentLevel?initialChestBoosts.active:[],
         xgodDash:xgodDash?.read(latestSceneTime)??null,
