@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const out=new URL('../output/starbreak-weapons-v5/playtest/',import.meta.url);await fs.mkdir(out,{recursive:true});
-await build({entryPoints:['gameplay/flight.ts','gameplay/flightCombat.ts'],bundle:true,platform:'node',format:'esm',outdir:fileURLToPath(new URL('simulation/',out)),outExtension:{'.js':'.mjs'},logLevel:'silent'});
+await build({entryPoints:['gameplay/flight.ts','gameplay/flightCombat.ts','gameplay/flightRoute.ts'],bundle:true,platform:'node',format:'esm',outdir:fileURLToPath(new URL('simulation/',out)),outExtension:{'.js':'.mjs'},logLevel:'silent'});
 const {createCombat,stepCombat}=await import(new URL('simulation/flightCombat.mjs',out));
 const {createFlight,stepFlight,damageShip}=await import(new URL('simulation/flight.mjs',out));
+const {PURSUER_START,FLIGHT_MID_CHECKPOINTS}=await import(new URL('simulation/flightRoute.mjs',out));
+const [firstCheckpoint]=FLIGHT_MID_CHECKPOINTS;
 const evidence={},errors=[];
 const host=()=>({x:120,y:295,bank:0,clock:0,distance:0,checkpoint:0,hull:100,score:0,difficulty:'EASY',phase:'flight'});
 const step=(s,c,ms,fire,rocks=[])=>{for(let n=0;n<ms;n+=1000/120){s.clock+=1000/120;stepCombat(s,c,1000/120,fire,()=>false,rocks);}};
@@ -27,16 +29,16 @@ evidence.fourDistinctFiringPatterns=true;
   assert(c.bolts.every(b=>b.targetId==='tracking'&&b.vy< -20));step(s,c,900,false);assert(c.hits>=2);evidence.homingSteersAndDamagesOffAxisTarget=true;
 }
 for(const weapon of ['spread','lance','homing']){
-  const s=host(),c=createCombat();s.distance=15400;c.finaleStarted=true;c.spawnedWaves=[0,1,2,3,4];c.weapon=weapon;
+  const s=host(),c=createCombat();s.distance=PURSUER_START;c.finaleStarted=true;c.spawnedWaves=[0,1,2,3,4];c.weapon=weapon;
   c.enemies=[{...heavy('void-pursuer',600,313),kind:'pursuer',hp:28,maxHp:28,phase:'tell',phaseNumber:1,move:'fan',volley:0,attacks:0}];
   step(s,c,900,true);assert.equal(c.enemies[0].hp,28);assert(c.guardedHits>0);
 }
 evidence.allUpgradesRespectBossGuard=true;
 {
-  const s=createFlight(3,0,'EASY',20261016);s.phase='flight';s.distance=5900;s.rocks=[];s.combat.spawnedWaves=[0,1,2,3,4];s.combat.weapon='spread';s.collectedWeapons=[0];
+  const s=createFlight(3,0,'EASY',20261016);s.phase='flight';s.distance=firstCheckpoint-100;s.rocks=[];s.combat.spawnedWaves=[0,1,2,3,4];s.combat.weapon='spread';s.collectedWeapons=[0];
   stepFlight(s,500,{x:0,y:0});assert.equal(s.checkpointWeapon,'spread');
   s.combat.weapon='homing';s.collectedWeapons.push(2);damageShip(s,100);assert.equal(s.phase,'respawn');stepFlight(s,1300,{x:0,y:0});
-  assert.equal(s.combat.weapon,'twin');assert.deepEqual(s.collectedWeapons,[0]);assert.equal(s.distance,6000);evidence.checkpointDropsUpgradeAndRestoresUncollectedPickup=true;
+  assert.equal(s.combat.weapon,'twin');assert.deepEqual(s.collectedWeapons,[0]);assert.equal(s.distance,firstCheckpoint);evidence.checkpointDropsUpgradeAndRestoresUncollectedPickup=true;
 }
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1280,height:800}});
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});

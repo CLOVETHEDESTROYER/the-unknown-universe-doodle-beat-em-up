@@ -1,3 +1,4 @@
+import { expandGroundLevel } from './campaignGroundExpansion';
 import { FINAL_LEVEL } from '../campaign';
 import type { CharacterId } from '../types';
 import type { GroundFoe } from './enemyMotion';
@@ -72,7 +73,7 @@ export interface LevelPlan {
   blockKey: string;
   hazardKey: string;
   spawn: { x: number; y: number };
-  checkpoints: Array<{ x: number; y: number }>;
+  checkpoints: Array<{ x: number; y: number; id?: string }>;
   platforms: PlatformRect[];
   movingPlatforms?: MovingPlatformPlan[];
   springPads?: SpringPadPlan[];
@@ -80,6 +81,7 @@ export interface LevelPlan {
   timedVents?: TimedVentPlan[];
   obstacleStart?: number;
   platformRoute?: PlatformRoute;
+  extraPlatformRoutes?: PlatformRoute[];
   rooftopRush?: RooftopRushPlan;
   hazards: PlatformRect[];
   enemies: EnemyPlan[];
@@ -942,8 +944,12 @@ for(const [key,course] of Object.entries(PLATFORM_ROUTES)){
   }
 }
 
+export const ORIGINAL_REWARD_ROUTES = {} as Record<LevelNumber, LevelPlan>;
 for (const levelNum of [1, 2, 3, 4, 6] as const) {
-  widenLevelBridgeChasms(levelNum, LEVELS[levelNum]);
+  const plan = LEVELS[levelNum];
+  widenLevelBridgeChasms(levelNum, plan);
+  ORIGINAL_REWARD_ROUTES[levelNum] = structuredClone(plan);
+  expandGroundLevel(levelNum, plan);
 }
 
 export const CHARACTER_FEEL: Record<CharacterId, {

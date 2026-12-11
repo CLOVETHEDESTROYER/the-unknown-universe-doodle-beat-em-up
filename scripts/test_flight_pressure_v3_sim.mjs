@@ -5,19 +5,20 @@ import {fileURLToPath} from 'node:url';
 
 const out=new URL('../output/flight-pressure-v3/simulation/',import.meta.url);
 await fs.mkdir(out,{recursive:true});
-await build({entryPoints:['gameplay/flightCombat.ts','gameplay/flight.ts'],bundle:true,platform:'node',format:'esm',outdir:fileURLToPath(out),outExtension:{'.js':'.mjs'},logLevel:'silent'});
+await build({entryPoints:['gameplay/flightCombat.ts','gameplay/flight.ts','gameplay/flightRoute.ts'],bundle:true,platform:'node',format:'esm',outdir:fileURLToPath(out),outExtension:{'.js':'.mjs'},logLevel:'silent'});
 const {FLIGHT_WAVES,createCombat,resetCombat,stepCombat,flightChargeEnd}=await import(new URL('flightCombat.mjs',out));
 const {createFlight,stepFlight,damageShip}=await import(new URL('flight.mjs',out));
+const {PURSUER_START,PURSUER_CHECKPOINT,FLIGHT_CHECKPOINTS}=await import(new URL('flightRoute.mjs',out));
 const host=(difficulty='EASY')=>({x:240,y:300,bank:0,clock:0,distance:0,checkpoint:0,hull:100,score:0,difficulty,phase:'flight'});
 const evidence=[];
 assert.equal(FLIGHT_WAVES.length,13);
 assert.equal(FLIGHT_WAVES.reduce((n,w)=>n+w.ys.length,0),28);
-assert(FLIGHT_WAVES.every((w,i)=>!i||(w.at-FLIGHT_WAVES[i-1].at)/230<5.5));
+assert(FLIGHT_WAVES.every((w,i)=>!i||(w.at-FLIGHT_WAVES[i-1].at)/230<7.5));
 
 for(const difficulty of ['EASY','HARD','X-GOD']){
   const s=host(difficulty),c=createCombat(),seen=new Map(),shots=new Map();let maxActive=0,maxBolts=0;
-  const tick=(ms=1000/120)=>{s.clock+=ms;s.distance=Math.min(15400,s.distance+230*ms/1000);stepCombat(s,c,ms,false,()=>false,[]);};
-  while(s.distance<15400){
+  const tick=(ms=1000/120)=>{s.clock+=ms;s.distance=Math.min(PURSUER_START,s.distance+230*ms/1000);stepCombat(s,c,ms,false,()=>false,[]);};
+  while(s.distance<PURSUER_START){
     tick();maxActive=Math.max(maxActive,c.enemies.length);maxBolts=Math.max(maxBolts,c.bolts.length);
     for(const e of c.enemies){
       if(e.kind==='pursuer')continue;
@@ -95,25 +96,25 @@ for(const kind of ['scout','interceptor','gunship','prism']){
 }
 
 // Retry credits stay stable; a checkpoint resumes its next wave without an instant pile-up.
-for(const checkpoint of [0,6000,11500,15300]){
+for(const checkpoint of FLIGHT_CHECKPOINTS){
   const s=host(),c=createCombat();s.distance=checkpoint;c.defeated=['0:0'];resetCombat(c,checkpoint);
   stepCombat(s,c,10,false,()=>false,[]);assert.equal(c.enemies.length,0);
-  s.distance=checkpoint===15300?15400:FLIGHT_WAVES.find(w=>w.at>checkpoint).at;
+  s.distance=checkpoint===PURSUER_CHECKPOINT?PURSUER_START:FLIGHT_WAVES.find(w=>w.at>checkpoint).at;
   s.clock+=10;stepCombat(s,c,10,false,()=>false,[]);
   assert(c.enemies.length>0);assert(!c.enemies.some(e=>e.id==='0:0'));
 }
 // A finale entered from a direct checkpoint never respawns old waves, even on a large time step.
 {
-  const s=host(),c=createCombat();s.distance=15400;stepCombat(s,c,10,false,()=>false,[]);
+  const s=host(),c=createCombat();s.distance=PURSUER_START;stepCombat(s,c,10,false,()=>false,[]);
   assert.deepEqual(c.enemies.map(e=>e.kind),['pursuer']);
 }
 // Natural flight progression, fatal cleanup and checkpoint restart use the real integration.
 {
   const s=createFlight(3,0,'EASY',20261016);s.invincible=true;
-  for(let n=0;n<7800&&!s.combat.finaleStarted;n++)stepFlight(s,10,{x:0,y:0});
-  assert(s.combat.finaleStarted);assert.equal(s.checkpoint,15300);assert(s.combat.spawnedWaves.length===13);
+  for(let n=0;n<9500&&!s.combat.finaleStarted;n++)stepFlight(s,10,{x:0,y:0});
+  assert(s.combat.finaleStarted);assert.equal(s.checkpoint,PURSUER_CHECKPOINT);assert(s.combat.spawnedWaves.length===13);
   s.invincible=false;s.invulnerableUntil=0;assert(damageShip(s,100));assert.equal(s.phase,'respawn');assert.equal(s.combat.enemies.length,0);assert.equal(s.combat.bolts.length,0);
-  stepFlight(s,1200,{x:0,y:0});assert.equal(s.phase,'flight');assert.equal(s.distance,15300);
+  stepFlight(s,1200,{x:0,y:0});assert.equal(s.phase,'flight');assert.equal(s.distance,PURSUER_CHECKPOINT);
   for(let n=0;n<50;n++)stepFlight(s,10,{x:0,y:0});assert.equal(s.combat.enemies.length,1);assert.equal(s.combat.enemies[0].kind,'pursuer');
 }
 await fs.writeFile(new URL('results.json',out),JSON.stringify({passed:true,evidence,verticalWarnings:true,committedCharges:true,rewards:true,checkpoints:true,finale:true},null,2));

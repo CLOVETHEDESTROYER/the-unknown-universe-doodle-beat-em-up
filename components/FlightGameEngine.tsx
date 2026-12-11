@@ -11,6 +11,8 @@ import { FINAL_LEVEL, FLIGHT_LEVEL } from '../campaign';
 import type { CharacterId, DifficultyMode, GameStats } from '../types';
 import { createFlight, damageShip, FLIGHT_BEACONS, FLIGHT_END, rockX, rockY, stepFlight } from '../gameplay/flight';
 import { resetCombat, shipMuzzles, FLIGHT_WAVES, flightChargeEnd, flightEnemyMuzzle } from '../gameplay/flightCombat';
+import { CAMPAIGN_LAYOUT_VERSION } from '../gameplay/campaignRouteCoordinates';
+import { FLIGHT_CHECKPOINTS, FLIGHT_CORE_TUTORIAL_END, FLIGHT_COSMIC_FADE_END, FLIGHT_COSMIC_FADE_START, FLIGHT_LANDING_APPROACH, FLIGHT_MID_CHECKPOINTS, FLIGHT_ORBIT_START, FLIGHT_VOID_START, restoredFlightCheckpoint } from '../gameplay/flightRoute';
 import { PURSUER_CHECKPOINT, PURSUER_PHASE_NAMES, pursuerAttackHint, pursuerSweepPoint } from '../gameplay/flightPursuer';
 import { FLIGHT_WEAPONS, FLIGHT_WEAPON_PICKUPS, weaponPickupY } from '../gameplay/flightWeapons';
 import { FLIGHT_PARALLAX, flightSpeedStreaks } from '../gameplay/flightVisuals';
@@ -58,13 +60,14 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     state.invincible=selectedCharacterId==='zgod';
     const saved=initialStats.flightSave;
     if(saved){
-      state.checkpoint=state.distance=state.travel=saved.checkpoint;
+      const checkpoint = restoredFlightCheckpoint(saved.checkpoint, saved.layoutVersion) ?? 0;
+      state.checkpoint=state.distance=state.travel=checkpoint;
       state.hull=initialStats.health;
       state.checkpointWeapon=state.combat.weapon=saved.weapon;
       state.weaponHits=saved.hits;
       state.collectedWeapons=[...saved.collectedWeapons];state.checkpointWeapons=[...saved.collectedWeapons];
       state.collected=[...saved.collected];
-      if(saved.checkpoint>0){state.phase='flight';state.x=240;state.y=295;state.invulnerableUntil=2500;resetCombat(state.combat,saved.checkpoint);state.combat.weapon=saved.weapon;}
+      if(checkpoint>0){state.phase='flight';state.x=240;state.y=295;state.invulnerableUntil=2500;resetCombat(state.combat,checkpoint);state.combat.weapon=saved.weapon;}
     }
     if(params.get('flightFinale')==='1'){
       state.phase='flight';state.distance=state.travel=state.checkpoint=PURSUER_CHECKPOINT;
@@ -73,7 +76,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       const pickup=FLIGHT_WEAPON_PICKUPS.find(p=>p.weapon===params.get('weaponPreview'));
       if(pickup){
         state.phase='flight';state.distance=state.travel=Math.max(0,pickup.distance-900);
-        state.checkpoint=state.distance>=6000?6000:0;state.x=240;state.y=295;state.invulnerableUntil=2500;
+        state.checkpoint=[...FLIGHT_MID_CHECKPOINTS].reverse().find(point => state.distance >= point) ?? 0;state.x=240;state.y=295;state.invulnerableUntil=2500;
         resetCombat(state.combat,state.distance);
       }
     }else if(params.get('shipDeathPreview')==='1'){
@@ -142,7 +145,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       lastSync=signature;
       callbacks.current.onStatsUpdate({activeBossId,isDying:state.phase==='respawn'||state.phase==='dying',
         supplyCrates:supplyCrateState,
-        flightSave:{checkpoint:state.checkpoint,weapon:state.combat.weapon,hits:state.weaponHits,collectedWeapons:[...state.collectedWeapons],collected:[...state.collected],seed:state.asteroidSeed},health:state.hull,lives:state.lives,score:state.score,
+        flightSave:{checkpoint:state.checkpoint,layoutVersion:CAMPAIGN_LAYOUT_VERSION,weapon:state.combat.weapon,hits:state.weaponHits,collectedWeapons:[...state.collectedWeapons],collected:[...state.collected],seed:state.asteroidSeed},health:state.hull,lives:state.lives,score:state.score,
         monstersDefeated:initialStats.monstersDefeated+state.combat.defeated.length,isGameOver:state.phase==='gameover'});
     }
     function tick(ms:number){
@@ -259,9 +262,9 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       const flying=state.phase==='flight';
       supplyCrates?.draw(state);
       const ending=['landing','disembark','complete'].includes(state.phase);
-      const departure=state.phase==='boarding'?0:state.phase==='launch'?state.phaseMs/1900*.3:Math.min(1,.3+state.distance/1800);
-      const cosmic=ending?1:Phaser.Math.Clamp((state.distance-3500)/3000,0,1);
-      const approach=ending?1:state.combat.finaleDefeated?Phaser.Math.Clamp((state.distance-16500)/500,0,1):0;
+      const departure=state.phase==='boarding'?0:state.phase==='launch'?state.phaseMs/1900*.3:Math.min(1,.3+state.distance/FLIGHT_CORE_TUTORIAL_END);
+      const cosmic=ending?1:Phaser.Math.Clamp((state.distance-FLIGHT_COSMIC_FADE_START)/(FLIGHT_COSMIC_FADE_END-FLIGHT_COSMIC_FADE_START),0,1);
+      const approach=ending?1:state.combat.finaleDefeated?Phaser.Math.Clamp((state.distance-FLIGHT_LANDING_APPROACH)/(FLIGHT_END-FLIGHT_LANDING_APPROACH),0,1):0;
       const offset=state.travel;
       const gutter=(viewport.width-1024)/2;
       scene.cameras.main.setScroll(-gutter,0);
@@ -336,17 +339,17 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         :flying&&state.clock-state.weaponChangedAt<1900?`${weapon.name.toUpperCase()}  •  ${weapon.description}`
         :state.phase==='boarding'?`${hero.name} — boarding for the Dread Planet`
         :state.phase==='launch'?'LIFT OFF!  Arrow keys / WASD: steer'
-        :state.phase==='disembark'?`FLIGHT CLEAR — ${state.collected.length}/10 BEACONS • ${state.combat.defeated.length} SHIPS`
+        :state.phase==='disembark'?`FLIGHT CLEAR — ${state.collected.length}/${FLIGHT_BEACONS.length} BEACONS • ${state.combat.defeated.length} SHIPS`
         :ending?'DREAD PLANET — landing approach'
         :state.clock<checkpointNotice?state.checkpoint===PURSUER_CHECKPOINT?'FINAL CHECKPOINT — HULL +25':'CHECKPOINT — flight route saved'
         :state.clock<state.combat.waveNoticeUntil?state.combat.waveName
-        :state.distance<1800?'WEAPON CORES  •  Fly into a colored core to equip it'
-        :state.distance<5000?'CANOPY CLIMB  •  Follow the gold beacons'
-        :state.distance<11500?'HIGH ORBIT  •  Find the gaps between rocks'
+        :state.distance<FLIGHT_CORE_TUTORIAL_END?'WEAPON CORES  •  Fly into a colored core to equip it'
+        :state.distance<FLIGHT_ORBIT_START?'CANOPY CLIMB  •  Follow the gold beacons'
+        :state.distance<FLIGHT_VOID_START?'HIGH ORBIT  •  Find the gaps between rocks'
         :'VOID APPROACH  •  Dread Planet ahead');
       route.clear().fillStyle(0x17203b,.8).fillRoundedRect(744,ROUTE_HUD_TOP,248,13,6);
       route.fillStyle(0xf7ce76,1).fillRoundedRect(747,ROUTE_HUD_TOP+3,Math.max(5,242*Math.min(1,state.distance/FLIGHT_END)),7,3);
-      for(const cp of [6000,11500,PURSUER_CHECKPOINT])route.lineStyle(2,0xf6f0c4,1).lineBetween(747+242*cp/FLIGHT_END,ROUTE_HUD_TOP-2,747+242*cp/FLIGHT_END,ROUTE_HUD_TOP+16);
+      for(const cp of FLIGHT_CHECKPOINTS.slice(1))route.lineStyle(2,0xf6f0c4,1).lineBetween(747+242*cp/FLIGHT_END,ROUTE_HUD_TOP-2,747+242*cp/FLIGHT_END,ROUTE_HUD_TOP+16);
       const showCombo=flying&&flightCombo>=2&&state.clock<=flightComboUntil;
       if(comboBurst&&comboText){
         comboBurst.setVisible(showCombo);
@@ -747,7 +750,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     window.addEventListener('keydown',toggle);
     const read=()=>JSON.stringify({coordinateSystem:'screen origin top-left; x right, y down; course scrolls left',engine:'flight',viewport:{...viewport,combatWidth:1024},
       mode:state.phase==='gameover'?'gameover':paused.current?'paused':state.phase,level:FLIGHT_LEVEL,chapter:'STARBREAK RUN',
-      section:state.distance<5000?'Canopy Climb':state.distance<11500?'High Orbit':'Void Approach',failedAssets,
+      section:state.distance<FLIGHT_ORBIT_START?'Canopy Climb':state.distance<FLIGHT_VOID_START?'High Orbit':'Void Approach',failedAssets,
       selectedCharacter:{id:selectedCharacterId,name:hero.name},
       supplyCrates:supplyCrates?.read(state)??[],
       boardingVisual:{visible:walker?.visible??false,iceGauntlets:frostXgod,texture:walker?.texture.key??null,scale:walker?.scaleY??0},
@@ -760,9 +763,9 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       visualMotion:{parallax:FLIGHT_PARALLAX,streaks:state.phase==='flight'?34:0,cloudOffset:state.travel*FLIGHT_PARALLAX.clouds,starTravel:state.travel+state.clock*.08},
       flight:{phase:state.phase,phaseMs:Math.round(state.phaseMs),distance:Math.round(state.distance),travel:Math.round(state.travel),endDistance:FLIGHT_END,checkpoint:state.checkpoint,beacons:state.collected.length,
         finaleStarted:state.combat.finaleStarted,finaleDefeated:state.combat.finaleDefeated,asteroidSeed:state.asteroidSeed,totalAsteroids:state.rocks.length,destroyedAsteroidIds:state.rocks.filter(r=>r.hp<=0).map(r=>r.id)},
-      checkpoint:{x:state.checkpoint,index:state.checkpoint===PURSUER_CHECKPOINT?3:state.checkpoint===11500?2:state.checkpoint===6000?1:0},progress:{score:state.score,levelEndX:FLIGHT_END},
+      checkpoint:{x:state.checkpoint,index:FLIGHT_CHECKPOINTS.indexOf(state.checkpoint)},progress:{score:state.score,levelEndX:FLIGHT_END},
       obstacles:state.rocks.filter(r=>r.hp>0&&rockX(r,state.clock,state.distance)>-150&&rockX(r,state.clock,state.distance)<1350).map(r=>({id:r.id,x:Math.round(rockX(r,state.clock,state.distance)),y:Math.round(rockY(r,state.clock)),radius:r.radius,hp:r.hp,maxHp:r.maxHp})),
-      beacons:FLIGHT_BEACONS.map((b,id)=>({...b,id,x:b.distance-state.distance,collected:state.collected.includes(id)})),
+      beacons:FLIGHT_BEACONS.map((b,id)=>({...b,id,x:b.distance-state.distance,collected:state.collected.includes(id)})).sort((a,b)=>a.distance-b.distance),
       powerups:{swordUnlocked:initialStats.swordUnlocked,hasFlameSword:initialStats.hasFlameSword,swordDurability:initialStats.swordDurability,gravityCoreUnlocked:initialStats.gravityCoreUnlocked},
       celebration:flightVictory?.read(),
       workshopBuddy:{id:buddy,...buddyHelp},

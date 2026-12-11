@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
-import { shiftBridgeX } from "./bridgeChasms";
+import { authoredGroundX } from "./campaignRouteCoordinates";
 import type { MiniBossDamageSource } from "./miniBosses";
 import { spawnShellCasing, type AimVector } from "./metalSlugCombat";
 
@@ -17,9 +17,9 @@ export function doodleSlugForLevel(level: number): DoodleSlugPlan | null {
   const mk = (id: string, x: number, floor: number, siegeEndX: number): DoodleSlugPlan => ({
     id,
     level,
-    x: shiftBridgeX(level, x),
+    x: authoredGroundX(level, x),
     floor,
-    siegeEndX: shiftBridgeX(level, siegeEndX)
+    siegeEndX: authoredGroundX(level, siegeEndX)
   });
   // Parked right at the entrance of each level's Armored War-Machine Mini-Boss courtyard!
   if (level === 1) return mk("l1-doodle-slug", 5430, 480, 7020);

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { DifficultyMode } from "../types";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
-import { shiftBridgeX } from "./bridgeChasms";
+import { authoredGroundX } from "./campaignRouteCoordinates";
 import { difficultyCombatTuning } from "./metalSlugCombat";
 
 export interface MiniBossPlan {
@@ -25,9 +25,9 @@ export type MiniBossDamageSource = "small" | "ap" | "mortar" | "blast" | "kamika
 export function miniBossForLevel(level: number): MiniBossPlan | null {
   const applyShift = (plan: MiniBossPlan): MiniBossPlan => ({
     ...plan,
-    x: shiftBridgeX(level, plan.x),
-    minX: shiftBridgeX(level, plan.minX),
-    maxX: shiftBridgeX(level, plan.maxX)
+    x: authoredGroundX(level, plan.x),
+    minX: authoredGroundX(level, plan.minX),
+    maxX: authoredGroundX(level, plan.maxX)
   });
   if (level === 1) {
     return applyShift({

@@ -3,11 +3,13 @@ import {playSfx} from '../audio/gameAudio';
 import type {FlightState} from './flight';
 import type {SupplyCrateSave} from './supplyCrates';
 
+import { flightRouteDistance } from './flightRoute';
+
 export const FLIGHT_SUPPLY_PLANS=[
   {id:'l5-spread',distance:2600,reward:'spread' as const},
   {id:'l5-health',distance:8200,reward:'health' as const},
   {id:'l5-homing',distance:13200,reward:'homing' as const}
-];
+].map(crate => ({ ...crate, distance: flightRouteDistance(crate.distance) }));
 /** Flight uses the same one-time crate ledger but ship bolts and ship rewards,
  * not ground Arcade bodies. Boxes descend into the ship's reachable lane. */
 export class FlightSupplyCrates {

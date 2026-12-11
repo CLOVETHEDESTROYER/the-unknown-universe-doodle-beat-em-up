@@ -1,5 +1,6 @@
 import {regularEnemyHealth} from './enemyBalance';
 import type { DifficultyMode } from '../types';
+import { flightRouteDistance } from './flightRoute';
 import { PURSUER_ID, PURSUER_START, startPursuer, stepPursuer } from './flightPursuer';
 import type { PursuerMove } from './flightPursuer';
 import { FLIGHT_WEAPONS } from './flightWeapons';
@@ -34,7 +35,8 @@ export interface FlightCombat {
 }
 export interface CombatHost {x:number;y:number;bank:number;clock:number;distance:number;checkpoint:number;hull:number;score:number;difficulty:DifficultyMode;phase:string;invincible?:boolean}
 type Host=CombatHost;
-export const FLIGHT_WAVES:{at:number;kind:EnemyKind;ys:number[];name:string;entry?:FlightEntry}[]=[
+type FlightWave = { at: number; kind: EnemyKind; ys: number[]; name: string; entry?: FlightEntry };
+const originalWaves: FlightWave[] = [
   {at:650,kind:'scout',ys:[210,300,390],name:'SCOUT FORMATION — OPEN FIRE!'},
   {at:1850,kind:'scout',ys:[215,325],entry:'above',name:'SCOUTS ABOVE — WATCH THE TOP EDGE'},
   {at:3100,kind:'interceptor',ys:[215,410],name:'INTERCEPTORS — LEAVE THE MARK'},
@@ -49,6 +51,8 @@ export const FLIGHT_WAVES:{at:number;kind:EnemyKind;ys:number[];name:string;entr
   {at:13550,kind:'prism',ys:[230,365],entry:'above',name:'PRISM RAYS ABOVE — WATCH THE LASERS'},
   {at:14650,kind:'scout',ys:[210,310,410],name:'LAST DEFENSE — PUSH THROUGH!'}
 ];
+export const FLIGHT_WAVES = originalWaves.map(wave => ({ ...wave, at: flightRouteDistance(wave.at) }));
+
 export function createCombat():FlightCombat {
   return {enemies:[],bolts:[],effects:[],repairs:[],spawnedWaves:[],defeated:[],nextId:1,nextShotAt:0,
     shotsFired:0,hits:0,guardedHits:0,rockBlocks:0,rockHits:0,rocksDestroyed:0,enemyShots:0,repairsCollected:0,waveNoticeUntil:0,waveName:'',finaleStarted:false,finaleDefeated:false,weapon:'twin'};

@@ -17,7 +17,7 @@ import {
   spawnShellCasing
 } from '../gameplay/metalSlugCombat';
 import { InteractiveSetPiecesRuntime } from '../gameplay/interactiveSetPieces';
-import { shiftBridgeX } from '../gameplay/bridgeChasms';
+import { authoredGroundX, expandGroundX, CAMPAIGN_LAYOUT_VERSION } from '../gameplay/campaignRouteCoordinates';
 import { LevelOneControlHints } from '../gameplay/controlHints';
 import {HeroMotion,loadHeroMotion,ensureHeroMotion,motionAttachment} from '../gameplay/heroMotion';
 import { readVirtualControls } from '../gameplay/controlPreferences';
@@ -132,7 +132,7 @@ import {
   BOSS_MOVES,
   CHARACTER_FEEL,
   ENEMY_BODY_PROFILES,
-  LEVELS,
+  LEVELS, ORIGINAL_REWARD_ROUTES,
   levelKey,
   pointValueForPickup,
   type BossId,
@@ -300,18 +300,18 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     // Replace existing patrols inside the set pieces, keeping total pressure readable.
     if (currentLevel === 1) {
-      const crumbleStart = shiftBridgeX(1, 10520);
+      const crumbleStart = authoredGroundX(1, 10520);
       level.platforms = level.platforms.filter(p => !(p.x === crumbleStart && p.y === 480));
       level.crumblingPlatforms = [...(level.crumblingPlatforms ?? []),
         {x:crumbleStart,y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
-        {x:shiftBridgeX(1, 10690),y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
-        {x:shiftBridgeX(1, 10860),y:480,w:180,h:42,crumbleMs:950,restoreMs:3800}];
-      const runoutMin = shiftBridgeX(1, 10150);
-      const runoutMax = shiftBridgeX(1, 11100);
+        {x:authoredGroundX(1, 10690),y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
+        {x:authoredGroundX(1, 10860),y:480,w:180,h:42,crumbleMs:950,restoreMs:3800}];
+      const runoutMin = authoredGroundX(1, 10150);
+      const runoutMax = authoredGroundX(1, 11100);
       level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<runoutMin||e.x>runoutMax);
     }
-    if (currentLevel === 2) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<shiftBridgeX(2, 1900)||e.x>shiftBridgeX(2, 3120));
-    if (currentLevel === 4) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<shiftBridgeX(4, 9680)||e.x>shiftBridgeX(4, 10660));
+    if (currentLevel === 2) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<authoredGroundX(2, 1900)||e.x>authoredGroundX(2, 3120));
+    if (currentLevel === 4) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<authoredGroundX(4, 9680)||e.x>authoredGroundX(4, 10660));
     // Replace two existing ground placements; keep the opening grunt and all bounce lessons.
     const uniqueKind=UNIQUE_LEVEL_ENEMY[currentLevel];
     const candidates=level.enemies.filter(e=>e.kind!=='boss'&&e.kind!=='walker'&&e.kind!==uniqueKind&&!e.bounceLane&&e.y>=440);
@@ -326,7 +326,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     // Spread a few tire throwers across the campaign by replacing existing
     // ground patrols after the level-specific roster has been assembled.
-    const rimRuntLocations:Partial<Record<number,number[]>>={1:[shiftBridgeX(1, 8180)],2:[shiftBridgeX(2, 7620)],4:[shiftBridgeX(4, 8220)]};
+    const rimRuntLocations:Partial<Record<number,number[]>>={1:[authoredGroundX(1, 8180)],2:[authoredGroundX(2, 7620)],4:[authoredGroundX(4, 8220)]};
     for(const x of rimRuntLocations[currentLevel]??[]){
       const plan=level.enemies.find(enemy=>enemy.x===x&&enemy.kind!=='boss');
       if(plan)plan.kind='bumper';
@@ -356,6 +356,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let nativeCombat:TurkeyKingCombat|KillerKlauseCombat|null=null;
     let christmasSnow:ChristmasSnow|null=null;
     let platformRoute:PlatformRouteRuntime|null=null;
+    const extraPlatformRoutes: PlatformRouteRuntime[] = [];
     let platformRouteCamera=false;
     let regentRifts:RegentRiftEffects|null=null;
     let regentResumePending=false;
@@ -451,11 +452,19 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let playerLives = initialLives;
     let currentScore = initialScore;
     let currentSouls = initialSouls;
-    const collectedGems=new Set(initialCollectedGems?.level===currentLevel?initialCollectedGems.ids:[]);
+    const collectedGems = new Set(initialCollectedGems?.level === currentLevel
+      ? initialCollectedGems.ids.map(id => {
+        if (initialCollectedGems.layoutVersion === CAMPAIGN_LAYOUT_VERSION) return id;
+        const [x, y] = id.split(',').map(Number);
+        return `${expandGroundX(currentLevel, x)},${y}`;
+      }) : []);
     let currentKills = initialMonstersDefeated;
     let checkpoint = { x: level.spawn.x, y: getPlatformStandY(level.spawn.x) ?? level.spawn.y };
-    let checkpointIndex = initialCheckpoint?.level === currentLevel && Number.isInteger(initialCheckpoint.index)
-      && initialCheckpoint.index >= 0 && initialCheckpoint.index < level.checkpoints.length ? initialCheckpoint.index : -1;
+    let checkpointIndex = -1;
+    if (initialCheckpoint?.level === currentLevel && initialCheckpoint.index >= 0) {
+      const id = initialCheckpoint.id ?? `original-${initialCheckpoint.index}`;
+      checkpointIndex = level.checkpoints.findIndex(point => point.id === id);
+    }
     if (checkpointIndex >= 0) {
       const point = level.checkpoints[checkpointIndex];
       checkpoint = { x: point.x, y: getPlatformStandY(point.x) ?? point.y };
@@ -535,10 +544,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let powerUses=0,powerHits=0,clearedBolts=0,icicleSplinters=0,snowglobeShatters=0,lastPowerAt=-9999,emberUntil=-9999,emberDirection=1;
     let emberRemaining=0,emberClockAt=-9999;
     const emberTargets=new Set<Phaser.Physics.Arcade.Sprite>();
-    const routePowers=isNativeHero?[]:powerupRoute(currentLevel,level);
-    const gunUpgradePlans=isNativeHero?[]:gunUpgradeRoute(level,routePowers).map(p=>
+    const rewardRoute = ORIGINAL_REWARD_ROUTES[currentLevel];
+    const originalPowers = isNativeHero ? [] : powerupRoute(currentLevel, rewardRoute);
+    const moveReward = <T extends { x: number }>(reward: T): T => ({ ...reward, x: expandGroundX(currentLevel, reward.x) });
+    const routePowers = originalPowers.map(moveReward);
+    const originalGunUpgrades = isNativeHero ? [] : gunUpgradeRoute(rewardRoute, originalPowers);
+    const gunUpgradePlans=originalGunUpgrades.map(moveReward).map(p=>
       currentLevel===1&&p.mode==='rapid'?{...p,x:880,y:418}:p);
-    const cratePlans=supplyCratePlans(currentLevel,level.endX,level,[...routePowers,...gunUpgradePlans]);
+    const cratePlans = supplyCratePlans(currentLevel, rewardRoute.endX, rewardRoute,
+      [...originalPowers, ...originalGunUpgrades]).map(moveReward);
     const gunStations:Array<{mode:GunUpgradeId;x:number;y:number;nextAt:number;sprite:Phaser.Physics.Arcade.Sprite;label:Phaser.GameObjects.Text}>=[];
     const availablePowers=(['blaster','sword','frost','ember','storm'] as EquippedPowerup[])
       .filter(id=>POWERUPS[id].level<=currentLevel||equipment.active===id);
@@ -556,12 +570,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       onStatsUpdateRef.current({
         isDying: (!isXGod || useDrawnXGod) && isRespawning,
         activeBossId,
-        campaignCheckpoint: {level: currentLevel, index: checkpointIndex},
+        campaignCheckpoint: {level: currentLevel, index: checkpointIndex, id: level.checkpoints[checkpointIndex]?.id, layoutVersion: CAMPAIGN_LAYOUT_VERSION},
         completedEncounters: [...completedEncounters],
         supplyCrates:supplyCrateState,
         score: currentScore,
         souls: currentSouls,
-        collectedGems:{level:currentLevel,ids:[...collectedGems]},
+        collectedGems:{level:currentLevel,layoutVersion:CAMPAIGN_LAYOUT_VERSION,ids:[...collectedGems]},
         monstersDefeated: currentKills,
         health: playerHealth,
         lives: playerLives,
@@ -946,7 +960,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         bossGuardVisual = scene.add.graphics().setDepth(17);
       }
       level.springPads?.forEach((plan) => addSpringPad(scene, plan));
-      if (currentLevel === 4) scene.add.text(shiftBridgeX(4, 2940), 305, "JUMP ONTO THE RUINS", {
+      if (currentLevel === 4) scene.add.text(authoredGroundX(4, 2940), 305, "JUMP ONTO THE RUINS", {
         fontFamily: "Gochi Hand, sans-serif", fontSize: "20px", color: "#f8d7f0", stroke: "#342537", strokeThickness: 4
       }).setDepth(7);
       const firstBounceTarget = level.enemies.find(enemy => enemy.bounceLane);
@@ -1115,6 +1129,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       level.crumblingPlatforms?.forEach(plan=>addCrumblingPlatform(scene,plan));
       level.timedVents?.forEach(plan=>addTimedVent(scene,plan));
       if(level.platformRoute)platformRoute=new PlatformRouteRuntime(scene,level.platformRoute,player,currentLevel,()=>damagePlayer(scene,12,false));
+      for (const route of level.extraPlatformRoutes ?? []) {
+        extraPlatformRoutes.push(new PlatformRouteRuntime(scene, route, player, currentLevel, () => damagePlayer(scene, 12, false)));
+      }
       routeEncounters = encounterPlans.map(plan => new RouteEncounterRuntime(scene, plan, {
         player,
         gate: locked => {
@@ -1156,13 +1173,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         },
         collapse: elapsed => {
           // Falling follows behind the player with an initial warning, never ahead.
-          for (const ledge of crumbleLedges.filter(l=>l.plan.x>=7520&&l.plan.x<8040)) {
-            if (elapsed >= 4200+(ledge.plan.x-7520)*5 && player.x>ledge.plan.x+ledge.plan.w+30 && ledge.state.phase==='ready') {
+          const runoutStart = authoredGroundX(1, 10520);
+          const runoutEnd = authoredGroundX(1, 11040);
+          for (const ledge of crumbleLedges.filter(l => l.plan.x >= runoutStart && l.plan.x < runoutEnd)) {
+            if (elapsed >= 4200+(ledge.plan.x-runoutStart)*5 && player.x>ledge.plan.x+ledge.plan.w+30 && ledge.state.phase==='ready') {
               ledge.state.phase='shaking';ledge.state.elapsed=0;
             }
           }
         },
-        onFerry: () => lifts.some(({plan:lift,body}) => lift.x===7260 && player.body!.right>body.left && player.body!.left<body.right
+        onFerry: () => lifts.some(({plan:lift,body}) => plan.kind==='ferry' && lift.x>=plan.entry && lift.x<plan.exit && player.body!.right>body.left && player.body!.left<body.right
           && Math.abs(player.body!.bottom-body.top)<8 && (player.body as Phaser.Physics.Arcade.Body).velocity.y>=-20)
       }, completedEncounters.has(plan.id)||Boolean(plan.gate&&checkpoint.x>plan.gate.x), viewport.width, Math.min(gameContainerRef.current!.clientWidth/viewport.width,gameContainerRef.current!.clientHeight/viewport.height)));
       scene.cameras.main.startFollow(player, true, 0.12, 0.12, 0, 45);
@@ -1672,7 +1691,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
 
       const course=level.platformRoute;
-      const followHeights=!bossArenaCameraLocked&&Boolean(course&&player.x>=course.start-80&&player.x<=course.start+course.length+80);
+      const followHeights = !bossArenaCameraLocked && [course, ...(level.extraPlatformRoutes ?? [])]
+        .some(route => route && player.x >= route.start - 80 && player.x <= route.start + route.length + 80);
       if(followHeights!==platformRouteCamera){
         platformRouteCamera=followHeights;
         // Keep the full hero visible above the high route; the arena retains its fixed frame.
@@ -2348,6 +2368,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     function updateGroundObstacles(scene:Phaser.Scene,delta:number){
       if(hitStopActive)return;
       platformRoute?.update(delta);
+      for (const route of extraPlatformRoutes) route.update(delta);
       const rider=player.body as Phaser.Physics.Arcade.Body;
       for(const ledge of crumbleLedges){
         const {plan,state,body,art,cracks}=ledge;

@@ -1,3 +1,6 @@
+import { CAMPAIGN_LAYOUT_VERSION } from './campaignRouteCoordinates';
+import { restoredFlightCheckpoint } from './flightRoute';
+import { FLIGHT_BEACONS } from './flight';
 import {BOOST_IDS} from './chestDiscoveries';
 import { isEncounterId } from './routeEncounters';
 import { isSupplyCrateId } from './supplyCrates';
@@ -38,7 +41,7 @@ export function parseCampaignSave(raw: string | null, defaults: GameStats, allow
       const g=s.collectedGems;
       if(!g||!Number.isInteger(g.level)||g.level<1||g.level>6||!Array.isArray(g.ids)||g.ids.length>2000
         ||!g.ids.every((id:unknown)=>typeof id==='string'&&id.length<80&&/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(id)))return null;
-      if(g.level===s.level)stats.collectedGems={level:g.level,ids:[...new Set<string>(g.ids)]};
+      if(g.level===s.level)stats.collectedGems={level:g.level,layoutVersion:g.layoutVersion===CAMPAIGN_LAYOUT_VERSION?CAMPAIGN_LAYOUT_VERSION:undefined,ids:[...new Set<string>(g.ids)]};
     }
     if (!s.equipment || !isPowerup(s.equipment.active) || !Number.isFinite(s.equipment.hits) || !Array.isArray(s.equipment.unlocked)) return null;
     stats.equipment = restoreLoadout(s.equipment, 'hands');
@@ -57,11 +60,16 @@ export function parseCampaignSave(raw: string | null, defaults: GameStats, allow
       stats.completedEncounters = [...new Set<string>(s.completedEncounters)];
     }
     const cp = s.campaignCheckpoint;
-    if (cp && cp.level === s.level && Number.isInteger(cp.index) && cp.index >= -1 && cp.index < 100) stats.campaignCheckpoint = {level:cp.level,index:cp.index};
+    if (cp && cp.level === s.level && Number.isInteger(cp.index) && cp.index >= -1 && cp.index < 100) stats.campaignCheckpoint = {
+      level:cp.level,index:cp.index,
+      id:cp.layoutVersion===CAMPAIGN_LAYOUT_VERSION && typeof cp.id==='string' && /^(original|extension)-\d{1,2}$/.test(cp.id) ? cp.id : undefined,
+      layoutVersion:cp.layoutVersion===CAMPAIGN_LAYOUT_VERSION ? CAMPAIGN_LAYOUT_VERSION : undefined,
+    };
     const f = s.flightSave;
     if (s.level === 5 && f) {
-      if (![0,6000,11500,15300].includes(f.checkpoint) || !['twin','spread','lance','homing'].includes(f.weapon) || !Number.isInteger(f.hits) || f.hits < 0 || f.hits > 3 || !Number.isInteger(f.seed) || f.seed < 0 || f.seed > 4294967295 || !Array.isArray(f.collectedWeapons) || !f.collectedWeapons.every((n:unknown)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<6) || !Array.isArray(f.collected) || !f.collected.every((n:unknown)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<10)) return null;
-      stats.flightSave = f;
+      const checkpoint = restoredFlightCheckpoint(f.checkpoint, f.layoutVersion);
+      if (checkpoint === null || !['twin','spread','lance','homing'].includes(f.weapon) || !Number.isInteger(f.hits) || f.hits < 0 || f.hits > 3 || !Number.isInteger(f.seed) || f.seed < 0 || f.seed > 4294967295 || !Array.isArray(f.collectedWeapons) || !f.collectedWeapons.every((n:unknown)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<6) || !Array.isArray(f.collected) || !f.collected.every((n:unknown)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<FLIGHT_BEACONS.length)) return null;
+      stats.flightSave = {...f, checkpoint, layoutVersion: CAMPAIGN_LAYOUT_VERSION};
     }
     if (save.story !== null && (typeof save.story !== 'string' || !Object.hasOwn(STORY_CHAPTERS,save.story) || save.story === 'level6' && !allowCompleted)) return null;
     if (save.story && (save.story === 'prologue'||save.story === 'christmas' ? s.level !== 1 : save.story === 'level6' ? s.level !== 6 || !s.isVictory : s.level !== Number(save.story.slice(5)) + 1)) return null;

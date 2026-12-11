@@ -1,5 +1,5 @@
 import type { GroundFoe } from './enemyMotion';
-import { shiftBridgeX } from './bridgeChasms';
+import { authoredGroundX } from './campaignRouteCoordinates';
 
 export const ENCOUNTER_IDS = [
   'rooftop_runout',
@@ -309,7 +309,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
 function shiftEncounterPlan(plan: RouteEncounterPlan, endX?: number): RouteEncounterPlan {
   // End-relative boss approaches already follow widened plan.endX automatically.
   if (endX !== undefined && plan.entry >= endX - 2000) return plan;
-  const sx = (x: number) => shiftBridgeX(plan.level, x);
+  const sx = (x: number) => authoredGroundX(plan.level, x);
   return {
     ...plan,
     entry: sx(plan.entry),

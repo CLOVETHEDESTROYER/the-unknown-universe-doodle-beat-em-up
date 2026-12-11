@@ -10,15 +10,17 @@ import { SHIP_DEATH_DURATION_MS } from './flightDeath';
 import type { ShipDeath } from './flightDeath';
 export { rockX, rockY } from './flightAsteroids';
 
-export const FLIGHT_END = 17000;
+import { FLIGHT_END, FLIGHT_MID_CHECKPOINTS, flightRouteDistance } from './flightRoute';
+export { FLIGHT_END } from './flightRoute';
 export const FLIGHT_SPEED = 230;
 export const SHIP_BOUNDS = { left: 100, right: 910, top: 145, bottom: 475 };
 export type FlightPhase = 'boarding' | 'launch' | 'flight' | 'respawn' | 'dying' | 'landing' | 'disembark' | 'complete' | 'gameover';
 export const FLIGHT_BEACONS = [
   {distance:1650,y:255}, {distance:2750,y:350}, {distance:4150,y:300},
   {distance:5350,y:170}, {distance:7350,y:300}, {distance:8550,y:375},
-  {distance:9900,y:180}, {distance:12650,y:280}, {distance:13850,y:440}, {distance:15150,y:310}
-];
+  {distance:9900,y:180}, {distance:12650,y:280}, {distance:13850,y:440}, {distance:15150,y:310},
+  {distance:2250,y:275}, {distance:9350,y:320}, {distance:14300,y:290},
+].map(beacon => ({ ...beacon, distance: flightRouteDistance(beacon.distance) }));
 export interface FlightState {
   invincible?: boolean;
   noPowerups?:boolean;
@@ -110,7 +112,9 @@ export function stepFlight(s:FlightState, ms:number, input:{x:number;y:number;fi
   if(s.y===SHIP_BOUNDS.top || s.y===SHIP_BOUNDS.bottom)s.vy=0;
   s.travel+=FLIGHT_SPEED*dt;
   s.distance=Math.min(s.combat.finaleDefeated?FLIGHT_END:PURSUER_START,s.distance+FLIGHT_SPEED*dt);
-  const nextCheckpoint=s.distance>=PURSUER_CHECKPOINT?PURSUER_CHECKPOINT:s.distance>=11500?11500:s.distance>=6000?6000:0;
+  const [firstCheckpoint, secondCheckpoint] = FLIGHT_MID_CHECKPOINTS;
+  const nextCheckpoint = s.distance >= PURSUER_CHECKPOINT ? PURSUER_CHECKPOINT
+    : s.distance >= secondCheckpoint ? secondCheckpoint : s.distance >= firstCheckpoint ? firstCheckpoint : 0;
   if(nextCheckpoint>s.checkpoint){
     s.checkpoint=nextCheckpoint;s.score+=100;
     s.checkpointWeapon=s.combat.weapon;s.checkpointWeapons=[...s.collectedWeapons];
