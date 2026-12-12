@@ -61,11 +61,15 @@ async function combo(hero, options, ending) {
   const klause=hero==='killer_klause';
   for(let index=0;index<3;index++){
     await tap();
-    await step(index===2 ? (klause?220:107) : klause?410:385);
+    await step(index===2 ? (klause?220:initial.equipment.active==='hands'&&hero==='xgod'?150:107) : klause?410:385);
     if (index<2) assert.equal((await read()).campaignFinisher,null);
   }
   let grab=await read();
-  if(!ending){assert.equal(grab.campaignFinisher,null);return;}
+  if(!ending){
+    assert.equal(grab.campaignFinisher,null);
+    if (!options.testWallOffset) assert.equal(grab.weapon.shotsFired,initial.weapon.shotsFired);
+    return;
+  }
   assert.equal(grab.campaignFinisher?.ending,ending,JSON.stringify({effect:grab.campaignFinisher,attack:grab.attack,targets:grab.enemies.map(e=>({x:e.x,hp:e.hp,kind:e.kind})),hits:grab.kaiMeleeHits,klause:grab.killerKlause?.comboStage}));
   assert.equal(grab.campaignFinisher.phase,'grab');
   assert.equal(grab.campaignFinisher.direction,Math.sign(options.offsets[0]));
@@ -92,9 +96,8 @@ async function combo(hero, options, ending) {
   assert.equal(finished.progress.monstersDefeated,initial.progress.monstersDefeated+options.offsets.length);
   assert.equal(finished.progress.score,creditedScore);
 }
-try {
-  await boot('killer_kai');
-  await combo('killer_kai',{offsets:[88],hp:4},'rebound');
+async function checkBlaster() {
+  await step(450);
   await enemies({offsets:[88],hp:40});
   let before=await read();
   await press('attack',true);
@@ -109,6 +112,22 @@ try {
   await enemies({offsets:[]});await step(450);
   before=await read();await tap();await step(60);
   assert((await read()).weapon.shotsFired>before.weapon.shotsFired);
+}
+try {
+  await boot('xgod');
+  await combo('xgod',{offsets:[88],hp:4},'rebound');
+  await combo('xgod',{offsets:[88],hp:12},null);
+  assert.deepEqual((await read()).failedAssets,[]);
+  await checkBlaster();
+  await combo('xgod',{offsets:[-88],hp:4,kind:'giant'},'slide');
+  if (!touch) {
+    await boot('xgod','reduce');
+    await page.evaluate(()=>window.__unknownPlatformerSetLoadoutForTest('hands'));
+    await combo('xgod',{offsets:[88],hp:4},'lateral');
+  }
+  await boot('killer_kai');
+  await combo('killer_kai',{offsets:[88],hp:4},'rebound');
+  await checkBlaster();
   await combo('killer_kai',{offsets:[88],hp:12},null);
   await boot('killer_klause');
   await combo('killer_klause',{offsets:[-120],hp:17,kind:'giant'},'slide');
@@ -127,7 +146,7 @@ try {
   }
   assert.deepEqual((await read()).failedAssets,[]);
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${profile}: Kai tap/hold/charge, both combos, Klause launcher, exact rewards and effect cleanup`);
+  console.log(`PASS ${profile}: Kai tap/hold/charge, all three combos, Klause launcher, exact rewards and effect cleanup`);
 } catch(error) {
   const state=await read().catch(()=>null);
   await fs.writeFile(`${out}/${profile}-failure.json`,JSON.stringify({state,error:String(error),errors},null,2));

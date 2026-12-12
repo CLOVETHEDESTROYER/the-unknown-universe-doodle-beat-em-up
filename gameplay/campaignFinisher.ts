@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { playSfx } from '../audio/gameAudio';
 import type { CharacterId } from '../types';
 
-export const KAI_TAP_MS = 160;
-export const KAI_MELEE_REACH = 105;
+export const MELEE_TAP_MS = 160;
+export const TAP_MELEE_REACH = 105;
 export const KLAUSE_GRAB_REACH = 140;
 export const FINISHER_POSE_MS = 220;
 const FLIGHT_END = 410;
@@ -17,11 +17,12 @@ export function canLaunchEnemy(kind: string) {
 }
 
 export function finisherArt(hero: CharacterId) {
+  if (hero === 'xgod') return { key: 'campaign_finisher_xgod', file: FOLDER + 'xgod.webp', cell: 288, foot: 274, height: 210 };
   if (hero === 'killer_kai') return { key: 'campaign_finisher_kai', file: FOLDER + 'kai.webp', cell: 384, foot: 350, height: 222 };
   if (hero === 'killer_klause') return { key: 'campaign_finisher_klause', file: FOLDER + 'klause.webp', cell: 640, foot: 600, height: 405 };
 }
 
-export class KaiAttackInput {
+export class CloseAttackInput {
   private age = 0;
   private mode: 'idle' | 'pending' | 'cannon' = 'idle';
   private untilRelease = false;
@@ -41,7 +42,7 @@ export class KaiAttackInput {
         return { melee: close, shot: !close, charge: false };
       }
       this.age += delta;
-      if (this.age < KAI_TAP_MS) return { melee: false, shot: false, charge: false };
+      if (this.age < MELEE_TAP_MS) return { melee: false, shot: false, charge: false };
       this.mode = 'cannon';
     }
     const cannon = this.mode === 'cannon';
