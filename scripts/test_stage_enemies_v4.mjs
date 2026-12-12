@@ -11,11 +11,11 @@ const origin = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const results = [];
 const fixtures = [
-  {level:1, kind:'hallmonitor', move:'ruler_sweep', entry:1680, floor:480, enterFloor:480, setupX:154, insideX:154, damage:9},
-  {level:2, kind:'pallbearer', move:'coffin_charge', entry:3620, floor:480, enterFloor:436, setupX:115, insideX:244, damage:12},
-  {level:3, kind:'slagvent', move:'pressure_jet', entry:2490, floor:520, enterFloor:472, setupX:130, insideX:130, damage:13},
-  {level:4, kind:'sporecap', move:'spore_bloom', entry:4260, floor:520, enterFloor:472, setupX:155, insideX:155, damage:10},
-  {level:6, kind:'phasejackal', move:'phase_ambush', entry:2490, floor:520, enterFloor:468, setupX:145, insideX:160, damage:11},
+  {level:1, kind:'hallmonitor', move:'ruler_sweep', encounter:'rapid_demo', floor:480, enterFloor:480, setupX:154, insideX:154, damage:9},
+  {level:2, kind:'pallbearer', move:'coffin_charge', encounter:'crypt_courtyard', floor:480, enterFloor:436, setupX:115, insideX:244, damage:12},
+  {level:3, kind:'slagvent', move:'pressure_jet', encounter:'smelter_line', floor:520, enterFloor:472, setupX:130, insideX:130, damage:13},
+  {level:4, kind:'sporecap', move:'spore_bloom', encounter:'ruined_courtyard', floor:520, enterFloor:472, setupX:155, insideX:155, damage:10},
+  {level:6, kind:'phasejackal', move:'phase_ambush', encounter:'outer_breach', floor:520, enterFloor:468, setupX:145, insideX:160, damage:11},
 ];
 const wanted = process.env.STAGE_ENEMY_LEVELS?.split(',').map(Number) ?? [1,2,3,4,5,6];
 
@@ -45,7 +45,9 @@ try {
     const early=await read();
     assert.deepEqual(early.failedAssets, []);
     assert.deepEqual([...assets].sort(),[`/enemies/stage-v4/${f.kind}.json`,`/enemies/stage-v4/${f.kind}.webp`]);
-    await place(f.entry+55,f.enterFloor); await step(760);
+    const encounter=early.routeEncounters.find(plan=>plan.id===f.encounter);
+    assert(encounter, 'Missing encounter '+f.encounter);
+    await place(encounter.entry+55,f.enterFloor); await step(760);
     const campaign=await read();
     assert(campaign.enemies.some(e=>e.kind===f.kind&&e.routeEncounter),`L${f.level}: actual campaign wave must spawn ${f.kind}`);
 

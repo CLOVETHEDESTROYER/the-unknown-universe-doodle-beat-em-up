@@ -9,6 +9,8 @@ const sheets=[
   ['boiler','mantis','mimic','alien'],
   ['ghost','cosmic','grunt-2','grunt-3'],
   ['grunt-4','grunt-6'],
+  ['hallmonitor','pallbearer','slagvent'],
+  ['sporecap','phasejackal'],
 ];
 const cell=216;
 for (const [i,names] of sheets.entries()){

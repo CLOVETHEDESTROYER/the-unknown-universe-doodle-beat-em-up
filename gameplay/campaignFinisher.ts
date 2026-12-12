@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {isStageEnemy} from './uniqueEnemies';
 import { playSfx } from '../audio/gameAudio';
 import type { CharacterId } from '../types';
 
@@ -12,11 +13,11 @@ const STICK_MS = 235;
 const SLIDE_MS = 480;
 const EFFECT_END = FLIGHT_END + STICK_MS + SLIDE_MS;
 const FOLDER = '/characters/campaign-finishers-v1/';
-const HEAVY = new Set(['giant', 'boiler', 'bellkeeper', 'mimic']);
+const HEAVY = new Set(['giant', 'boiler', 'bellkeeper', 'mimic', 'pallbearer', 'slagvent']);
 const ELIGIBLE = new Set(['walker', 'dasher', 'giant', 'spider', 'terror', 'bumper', 'tagger', 'bellkeeper', 'boiler', 'mantis', 'mimic']);
 
 export function canLaunchEnemy(kind: string) {
-  return ELIGIBLE.has(kind);
+  return ELIGIBLE.has(kind) || isStageEnemy(kind);
 }
 
 export function finisherArt(hero: CharacterId) {
@@ -29,6 +30,26 @@ export class CloseAttackInput {
   private age = 0;
   private mode: 'idle' | 'pending' | 'cannon' = 'idle';
   private untilRelease = false;
+  private queuedPunches = 0;
+  private direction = 0;
+  private shotRemaining = 0;
+
+  // Keep up to two follow-ups while the current punch finishes.
+  nextPunch(tapped: boolean, direction: number, ready: boolean) {
+    if (!direction || direction !== this.direction) this.queuedPunches = 0;
+    this.direction = direction;
+    if (direction && tapped) this.queuedPunches = Math.min(2, this.queuedPunches + 1);
+    if (!ready || !this.queuedPunches) return false;
+    this.queuedPunches--;
+    return true;
+  }
+
+  wantsShot(shot: boolean, queued: boolean, delta: number, buffer: number) {
+    this.shotRemaining = shot && queued ? buffer : Math.max(0, this.shotRemaining - delta);
+    return shot || this.shotRemaining > 0;
+  }
+
+  fired() { this.shotRemaining = 0; }
 
   update(held: boolean, queued: boolean, close: boolean, delta: number) {
     if (this.untilRelease) {
@@ -36,6 +57,7 @@ export class CloseAttackInput {
       return { melee: false, shot: false, charge: false };
     }
     if (this.mode === 'idle' && (held || queued)) {
+      if (close) this.shotRemaining = 0;
       this.mode = close ? 'pending' : 'cannon';
       this.age = 0;
     }
@@ -57,6 +79,7 @@ export class CloseAttackInput {
     this.mode = 'idle';
     this.age = 0;
     this.untilRelease ||= held;
+    this.queuedPunches = this.shotRemaining = 0;
   }
 }
 

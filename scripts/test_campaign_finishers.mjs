@@ -145,10 +145,30 @@ async function checkBlaster() {
   await enemies({offsets:[]});await step(450);
   before=await read();await tap();await step(60);
   assert((await read()).weapon.shotsFired>before.weapon.shotsFired);
+  await step(70);await tap();await step(190);
+  assert.equal((await read()).weapon.shotsFired,before.weapon.shotsFired+2,'Second ranged tap survives the cooldown');
 }
 try {
   await boot('xgod');
   await combo('xgod',{offsets:[100],stationary:false},'slide');
+  await enemies({offsets:[121],kind:'hallmonitor',hp:5});
+  const beforeRapid=await read();
+  for(let i=0;i<3;i++) {await tap();await step(65);}
+  await step(300);
+  const rapid=await read();
+  assert.equal(rapid.campaignFinisher?.reaction,'reaction_hallmonitor','Rapid taps at the far edge of melee must grab and launch');
+  assert.equal(rapid.weapon.shotsFired,beforeRapid.weapon.shotsFired);
+  if(!touch) {
+    await page.keyboard.down('KeyQ');
+    await page.keyboard.down('ArrowDown');
+    await step(145);
+    const locked=await read();
+    assert.equal(locked.player.x,rapid.player.x);
+    assert.equal(locked.player.bodyHeight,108);
+    await page.keyboard.up('KeyQ');
+    await page.keyboard.up('ArrowDown');
+  }
+  await step(1300);
   await combo('xgod',{offsets:[88],hp:12},null);
   assert.deepEqual((await read()).failedAssets,[]);
   await checkBlaster();

@@ -1875,3 +1875,8 @@ Generated `public/platformer/void-regent-pencil-panorama-generated.png` to give 
 - Added three original poses for each of 14 regular enemies plus four regional grunt variants. Run node scripts/pack_enemy_reactions.mjs with sharp to rebuild the sheets and seven compact atlas copies. The original motion atlases stay intact and alpha is verified.
 - Surviving hits briefly show a separate flinch image. Throw finishers use the airborne and glass frames, a 235 ms impact hold and 480 ms slide. Reduced motion retains sideways exits. Boss attacks and defeat credit are unchanged.
 - Passed production build, typecheck, desktop Chrome and iPad WebKit emulation finisher tests and the 32 MiB loading budget (33,351,439 bytes). Checked all 18 sheets across campaign levels 1, 2, 3, 4 and 6. Lint has 30 existing warnings, zero errors. Gameplay preview in output/enemy-reactions.gif.
+
+## Stage enemy reactions and rapid combos
+- Added hurt, airborne and glass poses for Hall Monitor, Crypt Pallbearer, Slag Salamander, Sporecap and Phase Jackal. The flight-only Tether keeps its flight behavior.
+- Buffered rapid X-God follow-up taps and short ranged taps, matched reach to enemy edges, prevented movement from interrupting the planted throw and reduced oversized hit flashes. Preview in output/hall-monitor.gif.
+- Passed production build, 32 MiB loading check, desktop Chrome and simulated iPad WebKit finishers, all 23 reaction sheets, and all six stage enemy tests. The stage tests now use actual encounter entries after the level extensions. Lint reported 30 warnings and no errors. The local smoke capture rendered with fallback fonts because fonts.googleapis.com did not resolve.
