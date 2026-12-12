@@ -23,7 +23,7 @@ async function boot(hero='zgod'){
 }
 try{
   await boot();const seen=new Map(),captured=new Set();let maxActive=0;
-  for(let n=0;n<360;n++){
+  for(let n=0;n<480;n++){
     const s=await read();maxActive=Math.max(maxActive,s.enemies.length);
     for(const e of s.enemies)if(e.kind!=='pursuer')seen.set(e.id,{kind:e.kind,entry:e.entry});
     const warning=s.combat.entryWarnings[0];

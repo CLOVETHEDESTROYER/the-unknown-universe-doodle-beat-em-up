@@ -1,4 +1,4 @@
-import { shiftBridgeX } from "./bridgeChasms";
+import { authoredGroundX } from "./campaignRouteCoordinates";
 
 export type BattlefieldPropKind = "barrel" | "barricade" | "ammo_crate";
 export type BattlefieldDropKind = "medal" | "grenades" | "medkit" | "rapid" | "fan" | "homing";
@@ -17,7 +17,7 @@ export interface BattlefieldPropPlan {
  * end-relative boss approaches.
  */
 export function battlefieldPropsForLevel(level: number, endX: number): BattlefieldPropPlan[] {
-  const sx = (x: number) => shiftBridgeX(level, x);
+  const sx = (x: number) => authoredGroundX(level, x);
   const shiftNonBoss = (list: BattlefieldPropPlan[]) =>
     list.map((p) => (p.x >= endX - 2000 ? p : { ...p, x: sx(p.x) }));
 

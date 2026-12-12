@@ -27,6 +27,7 @@ export class PlatformRouteRuntime {
   update(delta:number){
     this.clock+=delta;
     this.ink.clear();this.riding=-1;
+    if (this.player.x < this.route.start - 1400 || this.player.x > this.route.start + this.route.length + 1400) return;
     const body=this.player.body as Phaser.Physics.Arcade.Body;
     this.route.conveyors.forEach((belt,index)=>{
       const riding=body.velocity.y>=-20&&Math.abs(body.bottom-belt.y)<4&&body.right>belt.x+4&&body.left<belt.x+belt.w-4;

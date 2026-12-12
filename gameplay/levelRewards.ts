@@ -12,7 +12,7 @@ export interface LevelResult {
   bonusGold?:number;rank?: ArcadeRank; metrics?: StageClearMetrics;
 }
 export interface PendingResult { result: LevelResult; campaign: CampaignSave;stage?:'results'|'shop';purchases?:SupplyId[] }
-export interface Wallet { chestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>;enabledChestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>; chestChallenge?:import('./chestChallenges').ChestChallenge; discoveries?:Partial<Record<import('./chestDiscoveries').DiscoveryId,number>>;journalPages?:string[]; version: 1; gold: number; receipts: string[]; pending: PendingResult | null;owned:ShopItemId[];equipped:CosmeticLoadout;
+export interface Wallet { chestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>;enabledChestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>; chestChallenge?:import('./chestChallenges').ChestChallenge; discoveries?:Partial<Record<import('./chestDiscoveries').DiscoveryId,number>>;journalPages?:string[];holidayGifts?:string[]; version: 1; gold: number; receipts: string[]; pending: PendingResult | null;owned:ShopItemId[];equipped:CosmeticLoadout;
   inventory:Partial<Record<SupplyId,number>>;cards:CardId[];crateReveal:CrateReveal|null;cratesOpened:number;gems?:number }
 export const emptyWallet = (): Wallet => ({version:1,gold:0,receipts:[],pending:null,owned:[],equipped:{...DEFAULT_COSMETICS},
   inventory:{},cards:[],crateReveal:null,cratesOpened:0});

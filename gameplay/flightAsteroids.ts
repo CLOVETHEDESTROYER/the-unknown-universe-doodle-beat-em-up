@@ -1,3 +1,5 @@
+import { flightRouteDistance } from './flightRoute';
+
 export interface Rock {
   id:number;distance:number;y:number;radius:number;bob:number;sway:number;phase:number;hp:number;maxHp:number;
 }
@@ -27,7 +29,7 @@ export function createAsteroidField(seed:number):Rock[]{
       add(distance, y, 25);
     }
   }
-  return rocks;
+  return rocks.map(rock => ({ ...rock, distance: flightRouteDistance(rock.distance) }));
 }
 export const rockY=(rock:Rock,clock:number)=>rock.y+Math.sin(clock/(1400+rock.id%3*260)+rock.phase)*rock.bob;
 export const rockX=(rock:Rock,clock:number,distance:number)=>rock.distance-distance+Math.sin(clock/2300+rock.phase)*rock.sway;

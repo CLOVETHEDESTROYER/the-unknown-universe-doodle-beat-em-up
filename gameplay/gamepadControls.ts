@@ -1,5 +1,5 @@
 import type { TouchControlState } from "../types";
-import { setLastInputDevice } from "./controlPreferences";
+import { getLastInputDevice, setLastInputDevice } from "./controlPreferences";
 
 const DEADZONE = 0.24;
 
@@ -99,11 +99,16 @@ export function installGamepadControls(options: { onTogglePause?: () => void } =
     window.__unknownUniverseGamepadControls = emptyPadState();
   };
 
+  const loseController = () => {
+    resetPadState();
+    notifyStatus(null);
+    if (getLastInputDevice() === "gamepad") setLastInputDevice("keyboard");
+  };
+
   const tick = () => {
     const pad = findActivePad();
     if (!pad) {
-      resetPadState();
-      notifyStatus(null);
+      loseController();
       rafId = null;
       return;
     }
@@ -185,15 +190,13 @@ export function installGamepadControls(options: { onTogglePause?: () => void } =
     const padId = event.gamepad?.id ?? findActivePad()?.id ?? "";
     if (padId) {
       notifyStatus(formatPadName(padId));
-      setLastInputDevice("gamepad");
     }
     ensureLoop();
   };
 
   const onDisconnected = () => {
     if (!findActivePad()) {
-      resetPadState();
-      notifyStatus(null);
+      loseController();
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
         rafId = null;

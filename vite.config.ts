@@ -122,6 +122,33 @@ function pruneRedundantDistAssets(): Plugin {
         .filter(file => !fs.existsSync(path.join(outDir, 'workshop/crates-v2/cards', file)));
       if (missingCards.length) throw new Error('Missing collectible artwork: ' + missingCards.join(', '));
 
+      const requiredHolidayAssets = [
+        'workshop/crates-v2/christmas.webp',
+        'workshop/crates-v2/christmas-poster.webp',
+        'buddies/v2/frosty-flurry.webp',
+        'buddies/v2/frosty-flurry-poster.webp',
+        'workshop/kai-v1/peppermint-ink-poster.webp',
+        'workshop/kai-v1/sleighbell-trail-poster.webp',
+        'workshop/kai-v1/aurora-burst-poster.webp',
+        'workshop/kai-v1/santa-cap-poster.webp',
+        'workshop/kai-v1/frost-visors-poster.webp',
+        'workshop/kai-v1/jingle-boots-poster.webp',
+        'workshop/kai-v1/blizzard-burst-poster.webp',
+        'workshop/kai-v1/north-star-beam-poster.webp',
+        'workshop/kai-v1/snowball-rounds-poster.webp',
+        'workshop/kai-v1/ornament-grenades-poster.webp',
+        'workshop/kai-v1/icicle-shatter-poster.webp',
+        'workshop/kai-v1/snowglobe-barrier-poster.webp',
+        'workshop/bonuses-v1/festive-cape.webp',
+        'workshop/bonuses-v1/reindeer-crown.webp',
+        'workshop/bonuses-v1/snowfall-celebration.webp',
+        'workshop/bonuses-v1/holiday-chronicle.webp',
+        'workshop/bonuses-v1/yuletide-stocking.webp',
+        'workshop/bonuses-v1/north-pole-care-pack.webp',
+      ];
+      const missingHoliday = requiredHolidayAssets.filter(rel => !fs.existsSync(path.join(outDir, rel)));
+      if (missingHoliday.length) throw new Error('Missing Christmas Crate assets: ' + missingHoliday.join(', '));
+
       const motion = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'gameplay/heroMotion.generated.json'), 'utf8')) as {assets:Record<string,{url:string}>};
       for (const asset of Object.values(motion.assets)) {
         const atlasPath = path.join(outDir, asset.url.replace(/^\//, ''));

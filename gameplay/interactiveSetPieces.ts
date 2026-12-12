@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
-import { shiftBridgeX, TARGET_BRIDGE_WIDTH } from "./bridgeChasms";
+import { TARGET_BRIDGE_WIDTH } from "./bridgeChasms";
+import { authoredGroundX } from './campaignRouteCoordinates';
 import { CaptiveRescueRuntime } from "./captiveRescues";
 import { foregroundArt, hasForegroundArt } from './foregroundArt';
 
@@ -68,10 +69,10 @@ export interface LevelSetPieces {
 
 export function setPiecesForLevel(level: number, endX: number): LevelSetPieces {
   const raw = rawSetPiecesForLevel(level, endX);
-  const sx = (x: number) => (x >= endX - 2000 ? x : shiftBridgeX(level, x));
+  const sx = (x: number) => (x >= endX - 2000 ? x : authoredGroundX(level, x));
   return {
     drawbridges: raw.drawbridges.map((b) => {
-      const bridgeX = shiftBridgeX(level, b.bridgeX);
+      const bridgeX = authoredGroundX(level, b.bridgeX);
       return {
         ...b,
         bridgeX,
@@ -411,6 +412,7 @@ export class InteractiveSetPiecesRuntime {
   private bridgeColliders: Phaser.Physics.Arcade.StaticGroup;
   private oneWayColliders: Phaser.Physics.Arcade.StaticGroup;
   private solidWallColliders: Phaser.Physics.Arcade.StaticGroup;
+  get wallColliders() { return this.solidWallColliders; }
   private drawbridges: DrawbridgeState[] = [];
   private hangingCrates: HangingCrateState[] = [];
   private towers: TowerState[] = [];

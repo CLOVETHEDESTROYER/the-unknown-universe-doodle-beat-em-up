@@ -38,7 +38,7 @@ export function motionAttachment(sprite:Phaser.GameObjects.Sprite,field:'muzzle'
 }
 export interface MotionInput {
   hero:CharacterId;equipment:PowerupId;arm:boolean;aim:string;now:number;delta:number;grounded:boolean;
-  vx:number;vy:number;facing:number;crouching:boolean;blocked:boolean;skidding:boolean;firing:boolean;reducedMotion?:boolean;
+  vx:number;vy:number;facing:number;crouching:boolean;blocked:boolean;skidding:boolean;firing:boolean;reducedMotion?:boolean;distance?:number;
 }
 /** Selects presentation only. Physics and authoritative attack clocks stay in the engine. */
 export class HeroMotion {
@@ -52,6 +52,7 @@ export class HeroMotion {
   private stride=0;
   private lastNow=-9999;
   private appliedDelta=0;
+  private appliedDistance=0;
   private current:{texture:string;frame:number;action:MotionAction}|null=null;
   select(s:MotionInput){
     let family:string=s.hero==='killer_klause'?'launcher':s.hero==='killer_kai'?(s.equipment==='sword'?'sword':'cannon'):s.equipment;
@@ -66,9 +67,13 @@ export class HeroMotion {
       if(s.grounded&&moving&&this.previousFacing!==s.facing)this.stopAt=s.now;
       else if(!moving&&this.previousMoving)this.stopAt=s.now;
       this.appliedDelta=0;
+      this.appliedDistance=0;
       this.previousGrounded=s.grounded;this.previousMoving=moving;this.previousFacing=s.facing;this.lastNow=s.now;
     }
-    if(s.grounded&&moving)this.stride+=Math.abs(s.vx)*Math.max(0,s.delta-this.appliedDelta)/1000;
+    if(s.grounded&&moving){
+      this.stride+=s.distance===undefined?Math.abs(s.vx)*Math.max(0,s.delta-this.appliedDelta)/1000:Math.max(0,s.distance-this.appliedDistance);
+      this.appliedDistance=Math.max(this.appliedDistance,s.distance??0);
+    }
     this.appliedDelta=Math.max(this.appliedDelta,s.delta);
     this.current=null;
     if(!asset||s.blocked||s.crouching)return null;
@@ -87,6 +92,6 @@ export class HeroMotion {
     this.current={texture:asset.texture,frame:frames[Math.min(frames.length-1,Math.max(0,index))],action};
     return {...this.current,asset};
   }
-  reset(){this.previousGrounded=true;this.previousMoving=false;this.startAt=this.stopAt=this.landAt=this.jumpAt=-9999;this.stride=0;this.current=null;this.lastNow=-9999;this.appliedDelta=0;}
+  reset(){this.previousGrounded=true;this.previousMoving=false;this.startAt=this.stopAt=this.landAt=this.jumpAt=-9999;this.stride=0;this.current=null;this.lastNow=-9999;this.appliedDelta=0;this.appliedDistance=0;}
   read(){return this.current;}
 }

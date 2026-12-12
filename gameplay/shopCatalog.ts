@@ -35,36 +35,55 @@ export const SHOP_ITEMS = [
   {id:'rumble-puff',name:'Rumble Puff',price:550,type:'buddy',icon:'ϟ',description:'Claps for 3 damage around your hero and briefly stalls regular enemies.',detail:'Permanent buddy · 6.5 second thunder cooldown'},
   {id:'chomp-chest',name:'Chomp Chest',price:400,type:'buddy',icon:'✧',description:'Three defeated enemies earn one weapon durability repair. Holds a ready repair until needed.',detail:'Permanent buddy · repairs equipped weapons; no replacement'},
   {id:'orbit',name:'Orbit',price:600,type:'buddy',icon:'◉',description:'Bends nearby incoming shots away and attracts nearby loose gold.',detail:'Permanent buddy · 6 second gravity-field cooldown'},
+  {id:'frosty-flurry',name:'Frosty Flurry',price:900,type:'buddy',holidayOnly:true,icon:'❄',description:'Surrounds your hero in swirling snow, granting 30 seconds of invincibility before a 60-second recharge.',detail:'Permanent Christmas buddy · 30s snow invincibility · 60s recharge'},
+  {id:'peppermint-ink',name:'Peppermint Ink',price:350,type:'ink',holidayOnly:true,icon:'◆',description:'Candy-cane crimson blaster shots with a frosty mint charge glow.',detail:'Permanent Christmas ink color · changes appearance only'},
+  {id:'sleighbell-trail',name:'Sleighbell Snow Trail',price:400,type:'trail',holidayOnly:true,icon:'❄',description:'Leaves drifting snowflakes and golden sleighbell glints behind each shot.',detail:'Permanent Christmas shot trail · changes appearance only'},
+  {id:'aurora-burst',name:'Festive Wreath Burst',price:600,type:'burst',holidayOnly:true,icon:'✺',description:'Holly-emerald, ruby, and golden star sparks on charge hits and slam landings.',detail:'Permanent Christmas burst · changes appearance only'},
+  {id:'santa-cap',name:'North Pole Cap',price:350,type:'head',holidayOnly:true,icon:'★',description:'A fluffy crimson-and-white Santa cap perched over X God’s lime spikes.',detail:'Permanent Christmas headwear · X God’s drawn ground sprites'},
+  {id:'frost-visors',name:'Icicle Visors',price:350,type:'face',holidayOnly:true,icon:'◒',description:'Crystal-cyan winter ski visors with a frosty glint for X God.',detail:'Permanent Christmas eyewear · X God’s drawn ground sprites'},
+  {id:'jingle-boots',name:'Candy-Cane Kicks',price:400,type:'outfit',holidayOnly:true,icon:'◆',description:'Festive crimson-and-gold holiday accents on X God’s sneakers.',detail:'Permanent Christmas footwear · X God’s drawn ground sprites'},
+  {id:'blizzard-burst',name:'Snowball Volley',price:650,type:'xgodSpecial',holidayOnly:true,icon:'❄',description:'Hurl five frosty snowballs in a wide holiday fan.',detail:'X God · X / SP · 5 second cooldown'},
+  {id:'north-star-beam',name:'North Star Lance',price:650,type:'kaiSpecial',holidayOnly:true,icon:'✦',description:'Fire a golden-cyan starlight lance that pierces four enemies and clears hostile shots.',detail:'Killer Kai · X / SP · 5.5 second cooldown'},
+  {id:'snowball-rounds',name:'Snowball Rounds',price:550,type:'ink',holidayOnly:true,icon:'❄',description:'Replaces your regular blaster and cannon bullets with tumbling snowballs that burst into frost puffs and chill foes.',detail:'Permanent Christmas projectile upgrade · turns bullets into snowballs'},
+  {id:'ornament-grenades',name:'Ornament Cluster Bombs',price:600,type:'grenade',holidayOnly:true,icon:'✹',description:'Upgrades [G] grenades into crimson-and-gold ornament bombs that detonate into three frosty cluster pops.',detail:'Permanent Christmas grenade upgrade · [G] / Bomb'},
+  {id:'icicle-shatter',name:'Icicle Shatter Rounds',price:600,type:'ammoMod',holidayOnly:true,icon:'✦',description:'Blaster shots splinter on enemy impact into three piercing crystal ice shards behind the target.',detail:'Permanent Christmas weapon mod · 3-shard frost splinter'},
+  {id:'snowglobe-barrier',name:'Snowglobe Barrier',price:550,type:'shieldMod',holidayOnly:true,icon:'◉',description:'Turns your Ink Shield into a frosted snowglobe that shatters outward to freeze nearby enemies when hit.',detail:'Permanent Christmas shield mod · 2s freeze wave on break'},
 ] as const;
 export type ShopItem=typeof SHOP_ITEMS[number];
 export type ShopItemId=ShopItem['id'];
 export type SupplyId=Extract<ShopItem,{type:'supply'}>['id'];
-export type SpecialId='ink-fan'|'chalk-ring'|'rail-pulse'|'static-net';
+export type SpecialId='ink-fan'|'chalk-ring'|'rail-pulse'|'static-net'|'blizzard-burst'|'north-star-beam';
 export type BuddyId=Extract<ShopItem,{type:'buddy'}>['id'];
 export const isBuddyId=(id:unknown):id is BuddyId=>SHOP_ITEMS.some(item=>item.type==='buddy'&&item.id===id);
+export const isHolidayShopItem=(id:ShopItemId)=>SHOP_ITEMS.some(item=>item.id===id&&'holidayOnly' in item&&item.holidayOnly);
 export const SPECIALS: Record<SpecialId,{name:string;cooldown:number;color:number}> = {
   'ink-fan':{name:'Ink Fan',cooldown:5000,color:0xacfb50},
   'chalk-ring':{name:'Chalk Ring',cooldown:6000,color:0xffb665},
   'rail-pulse':{name:'Rail Pulse',cooldown:5500,color:0x63e4ff},
   'static-net':{name:'Static Net',cooldown:6500,color:0xbe98ff},
+  'blizzard-burst':{name:'Snowball Volley',cooldown:5000,color:0x93f2ff},
+  'north-star-beam':{name:'North Star Lance',cooldown:5500,color:0xffe680},
 };
 export function equippedSpecial(loadout:CosmeticLoadout,hero:string):SpecialId|'classic' {
   return hero==='xgod'?loadout.xgodSpecial:hero==='killer_kai'?loadout.kaiSpecial:'classic';
 }
-export interface CosmeticLoadout {ink:'classic'|'arctic'|'rose';trail:'classic'|'chalk'|'starlight';burst:'classic'|'prism';face:'classic'|'rooftop-shades';head:'classic'|'sunset-band';outfit:'classic'|'blue-kicks';xgodSpecial:'classic'|'ink-fan'|'chalk-ring';kaiSpecial:'classic'|'rail-pulse'|'static-net';buddy:'classic'|BuddyId}
-export const DEFAULT_COSMETICS:CosmeticLoadout={ink:'classic',trail:'classic',burst:'classic',face:'classic',head:'classic',outfit:'classic',xgodSpecial:'classic',kaiSpecial:'classic',buddy:'classic'};
+export interface CosmeticLoadout {ink:'classic'|'arctic'|'rose'|'peppermint-ink'|'snowball-rounds';trail:'classic'|'chalk'|'starlight'|'sleighbell-trail';burst:'classic'|'prism'|'aurora-burst';face:'classic'|'rooftop-shades'|'frost-visors';head:'classic'|'sunset-band'|'santa-cap';outfit:'classic'|'blue-kicks'|'jingle-boots';xgodSpecial:'classic'|'ink-fan'|'chalk-ring'|'blizzard-burst';kaiSpecial:'classic'|'rail-pulse'|'static-net'|'north-star-beam';grenade:'classic'|'ornament-grenades';ammoMod:'classic'|'icicle-shatter';shieldMod:'classic'|'snowglobe-barrier';buddy:'classic'|BuddyId}
+export const DEFAULT_COSMETICS:CosmeticLoadout={ink:'classic',trail:'classic',burst:'classic',face:'classic',head:'classic',outfit:'classic',xgodSpecial:'classic',kaiSpecial:'classic',grenade:'classic',ammoMod:'classic',shieldMod:'classic',buddy:'classic'};
 export const isShopItem=(id:unknown):id is ShopItemId=>SHOP_ITEMS.some(item=>item.id===id);
 export const isSupply=(id:unknown):id is SupplyId=>SHOP_ITEMS.some(item=>item.id===id&&item.type==='supply');
 export const isPermanentShopItem=(id:unknown):id is Exclude<ShopItemId,SupplyId>=>isShopItem(id)&&!isSupply(id);
-export const inkColor=(c:CosmeticLoadout,charged=false)=>c.ink==='rose'?0xff79bb:c.ink==='arctic'?0x75eaff:charged?0x9bf5ff:0xc9ef83;
+export const inkColor=(c:CosmeticLoadout,charged=false)=>c.ink==='snowball-rounds'?(charged?0xbae6fd:0xf0f9ff):c.ink==='peppermint-ink'?(charged?0x9efce7:0xff4d6d):c.ink==='rose'?0xff79bb:c.ink==='arctic'?0x75eaff:charged?0x9bf5ff:0xc9ef83;
 export function restoreCosmetics(raw:Partial<CosmeticLoadout>|undefined,owned:ShopItemId[]):CosmeticLoadout{
-  return {ink:raw?.ink&&(raw.ink==='arctic'||raw.ink==='rose')&&owned.includes(raw.ink)?raw.ink:'classic',
-    trail:raw?.trail&&(raw.trail==='chalk'||raw.trail==='starlight')&&owned.includes(raw.trail)?raw.trail:'classic',
-    burst:raw?.burst==='prism'&&owned.includes('prism')?'prism':'classic',
-    face:raw?.face==='rooftop-shades'&&owned.includes('rooftop-shades')?'rooftop-shades':'classic',
-    head:raw?.head==='sunset-band'&&owned.includes('sunset-band')?'sunset-band':'classic',
-    outfit:raw?.outfit==='blue-kicks'&&owned.includes('blue-kicks')?'blue-kicks':'classic',
-    xgodSpecial:(raw?.xgodSpecial==='ink-fan'||raw?.xgodSpecial==='chalk-ring')&&owned.includes(raw.xgodSpecial)?raw.xgodSpecial:'classic',
-    kaiSpecial:(raw?.kaiSpecial==='rail-pulse'||raw?.kaiSpecial==='static-net')&&owned.includes(raw.kaiSpecial)?raw.kaiSpecial:'classic',
+  return {ink:raw?.ink&&(raw.ink==='arctic'||raw.ink==='rose'||raw.ink==='peppermint-ink'||raw.ink==='snowball-rounds')&&owned.includes(raw.ink)?raw.ink:'classic',
+    trail:raw?.trail&&(raw.trail==='chalk'||raw.trail==='starlight'||raw.trail==='sleighbell-trail')&&owned.includes(raw.trail)?raw.trail:'classic',
+    burst:(raw?.burst==='prism'||raw?.burst==='aurora-burst')&&owned.includes(raw.burst)?raw.burst:'classic',
+    face:(raw?.face==='rooftop-shades'||raw?.face==='frost-visors')&&owned.includes(raw.face)?raw.face:'classic',
+    head:(raw?.head==='sunset-band'||raw?.head==='santa-cap')&&owned.includes(raw.head)?raw.head:'classic',
+    outfit:(raw?.outfit==='blue-kicks'||raw?.outfit==='jingle-boots')&&owned.includes(raw.outfit)?raw.outfit:'classic',
+    xgodSpecial:(raw?.xgodSpecial==='ink-fan'||raw?.xgodSpecial==='chalk-ring'||raw?.xgodSpecial==='blizzard-burst')&&owned.includes(raw.xgodSpecial)?raw.xgodSpecial:'classic',
+    kaiSpecial:(raw?.kaiSpecial==='rail-pulse'||raw?.kaiSpecial==='static-net'||raw?.kaiSpecial==='north-star-beam')&&owned.includes(raw.kaiSpecial)?raw.kaiSpecial:'classic',
+    grenade:raw?.grenade==='ornament-grenades'&&owned.includes(raw.grenade)?raw.grenade:'classic',
+    ammoMod:raw?.ammoMod==='icicle-shatter'&&owned.includes(raw.ammoMod)?raw.ammoMod:'classic',
+    shieldMod:raw?.shieldMod==='snowglobe-barrier'&&owned.includes(raw.shieldMod)?raw.shieldMod:'classic',
     buddy:isBuddyId(raw?.buddy)&&owned.includes(raw.buddy)?raw.buddy:'classic'};
 }

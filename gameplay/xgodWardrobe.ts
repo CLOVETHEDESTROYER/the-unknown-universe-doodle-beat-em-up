@@ -13,7 +13,7 @@ export function paintWardrobe(ctx: CanvasRenderingContext2D, key: string, frame:
   const poses = eyes[key];
   if (!poses) return;
   const eye = poses[frame];
-  if (style.outfit === 'blue-kicks' && (eye?.[2] ?? 0) < 90 && (key !== 'hero_death' || frame < 2)) {
+  if ((style.outfit === 'blue-kicks' || style.outfit === 'jingle-boots') && (eye?.[2] ?? 0) < 90 && (key !== 'hero_death' || frame < 2)) {
     const {width, height} = ctx.canvas;
     const top = Math.floor(height * .72);
     const pixels = ctx.getImageData(0, top, width, height - top);
@@ -29,9 +29,16 @@ export function paintWardrobe(ctx: CanvasRenderingContext2D, key: string, frame:
       const nearHead = eye && Math.abs(x - eye[0]) < width * .15 && y < eye[1] + width * .07;
       // Only the lime sneaker accents below the knees receive the new palette.
       if (!barrelArea && !nearHead && a && g > 72 && g > r * .9 && b < g * .64 && r < g * 1.08) {
-        data[i] = g * .34;
-        data[i + 1] = g * .78;
-        data[i + 2] = Math.min(255, g * 1.2);
+        if (style.outfit === 'jingle-boots') {
+          const stripe = (Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0;
+          data[i] = Math.min(255, g * (stripe ? 1.25 : 1.18));
+          data[i + 1] = stripe ? g * .22 : Math.min(255, g * .88);
+          data[i + 2] = stripe ? g * .26 : g * .24;
+        } else {
+          data[i] = g * .34;
+          data[i + 1] = g * .78;
+          data[i + 2] = Math.min(255, g * 1.2);
+        }
       } else if (overlayOnly) data[i + 3] = 0;
     }
     if (overlayOnly) ctx.clearRect(0, 0, width, height);
@@ -68,6 +75,54 @@ export function paintWardrobe(ctx: CanvasRenderingContext2D, key: string, frame:
     ctx.quadraticCurveTo(-22, -35, 1, -31);
     ctx.strokeStyle = '#ffac92';
     ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (style.head === 'santa-cap') {
+    // Festive crimson North Pole cap with plush white fur brim & pom-pom!
+    ctx.beginPath();
+    ctx.moveTo(-48, -32);
+    ctx.quadraticCurveTo(-30, -82, -62, -62);
+    ctx.quadraticCurveTo(-18, -74, 8, -34);
+    ctx.closePath();
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+    ctx.stroke();
+
+    // Fluffy white fur brim
+    ctx.beginPath();
+    ctx.roundRect(-53, -38, 66, 13, 6);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+    ctx.stroke();
+
+    // Fluffy white pom-pom
+    ctx.beginPath();
+    ctx.arc(-62, -60, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (style.face === 'frost-visors') {
+    // Sleek crystal-cyan winter ski visors with snow frame & starlight glint!
+    ctx.beginPath();
+    ctx.roundRect(-21, -14, 43, 25, 9);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(-17, -10, 35, 17, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-9, 2);
+    ctx.lineTo(1, -6);
+    ctx.moveTo(4, 3);
+    ctx.lineTo(12, -4);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
   }
   if (style.face === 'rooftop-shades'&&!accessory('rooftop-shades',-49,-37,80)) {

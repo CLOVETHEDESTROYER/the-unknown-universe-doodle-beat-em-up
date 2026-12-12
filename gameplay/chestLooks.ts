@@ -23,6 +23,7 @@ export class ChestLooks {
   private cape: Phaser.GameObjects.Sprite | null = null;
   private elves: Phaser.GameObjects.Sprite[] = [];
   private badge: Phaser.GameObjects.Sprite | null = null;
+  private crown: Phaser.GameObjects.Sprite | null = null;
   private stars: {
     sprite: Phaser.GameObjects.Sprite;
     x: number;
@@ -48,6 +49,12 @@ export class ChestLooks {
       .setDepth(28)
       .setDisplaySize(20, 20)
       .setVisible(false);
+    this.crown = scene.add
+      .sprite(0, 0, "chest_accessories", 4)
+      .setDepth(28.5)
+      .setDisplaySize(26, 26)
+      .setTint(0xffe066)
+      .setVisible(false);
   }
   private pose(
     sprite: Phaser.GameObjects.Sprite,
@@ -68,8 +75,20 @@ export class ChestLooks {
     if (!this.cape) return;
     this.clock += Math.max(0, s.delta);
     this.cape.setVisible(false);
-    if (this.styles.includes("hero-costume") && s.visible && !s.airPose)
+    const hasFestiveCape = this.styles.includes("festive-cape");
+    const hasHeroCape = this.styles.includes("hero-costume") || hasFestiveCape;
+    if (hasHeroCape && s.visible && !s.airPose) {
+      if (hasFestiveCape) this.cape.setTint(0xff5252);
+      else this.cape.clearTint();
       this.pose(this.cape, s.x, s.feet, s.height, s.facing);
+    }
+    this.crown!.setVisible(Boolean(this.styles.includes("reindeer-crown") && s.visible));
+    if (this.styles.includes("reindeer-crown") && s.visible) {
+      const bob = this.reduced.matches ? 0 : Math.sin(this.clock / 180) * 3;
+      this.crown!
+        .setPosition(s.x, s.feet - s.height - 10 + bob)
+        .setFrame(4 + (this.reduced.matches ? 0 : Math.floor(this.clock / 150) % 4));
+    }
     this.elves.forEach((sprite, i) => {
       sprite.setVisible(false);
       const elf = s.elves?.[i];
@@ -88,23 +107,29 @@ export class ChestLooks {
       this.badge!.setPosition(buddy.x, buddy.y + 10).setFrame(
         4 + (this.reduced.matches ? 0 : Math.floor(this.clock / 160) % 4)
       );
-    if (s.celebrating && !this.wasCelebrating && this.styles.includes("victory-pose"))
-      for (let i = 0; i < 18; i++) {
-        const angle = (i * Math.PI * 2) / 18,
-          x = s.x + Math.cos(angle) * 32,
+    const wantsCelebration =
+      this.styles.includes("victory-pose") || this.styles.includes("snowfall-celebration");
+    if (s.celebrating && !this.wasCelebrating && wantsCelebration) {
+      const snowy = this.styles.includes("snowfall-celebration");
+      for (let i = 0; i < (snowy ? 22 : 18); i++) {
+        const angle = (i * Math.PI * 2) / (snowy ? 22 : 18),
+          x = s.x + Math.cos(angle) * (snowy ? 44 : 32),
           y = s.feet - s.height * 0.65 + Math.sin(angle) * 32;
+        const spr = this.scene.add
+          .sprite(x, y, "chest_accessories", 4)
+          .setDisplaySize(16, 16)
+          .setDepth(29);
+        if (snowy && i % 2 === 0) spr.setTint(0xbef8ff);
         this.stars.push({
-          sprite: this.scene.add
-            .sprite(x, y, "chest_accessories", 4)
-            .setDisplaySize(16, 16)
-            .setDepth(29),
+          sprite: spr,
           x,
           y,
-          vx: Math.cos(angle) * 100,
-          vy: Math.sin(angle) * 100 - 70,
+          vx: Math.cos(angle) * (snowy ? 75 : 100),
+          vy: Math.sin(angle) * (snowy ? 70 : 100) - (snowy ? 95 : 70),
           age: 0
         });
       }
+    }
     this.wasCelebrating = s.celebrating;
     this.stars = this.stars.filter((p) => {
       p.age += s.delta;
@@ -128,12 +153,14 @@ export class ChestLooks {
     this.cape?.setVisible(false);
     this.elves.forEach((e) => e.setVisible(false));
     this.badge?.setVisible(false);
+    this.crown?.setVisible(false);
     for (const p of this.stars) p.sprite.destroy();
     this.stars = [];
   }
   read() {
     return {
       cape: this.cape?.visible ?? false,
+      crown: this.crown?.visible ?? false,
       elves: this.elves.map((e) => e.visible),
       badge: this.badge?.visible ?? false,
       stars: this.stars.length

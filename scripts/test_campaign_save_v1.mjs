@@ -27,11 +27,18 @@ try{
  assert.equal(s.checkpoint.index,0);assert(Math.abs(s.player.x-cp.x)<10);assert.equal(s.progress.score,checkpointSave.stats.score);
  await page.screenshot({path:out+'/restored-ground.png'});
  console.log('Ground checkpoint restored');
+ const legacyGround = structuredClone(checkpointSave);
+ legacyGround.stats.campaignCheckpoint = { level: 1, index: 6 };
+ const shifted = await page.evaluate(async () => (await import('/gameplay/platformerLevels.ts')).LEVELS[1].checkpoints.find(point => point.id === 'original-6'));
+ await page.evaluate(({key,legacyGround})=>localStorage.setItem(key, JSON.stringify(legacyGround)),{key,legacyGround});
+ s = await load();
+ assert.equal(s.checkpoint.x, shifted.x);
+ console.log('Legacy ground checkpoint migrated');
  // Reload with deliberately seeded late-game saves to exercise the real title/load/engine path.
  const fixture=structuredClone(checkpointSave);fixture.stats.level=5;fixture.stats.health=73;fixture.stats.selectedCharacterId='nico';fixture.difficulty='HARD';
  fixture.stats.flightSave={checkpoint:11500,weapon:'lance',hits:2,collectedWeapons:[0,1,2],collected:[0,1,2],seed:12345};
  await page.evaluate(({key,fixture})=>localStorage.setItem(key,JSON.stringify(fixture)),{key,fixture});
- s=await load();assert.equal(s.selectedCharacter.id,'nico');assert.equal(s.flight.checkpoint,11500);assert.equal(s.weapon.id,'lance');assert.equal(s.weapon.hits,2);assert.equal(s.ship.hull,73);assert.equal(s.flight.asteroidSeed,12345);
+ s=await load();assert.equal(s.selectedCharacter.id,'nico');assert.equal(s.flight.checkpoint,14674);assert.equal(s.weapon.id,'lance');assert.equal(s.weapon.hits,2);assert.equal(s.ship.hull,73);assert.equal(s.flight.asteroidSeed,12345);
  await page.keyboard.press('p');await page.screenshot({path:out+'/restored-flight.png'});
  await page.getByRole('button',{name:'Save & Quit',exact:true}).click();assert.equal((await saved()).difficulty,'HARD');
  console.log('Flight restored');

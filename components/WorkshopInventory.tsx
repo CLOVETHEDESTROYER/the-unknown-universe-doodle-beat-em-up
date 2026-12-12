@@ -7,12 +7,12 @@ import {KAI_ART} from '../gameplay/kaiWorkshopArt';
 import ShopItemPreview from './ShopItemPreview';
 import WardrobePreview from './WardrobePreview';
 
-const RESET_LABELS:Record<keyof CosmeticLoadout,string>={ink:'Original ink',trail:'Simple trail',burst:'Classic burst',face:'Remove shades',head:'Remove headband',outfit:'Original sneakers',xgodSpecial:'Equip X Breaker',kaiSpecial:'Equip Thunderfall',buddy:'Send buddy home'};
+const RESET_LABELS:Record<keyof CosmeticLoadout,string>={ink:'Original ink',trail:'Simple trail',burst:'Classic burst',face:'Remove shades',head:'Remove headband',outfit:'Original sneakers',xgodSpecial:'Equip X Breaker',kaiSpecial:'Equip Thunderfall',grenade:'Standard grenades',ammoMod:'Standard rounds',shieldMod:'Classic Ink Shield',buddy:'Send buddy home'};
 type Filter='all'|'supplies'|'specials'|'buddies'|'style';
 export default function WorkshopInventory({wallet,onUse,onEquip}:{wallet:Wallet;onUse:(id:SupplyId)=>boolean;onEquip:(slot:keyof CosmeticLoadout,id:string)=>void}){
   const [filter,setFilter]=useState<Filter>('all'),[selected,setSelected]=useState<ShopItemId|null>(null);
   const items=SHOP_ITEMS.filter(entry=>(isSupply(entry.id)?(wallet.inventory[entry.id]??0)>0:wallet.owned.includes(entry.id))&&(
-    filter==='all'||filter==='supplies'&&isSupply(entry.id)||filter==='specials'&&['xgodSpecial','kaiSpecial'].includes(entry.type)||filter==='buddies'&&entry.type==='buddy'||filter==='style'&&['ink','trail','burst','face','head','outfit'].includes(entry.type)));
+    filter==='all'||filter==='supplies'&&isSupply(entry.id)||filter==='specials'&&(['xgodSpecial','kaiSpecial','grenade','ammoMod','shieldMod'].includes(entry.type)||entry.id==='snowball-rounds')||filter==='buddies'&&entry.type==='buddy'||filter==='style'&&['ink','trail','burst','face','head','outfit'].includes(entry.type)));
   const item=items.find(entry=>entry.id===selected)??items[0];
   const supply=item&&isSupply(item.id),blocked=supply?supplyBlock(wallet,item.id as SupplyId):null;
   const equipped=item&&!supply&&wallet.equipped[item.type as keyof CosmeticLoadout]===item.id;

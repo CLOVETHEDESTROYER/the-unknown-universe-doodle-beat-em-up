@@ -32,3 +32,40 @@
 .chest-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}.chest-discovery-grid article{background:#fffdf6;border:1px solid #b8c8b5;border-radius:12px;padding:16px}.chest-discovery-grid select,.chest-discovery-grid button{display:block;min-height:44px;width:100%;max-width:100%;padding:8px;border:1px solid #65857c;border-radius:8px;background:#fffdf6;color:#183d35;margin:8px 0}.chest-discovery-grid p{font-size:15px}
 
 .chest-challenge{border:2px solid #759f94;border-radius:14px;padding:20px}.chest-challenge-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:420px;margin:20px auto}.chest-challenge-tiles button{min-height:75px;border:2px solid #759f94;border-radius:12px;background:#153842;color:#ffe299;font-size:38px}.chest-challenge-tiles button:disabled{opacity:.65}
+
+.crate-shelf.crate-shelf-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.crate-shelf.crate-shelf-three .crate-art-button{height:185px}
+.crate-shelf.crate-shelf-three .crate-art-button .crate-sprite{width:230px;left:calc(50% - 115px);top:-38px}
+.crate-shelf.crate-shelf-three .crate-offer-description{padding:6px 16px 14px}
+.crate-shelf.crate-shelf-three .crate-offer-description h3{font-size:26px}
+.crate-shelf.crate-shelf-three .crate-price{font-size:23px}
+.crate-shelf.crate-shelf-three .crate-offer .crate-buy-button{width:calc(100% - 32px);margin:0 16px;padding:9px 11px;font-size:18px}
+.crate-offer-christmas{--crate-accent:#ffe291;--crate-border:#c98a52;background:radial-gradient(ellipse at 50% 34%,#7d1e2c 0,#1b3d33 68%)}
+.crate-offer-christmas .crate-offer-description>small{color:#e6dfd0}
+.crate-offer-christmas .crate-buy-button{border-color:#ffe7ab;background:linear-gradient(180deg,#f5db8c,#e5be64);color:#3c2214}
+.crate-offer-christmas .crate-offer-footnote{color:#dfdac9}
+.crate-offer.is-selected{box-shadow:0 0 0 3px var(--crate-accent),0 8px 22px #00141e38}
+
+.crate-opening.reward-is-dual .opening-stage{height:auto;min-height:310px;max-width:760px;padding:6px 0 12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.crate-opening.reward-is-dual.phase-revealed .opening-chest{position:relative;left:auto;bottom:auto;width:165px;margin:-18px auto -24px;transform:none;opacity:.92}
+.opening-dual-rewards{position:relative;z-index:4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:680px;margin:0 auto}
+.opening-dual-card{animation:crate-reward .55s cubic-bezier(.1,.7,.3,1.1) both;background:#fffdf5eb;border:2px solid var(--rarity-color);border-radius:14px;padding:12px 12px 14px;box-shadow:0 14px 28px #12282d33;display:flex;flex-direction:column;align-items:center;gap:6px}
+.opening-dual-card:nth-child(2){animation-delay:90ms}
+.opening-dual-art{height:185px;display:grid;place-items:center}
+.opening-dual-card.is-item .opening-dual-art img{width:155px;height:155px;object-fit:contain;filter:drop-shadow(0 8px 16px #2d42222c)}
+.opening-dual-card.is-card .opening-dual-art img{width:auto;height:182px;aspect-ratio:2/3;object-fit:contain;border:2px solid var(--rarity-color);border-radius:8px;box-shadow:0 8px 18px #14282e38}
+.opening-dual-card h3{font-size:23px;line-height:1.1;color:#25463b;margin:2px 0 0}
+.opening-dual-card p{font:12px/1.45 system-ui,sans-serif;color:#5c6d59;margin:0;max-width:28ch}
+
+@media(max-width:860px) and (min-width:521px){
+  .crate-shelf.crate-shelf-three{grid-template-columns:1fr 1fr}
+  .crate-shelf.crate-shelf-three .crate-offer-christmas{grid-column:1 / -1}
+}
+@media(max-width:520px){
+  .crate-shelf.crate-shelf-three{grid-template-columns:1fr}
+  .crate-shelf.crate-shelf-three .crate-art-button{height:220px}
+  .crate-shelf.crate-shelf-three .crate-art-button .crate-sprite{width:270px;left:calc(50% - 135px);top:-48px}
+  .opening-dual-rewards{grid-template-columns:1fr;gap:12px}
+  .opening-dual-art{height:155px}
+  .opening-dual-card.is-card .opening-dual-art img{height:150px}
+}

@@ -1,8 +1,7 @@
 import type { CombatHost, FlightCombat, FlightEnemy, CombatEffect } from './flightCombat';
 import { BOSS_DEFEAT_DURATION, pursuerCounterWindow } from './bossPresentation';
 
-export const PURSUER_START = 15400;
-export const PURSUER_CHECKPOINT = 15300;
+export { PURSUER_START, PURSUER_CHECKPOINT } from './flightRoute';
 export const PURSUER_ID = 'void-pursuer';
 export const PURSUER_HEALTH = { EASY: 72, HARD: 92, 'X-GOD': 112 } as const;
 export type PursuerMove = 'fan' | 'sweep' | 'strafe' | 'barrage';

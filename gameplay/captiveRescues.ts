@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
-import { shiftBridgeX } from "./bridgeChasms";
+import { authoredGroundX } from "./campaignRouteCoordinates";
 
 export interface CaptiveRescuePlan {
   id: string;
@@ -12,7 +12,7 @@ export interface CaptiveRescuePlan {
 }
 
 export function captivesForLevel(level: number): CaptiveRescuePlan[] {
-  const shift = (list: CaptiveRescuePlan[]) => list.map((c) => ({ ...c, x: shiftBridgeX(level, c.x) }));
+  const shift = (list: CaptiveRescuePlan[]) => list.map((c) => ({ ...c, x: authoredGroundX(level, c.x) }));
   if (level === 1) {
     return shift([
       { id: "l1-pow-1", x: 1460, floor: 480, name: "SKETCH PAL", drop: "fan" },

@@ -43,5 +43,14 @@
     "frames": 16,
     "hasEffect": false,
     "buddy": true
+  },
+  "frosty-flurry": {
+    "name": "Frosty Flurry",
+    "columns": 4,
+    "rows": 4,
+    "size": 256,
+    "frames": 16,
+    "hasEffect": false,
+    "buddy": true
   }
 }

@@ -1,3 +1,4 @@
+import {RunTravel} from '../gameplay/runTravel';
 import {ChestLooks,loadChestLooks} from '../gameplay/chestLooks';
 import type {GroundChestStyle} from '../gameplay/chestDiscoveries';
 import { encountersForLevel } from '../gameplay/routeEncounters';
@@ -16,7 +17,8 @@ import {
   spawnShellCasing
 } from '../gameplay/metalSlugCombat';
 import { InteractiveSetPiecesRuntime } from '../gameplay/interactiveSetPieces';
-import { shiftBridgeX } from '../gameplay/bridgeChasms';
+import { authoredGroundX, expandGroundX, CAMPAIGN_LAYOUT_VERSION } from '../gameplay/campaignRouteCoordinates';
+import { CampaignFinisher, KaiAttackInput, KAI_MELEE_REACH, KLAUSE_GRAB_REACH, FINISHER_POSE_MS, canLaunchEnemy, finisherArt } from '../gameplay/campaignFinisher';
 import { LevelOneControlHints } from '../gameplay/controlHints';
 import {HeroMotion,loadHeroMotion,ensureHeroMotion,motionAttachment} from '../gameplay/heroMotion';
 import { readVirtualControls } from '../gameplay/controlPreferences';
@@ -133,7 +135,7 @@ import {
   BOSS_MOVES,
   CHARACTER_FEEL,
   ENEMY_BODY_PROFILES,
-  LEVELS,
+  LEVELS, ORIGINAL_REWARD_ROUTES,
   levelKey,
   pointValueForPickup,
   type BossId,
@@ -152,8 +154,8 @@ declare global {
     __unknownPlatformerDamagePlayer?: (damage?: number) => void;
     __unknownPlatformerSetPlayerPosition?: (x: number, y?: number) => void;
     __unknownPlatformerCollectPickup?: (kind?: string) => void;
-    __unknownPlatformerSetLoadoutForTest?: (kind:PowerupId) => void;
-    __unknownPlatformerSpecialTest?: (options?: {offsets?:number[];hp?:number;projectile?:boolean;incoming?:boolean;boss?:boolean;guarded?:boolean;lift?:number;wall?:boolean;clearProps?:boolean}) => void;
+    __unknownPlatformerSetLoadoutForTest?: (kind:PowerupId|'shield') => void;
+    __unknownPlatformerSpecialTest?: (options?: {offsets?:number[];hp?:number;kind?:GroundFoe;stationary?:boolean;shielded?:boolean;testWallOffset?:number;projectile?:boolean;incoming?:boolean;boss?:boolean;guarded?:boolean;lift?:number;wall?:boolean;clearProps?:boolean}) => void;
     __unknownPlatformerEnemyTest?: (kind:string,hp?:number)=>void;
     __unknownPlatformerPrepareGateTest?: () => void;
     __unknownPlatformerBossRulesTest?: (options:{state:'tell'|'attack'|'recover';contact?:boolean;shot?:'boss'|'enemy'|'freeze';cooldown?:boolean;regentMove?:string;stageMove?:string;naturalTiming?:boolean;phase?:1|2|3;hp?:number})=>void;
@@ -301,18 +303,18 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     // Replace existing patrols inside the set pieces, keeping total pressure readable.
     if (currentLevel === 1) {
-      const crumbleStart = shiftBridgeX(1, 10520);
+      const crumbleStart = authoredGroundX(1, 10520);
       level.platforms = level.platforms.filter(p => !(p.x === crumbleStart && p.y === 480));
       level.crumblingPlatforms = [...(level.crumblingPlatforms ?? []),
         {x:crumbleStart,y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
-        {x:shiftBridgeX(1, 10690),y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
-        {x:shiftBridgeX(1, 10860),y:480,w:180,h:42,crumbleMs:950,restoreMs:3800}];
-      const runoutMin = shiftBridgeX(1, 10150);
-      const runoutMax = shiftBridgeX(1, 11100);
+        {x:authoredGroundX(1, 10690),y:480,w:170,h:42,crumbleMs:950,restoreMs:3800},
+        {x:authoredGroundX(1, 10860),y:480,w:180,h:42,crumbleMs:950,restoreMs:3800}];
+      const runoutMin = authoredGroundX(1, 10150);
+      const runoutMax = authoredGroundX(1, 11100);
       level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<runoutMin||e.x>runoutMax);
     }
-    if (currentLevel === 2) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<shiftBridgeX(2, 1900)||e.x>shiftBridgeX(2, 3120));
-    if (currentLevel === 4) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<shiftBridgeX(4, 9680)||e.x>shiftBridgeX(4, 10660));
+    if (currentLevel === 2) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<authoredGroundX(2, 1900)||e.x>authoredGroundX(2, 3120));
+    if (currentLevel === 4) level.enemies = level.enemies.filter(e => e.kind==='boss'||e.x<authoredGroundX(4, 9680)||e.x>authoredGroundX(4, 10660));
     // Replace two existing ground placements; keep the opening grunt and all bounce lessons.
     const uniqueKind=UNIQUE_LEVEL_ENEMY[currentLevel];
     const candidates=level.enemies.filter(e=>e.kind!=='boss'&&e.kind!=='walker'&&e.kind!==uniqueKind&&!e.bounceLane&&e.y>=440);
@@ -327,7 +329,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     // Spread a few tire throwers across the campaign by replacing existing
     // ground patrols after the level-specific roster has been assembled.
-    const rimRuntLocations:Partial<Record<number,number[]>>={1:[shiftBridgeX(1, 8180)],2:[shiftBridgeX(2, 7620)],4:[shiftBridgeX(4, 8220)]};
+    const rimRuntLocations:Partial<Record<number,number[]>>={1:[authoredGroundX(1, 8180)],2:[authoredGroundX(2, 7620)],4:[authoredGroundX(4, 8220)]};
     for(const x of rimRuntLocations[currentLevel]??[]){
       const plan=level.enemies.find(enemy=>enemy.x===x&&enemy.kind!=='boss');
       if(plan)plan.kind='bumper';
@@ -357,6 +359,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let nativeCombat:TurkeyKingCombat|KillerKlauseCombat|null=null;
     let christmasSnow:ChristmasSnow|null=null;
     let platformRoute:PlatformRouteRuntime|null=null;
+    const extraPlatformRoutes: PlatformRouteRuntime[] = [];
     let platformRouteCamera=false;
     let regentRifts:RegentRiftEffects|null=null;
     let regentResumePending=false;
@@ -440,6 +443,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     const teleport=createTeleport();
     let blinkHeld=false,recallHeld=false,teleportStride=0;
     let characterStride=0;
+    const runTravel=new RunTravel();
     let blinkQueuedAt=-9999,recallQueuedAt=-9999;
     let teleportHud:Phaser.GameObjects.Text|null=null;
     let allyAssistAt=0,allyReturnAt=0,allyAssistKind:'none'|'intercept'|'strike'='none',allyIntercepts=0,allyStrikes=0;
@@ -450,11 +454,19 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let playerLives = initialLives;
     let currentScore = initialScore;
     let currentSouls = initialSouls;
-    const collectedGems=new Set(initialCollectedGems?.level===currentLevel?initialCollectedGems.ids:[]);
+    const collectedGems = new Set(initialCollectedGems?.level === currentLevel
+      ? initialCollectedGems.ids.map(id => {
+        if (initialCollectedGems.layoutVersion === CAMPAIGN_LAYOUT_VERSION) return id;
+        const [x, y] = id.split(',').map(Number);
+        return `${expandGroundX(currentLevel, x)},${y}`;
+      }) : []);
     let currentKills = initialMonstersDefeated;
     let checkpoint = { x: level.spawn.x, y: getPlatformStandY(level.spawn.x) ?? level.spawn.y };
-    let checkpointIndex = initialCheckpoint?.level === currentLevel && Number.isInteger(initialCheckpoint.index)
-      && initialCheckpoint.index >= 0 && initialCheckpoint.index < level.checkpoints.length ? initialCheckpoint.index : -1;
+    let checkpointIndex = -1;
+    if (initialCheckpoint?.level === currentLevel && initialCheckpoint.index >= 0) {
+      const id = initialCheckpoint.id ?? `original-${initialCheckpoint.index}`;
+      checkpointIndex = level.checkpoints.findIndex(point => point.id === id);
+    }
     if (checkpointIndex >= 0) {
       const point = level.checkpoints[checkpointIndex];
       checkpoint = { x: point.x, y: getPlatformStandY(point.x) ?? point.y };
@@ -492,6 +504,14 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let shotRecoilUntil = -9999;
     let lastAttackInputAt = -9999;
     let attackComboStep = 0;
+    const kaiAttack = new KaiAttackInput();
+    const grabArt = finisherArt(selectedCharacterId);
+    let finisher: CampaignFinisher | undefined;
+    let kaiHintShown = false;
+    let kaiMeleePoseUntil = -9999;
+    let kaiMeleeDirection = 1;
+    let kaiPendingHit = 0;
+    let kaiMeleeHits = 0;
     let attackStartedAt = -9999;
     let lastDamageAt = -9999;
     let movementLockedUntil = -9999;
@@ -531,13 +551,18 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     swordDurability=hasFlameSword?equipment.hits:0;
     let powerHud:Phaser.GameObjects.Text;
     let powerAura:Phaser.GameObjects.Graphics;
-    let powerUses=0,powerHits=0,clearedBolts=0,lastPowerAt=-9999,emberUntil=-9999,emberDirection=1;
+    let powerUses=0,powerHits=0,clearedBolts=0,icicleSplinters=0,snowglobeShatters=0,lastPowerAt=-9999,emberUntil=-9999,emberDirection=1;
     let emberRemaining=0,emberClockAt=-9999;
     const emberTargets=new Set<Phaser.Physics.Arcade.Sprite>();
-    const routePowers=isNativeHero?[]:powerupRoute(currentLevel,level);
-    const gunUpgradePlans=isNativeHero?[]:gunUpgradeRoute(level,routePowers).map(p=>
+    const rewardRoute = ORIGINAL_REWARD_ROUTES[currentLevel];
+    const originalPowers = isNativeHero ? [] : powerupRoute(currentLevel, rewardRoute);
+    const moveReward = <T extends { x: number }>(reward: T): T => ({ ...reward, x: expandGroundX(currentLevel, reward.x) });
+    const routePowers = originalPowers.map(moveReward);
+    const originalGunUpgrades = isNativeHero ? [] : gunUpgradeRoute(rewardRoute, originalPowers);
+    const gunUpgradePlans=originalGunUpgrades.map(moveReward).map(p=>
       currentLevel===1&&p.mode==='rapid'?{...p,x:880,y:418}:p);
-    const cratePlans=supplyCratePlans(currentLevel,level.endX,level,[...routePowers,...gunUpgradePlans]);
+    const cratePlans = supplyCratePlans(currentLevel, rewardRoute.endX, rewardRoute,
+      [...originalPowers, ...originalGunUpgrades]).map(moveReward);
     const gunStations:Array<{mode:GunUpgradeId;x:number;y:number;nextAt:number;sprite:Phaser.Physics.Arcade.Sprite;label:Phaser.GameObjects.Text}>=[];
     const availablePowers=(['blaster','sword','frost','ember','storm'] as EquippedPowerup[])
       .filter(id=>POWERUPS[id].level<=currentLevel||equipment.active===id);
@@ -555,12 +580,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       onStatsUpdateRef.current({
         isDying: (!isXGod || useDrawnXGod) && isRespawning,
         activeBossId,
-        campaignCheckpoint: {level: currentLevel, index: checkpointIndex},
+        campaignCheckpoint: {level: currentLevel, index: checkpointIndex, id: level.checkpoints[checkpointIndex]?.id, layoutVersion: CAMPAIGN_LAYOUT_VERSION},
         completedEncounters: [...completedEncounters],
         supplyCrates:supplyCrateState,
         score: currentScore,
         souls: currentSouls,
-        collectedGems:{level:currentLevel,ids:[...collectedGems]},
+        collectedGems:{level:currentLevel,layoutVersion:CAMPAIGN_LAYOUT_VERSION,ids:[...collectedGems]},
         monstersDefeated: currentKills,
         health: playerHealth,
         lives: playerLives,
@@ -810,6 +835,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         loadGameImage(this.load, backgroundKey, path);
       });
 
+      if (grabArt) this.load.spritesheet(grabArt.key, grabArt.file, { frameWidth: grabArt.cell, frameHeight: grabArt.cell });
       if(hasNewMobilityArt(selectedCharacterId))this.load.multiatlas('hero_mobility',isShadow?SHADOW_ART.folder+'mobility.json':isElytron?ELYTRON_ART.folder+'mobility.json':isKai?KAI_ART.folder+'mobility.json':`/characters/mobility-v2/${selectedCharacterId}.json`,isShadow?SHADOW_ART.folder:isElytron?ELYTRON_ART.folder:isKai?KAI_ART.folder:'/characters/mobility-v2/');
       if (isZGod) {
         this.load.json('hero_equipment_meta', 'characters/z-god-v1/metadata.json');
@@ -946,7 +972,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         bossGuardVisual = scene.add.graphics().setDepth(17);
       }
       level.springPads?.forEach((plan) => addSpringPad(scene, plan));
-      if (currentLevel === 4) scene.add.text(shiftBridgeX(4, 2940), 305, "JUMP ONTO THE RUINS", {
+      if (currentLevel === 4) scene.add.text(authoredGroundX(4, 2940), 305, "JUMP ONTO THE RUINS", {
         fontFamily: "Gochi Hand, sans-serif", fontSize: "20px", color: "#f8d7f0", stroke: "#342537", strokeThickness: 4
       }).setDepth(7);
       const firstBounceTarget = level.enemies.find(enemy => enemy.bounceLane);
@@ -1033,6 +1059,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         platforms,
         enemies,
         cameraMotion:()=>cameraMotionRef.current&&!isPausedRef.current,
+        grenadeStyle:()=>cosmeticsRef.current.grenade,
         onDamageEnemy:(enemy,damage,isBlast)=>damageEnemy(scene,enemy,damage,false,false,isBlast),
         onHealPlayer:amount=>{playerHealth=Math.min(100,playerHealth+amount);syncStats();},
         onGrantScore:points=>{currentScore+=points;syncStats();},
@@ -1102,6 +1129,13 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         onTriggerHitStop:ms=>triggerHitStop(scene,ms)
       });
       controlHints=new LevelOneControlHints(scene,currentLevel);
+      if (grabArt) {
+        finisher = new CampaignFinisher(scene);
+        scene.events.on(Phaser.Scenes.Events.PAUSE, () => {
+          kaiAttack.cancel();
+          equipmentAttackQueuedAt = -9999;
+        });
+      }
       xgodDash=isXGod?new XGodDashController(scene):null;
       damageVignette=scene.add.graphics().setScrollFactor(0).setDepth(96).setAlpha(0);
       shieldOverlay=scene.add.graphics().setDepth(17);
@@ -1114,6 +1148,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       level.crumblingPlatforms?.forEach(plan=>addCrumblingPlatform(scene,plan));
       level.timedVents?.forEach(plan=>addTimedVent(scene,plan));
       if(level.platformRoute)platformRoute=new PlatformRouteRuntime(scene,level.platformRoute,player,currentLevel,()=>damagePlayer(scene,12,false));
+      for (const route of level.extraPlatformRoutes ?? []) {
+        extraPlatformRoutes.push(new PlatformRouteRuntime(scene, route, player, currentLevel, () => damagePlayer(scene, 12, false)));
+      }
       routeEncounters = encounterPlans.map(plan => new RouteEncounterRuntime(scene, plan, {
         player,
         gate: locked => {
@@ -1155,13 +1192,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         },
         collapse: elapsed => {
           // Falling follows behind the player with an initial warning, never ahead.
-          for (const ledge of crumbleLedges.filter(l=>l.plan.x>=7520&&l.plan.x<8040)) {
-            if (elapsed >= 4200+(ledge.plan.x-7520)*5 && player.x>ledge.plan.x+ledge.plan.w+30 && ledge.state.phase==='ready') {
+          const runoutStart = authoredGroundX(1, 10520);
+          const runoutEnd = authoredGroundX(1, 11040);
+          for (const ledge of crumbleLedges.filter(l => l.plan.x >= runoutStart && l.plan.x < runoutEnd)) {
+            if (elapsed >= 4200+(ledge.plan.x-runoutStart)*5 && player.x>ledge.plan.x+ledge.plan.w+30 && ledge.state.phase==='ready') {
               ledge.state.phase='shaking';ledge.state.elapsed=0;
             }
           }
         },
-        onFerry: () => lifts.some(({plan:lift,body}) => lift.x===7260 && player.body!.right>body.left && player.body!.left<body.right
+        onFerry: () => lifts.some(({plan:lift,body}) => plan.kind==='ferry' && lift.x>=plan.entry && lift.x<plan.exit && player.body!.right>body.left && player.body!.left<body.right
           && Math.abs(player.body!.bottom-body.top)<8 && (player.body as Phaser.Physics.Arcade.Body).velocity.y>=-20)
       }, completedEncounters.has(plan.id)||Boolean(plan.gate&&checkpoint.x>plan.gate.x), viewport.width, Math.min(gameContainerRef.current!.clientWidth/viewport.width,gameContainerRef.current!.clientHeight/viewport.height)));
       scene.cameras.main.startFollow(player, true, 0.12, 0.12, 0, 45);
@@ -1232,6 +1271,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         const shot = projectile as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
         if (!shot.active || !shot.body) return;
         if (shot.getData('chargedShot')) chargeEffects.impact(shot.x,shot.y,false);
+        if (shot.getData('cosmeticInk') === 'snowball-rounds') spawnSnowballBurst(scene, shot.x, shot.y, Boolean(shot.getData('chargedShot')));
         if(shot.getData('bonusRicochet')>0){const v=shot.getData('bonusVelocity') as {x:number;y:number};const b=shot.body as Phaser.Physics.Arcade.Body;const x=b.blocked.left||b.blocked.right||b.touching.left||b.touching.right?-v.x:v.x,y=b.blocked.up||b.blocked.down||b.touching.up||b.touching.down?-v.y:v.y;shot.setVelocity(x,y).setRotation(Math.atan2(y,x)).setData('bonusVelocity',{x,y}).setData('bonusRicochet',shot.getData('bonusRicochet')-1);return;}
         uniqueProjectileWall(scene,shot);
       }, (_, platform) =>
@@ -1284,6 +1324,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(targets?.has(enemy))return;
         targets?.add(enemy);
         const isHomingShot = projectile.getData('gunUpgrade') === 'homing';
+        const isSnowballShot = projectile.getData('cosmeticInk') === 'snowball-rounds' && !projectile.getData('shatterShard');
+        const isIcicleShatter = Boolean(projectile.getData('icicleShatter')) && !projectile.getData('shatterShard');
+        const shotBody = projectile.body as Phaser.Physics.Arcade.Body;
+        const shotAngle = Math.atan2(shotBody?.velocity.y || 0, shotBody?.velocity.x || facingDirection);
         const hitX = projectile.x;
         const hitY = projectile.y;
         const bonusChain=Boolean(projectile.getData('bonusChain'));
@@ -1293,6 +1337,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           ? hitChargedShot(scene,enemy,damage)
           : damageEnemy(scene,enemy,damage,isPlayerShot||Boolean(companion)||workshopShot,false,false,elytronPulse);
         if(damaged&&bonusChain)chainChestHit(scene,enemy,hitX,hitY);
+        if(damaged&&isSnowballShot){
+          spawnSnowballBurst(scene,hitX,hitY,charged);
+          if(enemy.active&&enemy.body&&enemy.getData('kind')!=='boss'){
+            enemy.setData('frozenUntil',Math.max(Number(enemy.getData('frozenUntil')??0),scene.time.now+(charged?850:480)));
+            enemy.setVelocityX(0).setTint(0x8ce5fa);
+          }
+        }
+        if(damaged&&isIcicleShatter){
+          spawnIcicleSplinters(scene,enemy,hitX,hitY,shotAngle);
+        }
         if(damaged&&isHomingShot){
           const ring=scene.add.circle(hitX,hitY,18,0x38bdf8,0.6).setStrokeStyle(3,0xfef08a,0.95).setDepth(26);
           scene.tweens.add({targets:ring,scale:3.2,alpha:0,duration:220,ease:'quad.out',onComplete:()=>ring.destroy()});
@@ -1321,7 +1375,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           const source=projectile.getData('sourceBoss') as Phaser.Physics.Arcade.Sprite;
           const direction=Math.sign((projectile.body as Phaser.Physics.Arcade.Body).velocity.x);
           projectile.destroy();
-          if(!bossCanDamage(source,scene.time.now)||isRespawning||signature?.invulnerable||heroCelebration?.active||scene.time.now-lastDamageAt<850)return;
+          if(!bossCanDamage(source,scene.time.now)||isRespawning||signature?.invulnerable||workshopCombat?.isSnowProtected(scene.time.now)||heroCelebration?.active||scene.time.now-lastDamageAt<850)return;
           const shielded=inkShieldReady;
           damagePlayer(scene,7,false,source);
           if(!shielded&&!isZGod&&!isRespawning&&player.active&&player.body&&!(selectedCharacterId==='teleportation_c'&&scene.time.now<teleport.phaseUntil)){
@@ -1426,7 +1480,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if (target) collectPickup(scene, target);
       };
       if(params.get('capture')==='1')window.__unknownPlatformerSetLoadoutForTest=(kind)=>{
-        if(isNativeHero||!Object.hasOwn(POWERUPS,kind))return;
+        if(isNativeHero)return;
+        if(kind==='shield'){shieldUnlocked=true;inkShieldReady=true;syncStats();return;}
+        if(!Object.hasOwn(POWERUPS,kind))return;
         if(kind==='hands'){
           stopEmber();equipment={...createLoadout('hands'),unlocked:equipment.unlocked};hasFlameSword=false;swordDurability=0;
         }else applyEquipment(scene,kind);
@@ -1495,6 +1551,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           canUse:()=>!doodleSlug?.isPiloted&&!isRespawning&&!isLevelClearing&&!heroCelebration?.active&&!celebrationQueue.length&&!mobility?.busy&&!playerFreeze?.active&&scene.time.now>=movementLockedUntil,
           clearLine:(enemy:Phaser.Physics.Arcade.Sprite)=>!platformSeparatesPlayerAndEnemy(enemy),
           damage:(enemy:Phaser.Physics.Arcade.Sprite,amount:number,shot?:boolean)=>damageEnemy(scene,enemy,amount,shot),
+          melee:(targets:Phaser.Physics.Arcade.Sprite[],amount:number,combo:number,direction:number)=>
+            resolveMelee(scene,targets,amount,combo,direction,KLAUSE_GRAB_REACH),
           fired:()=>{shotsFired++;},floorAt:getPlatformStandY,
           heal:(amount:number)=>{const before=playerHealth;playerHealth=Math.min(100,playerHealth+amount);syncStats();return playerHealth-before;}};
         nativeCombat=isKlause?new KillerKlauseCombat(scene,hooks):new TurkeyKingCombat(scene,hooks);
@@ -1582,13 +1640,17 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           const feet=(player.body as Phaser.Physics.Arcade.Body).bottom;
           platforms.getChildren().forEach(p=>{const b=p.body as Phaser.Physics.Arcade.Body|Phaser.Physics.Arcade.StaticBody;if(b&&b.top<feet-5)b.checkCollision.none=true;});
         }
-        if(options.wall){const b=player.body as Phaser.Physics.Arcade.Body;const wall=scene.add.rectangle(player.x+180,b.center.y-30,18,240,0x697d83);scene.physics.add.existing(wall,true);platforms.add(wall);}
+        if (options.testWallOffset !== undefined) {
+          addPlatform(scene, { x:player.x+options.testWallOffset, y:player.y-160, w:18, h:160 });
+        } else if(options.wall){const b=player.body as Phaser.Physics.Arcade.Body;const wall=scene.add.rectangle(player.x+180,b.center.y-30,18,240,0x697d83);scene.physics.add.existing(wall,true);platforms.add(wall);}
         for(const offset of options.offsets??[180]){
           const x=player.x+offset;
-          addEnemy(scene,{kind:options.boss?'boss':'walker',bossId:options.boss?'dark_dragon':undefined,
+          addEnemy(scene,{kind:options.boss?'boss':options.kind??'walker',bossId:options.boss?'dark_dragon':undefined,
             x,y:getPlatformStandY(x)??480,left:x-40,right:x+40});
           const enemy=enemies.getChildren().at(-1) as Phaser.Physics.Arcade.Sprite;
           enemy.setData('hp',options.hp??20).setData('maxHp',options.hp??20).setData('hurtUntil',scene.time.now+5000);
+          if (options.stationary) (enemy.body as Phaser.Physics.Arcade.Body).setMaxVelocity(0, 900);
+          if (options.shielded) equipShieldGuard(enemy);
           if(options.lift){
             (enemy.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
             placeBossAt(enemy,enemy.x,enemy.y-options.lift);
@@ -1640,6 +1702,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       autumnLeaves?.update(delta);
       christmasSnow?.update(delta,viewport.width);
       if (!player || !player.active || isLevelClearing || isRespawning) {
+        finisher?.clear();
+        kaiAttack.cancel();
         footfallCamera?.clear(platformRouteCamera ? 120 : 45);
         nativeCombat?.cancel(true); signature?.cancel(false); mobility?.cancel(); emberJets?.hide(); fireBlades?.clear(); bossVulnerabilityCue?.hide();
         blasterChargeMs=0; chargeWasHeld=false; chargeEffects?.clear();combatEffects?.clear();
@@ -1654,7 +1718,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
 
       const course=level.platformRoute;
-      const followHeights=!bossArenaCameraLocked&&Boolean(course&&player.x>=course.start-80&&player.x<=course.start+course.length+80);
+      const followHeights = !bossArenaCameraLocked && [course, ...(level.extraPlatformRoutes ?? [])]
+        .some(route => route && player.x >= route.start - 80 && player.x <= route.start + route.length + 80);
       if(followHeights!==platformRouteCamera){
         platformRouteCamera=followHeights;
         // Keep the full hero visible above the high route; the arena retains its fixed frame.
@@ -1681,6 +1746,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const body = player.body as Phaser.Physics.Arcade.Body;
       const touch = readVirtualControls();
       const grounded = isPlayerGrounded(body);
+      finisher?.update(delta);
+      if (finisher?.planted && (!grounded || doodleSlug?.isPiloted)) finisher.cancelPose();
+      runTravel.sample(body.center.x,grounded,body.velocity.x,delta);
       const wasFrozen=Boolean(playerFreeze?.active);
       const escapeHeld=jumpKey.isDown||jumpAltKey.isDown||attackKey.isDown||shootKey.isDown||Boolean(touch.jump||touch.up||touch.attack||touch.shoot)
         ||performance.now()-jumpQueuedAt<180||performance.now()-equipmentAttackQueuedAt<180;
@@ -1764,7 +1832,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const moveAxis = isAutoRun ? autoRunDirection : keyboardAxis || touchAxis;
       const runSpeed = isXGod && equipment.active==='hands' ? 405 : playFeel.runSpeed;
       const targetVelocity = isCrouching ? 0 : runSpeed * moveAxis;
-      if (moveAxis !== 0) facingDirection = Math.sign(moveAxis);
+      if (moveAxis !== 0 && !finisher?.planted) facingDirection = Math.sign(moveAxis);
       if(now<emberUntil)facingDirection=emberDirection;
       const requestedDirection = Math.sign(targetVelocity);
       const currentDirection = Math.sign(body.velocity.x);
@@ -1805,6 +1873,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if (now >= movementLockedUntil && !mobility?.busy) body.setVelocityX(Math.abs(nextVelocityX) < 1 ? 0 : nextVelocityX);
       }
 
+      if (finisher?.planted) jumpBufferedAt = -9999;
       if (!signature?.casting && !mobility?.busy && now - jumpBufferedAt < 140 && now - lastGroundedAt < 130 && (!isCrouching || canStandUp())) {
         setCrouching(false, now);
         body.setVelocityY(-playFeel.jumpVelocity);
@@ -1837,7 +1906,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(queuedRecall||recallPressed||recallInput&&!recallHeld)tryTeleport(scene,true,grounded);
       }
       const queuedSpecial=performance.now()-specialQueuedAt<250;
-      if (isNativeHero) {
+      if (isNativeHero && finisher?.planted) nativeCombat?.updateEffects(delta);
+      else if (isNativeHero) {
         nativeCombat?.update(attackKey.isDown||Phaser.Input.Keyboard.JustDown(attackKey)||Boolean(touch.attack)||performance.now()-equipmentAttackQueuedAt<200,
           shootKey.isDown||Phaser.Input.Keyboard.JustDown(shootKey)||Boolean(touch.shoot)||performance.now()-turkeyThrowQueuedAt<200,
           queuedSpecial||queuedBlink||blinkPressed||blinkInput&&!blinkHeld,delta);
@@ -1846,7 +1916,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
       specialQueuedAt=-9999;
       const alternate=equippedSpecial(cosmeticsRef.current,selectedCharacterId);
-      if(queuedSpecial||queuedBlink||blinkPressed||blinkInput&&!blinkHeld){
+      if(!finisher?.planted && (queuedSpecial||queuedBlink||blinkPressed||blinkInput&&!blinkHeld)){
         if(alternate==='classic')signature?.trigger();
         else if(!doodleSlug?.isPiloted&&!isCrouching&&!mobility?.busy&&!playerFreeze?.active&&!celebrationQueue.length&&now>=emberUntil&&now>=movementLockedUntil)workshopCombat.trigger(alternate);
       }
@@ -1918,7 +1988,19 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const blasterEquipped = equipment.active==='blaster'||equipment.active==='frost'||isKai&&equipment.active==='hands';
       const attackQueued = performance.now() - equipmentAttackQueuedAt < ATTACK_BUFFER_MS;
       const attackHeld = shootKey.isDown || Boolean(touch.attack || touch.shoot);
-      const canAttack = !signature?.casting && !mobility?.busy;
+      const canAttack = !signature?.casting && !mobility?.busy && !finisher?.planted;
+      const kaiCannon = isKai && (equipment.active === 'hands' || equipment.active === 'blaster');
+      const heldAttack = attackKey.isDown || attackHeld;
+      const closeForKai = kaiCannon && canAttack && !doodleSlug?.isPiloted && meleeTargets(KAI_MELEE_REACH, facingDirection).length > 0;
+      if (closeForKai && !kaiHintShown) {
+        kaiHintShown = true;
+        showCompanionJoinNotice(scene, 'TAP ATTACK: MELEE · HOLD: ARM CANNON', '#aeeaff');
+      }
+      const kaiIntent = kaiCannon && canAttack && !doodleSlug?.isPiloted
+        ? kaiAttack.update(heldAttack, attackQueued, closeForKai, delta) : null;
+      if (!kaiIntent) kaiAttack.cancel(heldAttack);
+      if (kaiIntent?.melee) startKaiMelee(scene);
+      if (kaiIntent || kaiCannon && !doodleSlug?.isPiloted) equipmentAttackQueuedAt = -9999;
       if (doodleSlug?.isPiloted) {
         if (attackQueued || attackHeld || attackKey.isDown) {
           const slugAim = resolveAimVector(facingDirection, moveAxis, aimUpInput, false);
@@ -1929,7 +2011,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
       } else {
       const chargeEligible = !isNativeHero && canAttack && (equipment.active==='blaster' || isKai && equipment.active==='hands');
-      const chargeHeld = attackKey.isDown || attackHeld;
+      const chargeHeld = kaiIntent?.charge ?? (!kaiCannon && heldAttack);
       if(chargeEligible && chargeHeld) {
         const wasReady = blasterChargeMs >= BLASTER_CHARGE_MS;
         blasterChargeMs = Math.min(BLASTER_CHARGE_MS,blasterChargeMs+delta*(isXGod?1.35:1));
@@ -1938,14 +2020,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       else {
         if(chargeEligible && chargeWasHeld && blasterChargeMs>=BLASTER_CHARGE_MS && firePlayerShot(scene,true)){
           lastShotAt=now; shotRecoilUntil=now+180;
+          if (kaiCannon) attackComboStep = 0;
         }
         blasterChargeMs=0;
       }
       chargeWasHeld=chargeEligible && chargeHeld;
-      if (canAttack && blasterEquipped && (attackQueued || attackHeld || attackKey.isDown) && now >= attackVisualUntil && now - lastShotAt >= (isKai&&equipment.active==='hands'?(stageBoost('quick-reload')?210:280):equipment.active==='blaster'?stageGunInterval(equipment.gunUpgrade):POWERUPS[equipment.active].cooldown)) {
+      if (canAttack && blasterEquipped && (kaiIntent?.shot ?? (!kaiCannon && (attackQueued || heldAttack))) && now >= attackVisualUntil && now - lastShotAt >= (isKai&&equipment.active==='hands'?(stageBoost('quick-reload')?210:280):equipment.active==='blaster'?stageGunInterval(equipment.gunUpgrade):POWERUPS[equipment.active].cooldown)) {
         if (equipment.active==='frost'?fireFrostShot(scene):firePlayerShot(scene)) {
           equipmentAttackQueuedAt = -9999;
           lastShotAt = now;
+          if (kaiCannon) attackComboStep = 0;
           shotRecoilUntil = now + 180;
         }
       }
@@ -2352,6 +2436,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     function updateGroundObstacles(scene:Phaser.Scene,delta:number){
       if(hitStopActive)return;
       platformRoute?.update(delta);
+      for (const route of extraPlatformRoutes) route.update(delta);
       const rider=player.body as Phaser.Physics.Arcade.Body;
       for(const ledge of crumbleLedges){
         const {plan,state,body,art,cracks}=ledge;
@@ -2755,6 +2840,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if(!isXGod)powerHud.setText(powerHud.text.split('\n')[0]);
       powerHud.setFontSize(16);
       powerAura.clear();
+      if(inkShieldReady&&cosmeticsRef.current.shieldMod==='snowglobe-barrier'){
+        const cx=player.x,cy=body.center.y,pulse=Math.sin(now/240)*3;
+        powerAura.fillStyle(0x7dd3fc,.12).fillCircle(cx,cy,60+pulse);
+        powerAura.lineStyle(3,0xbae6fd,.82).strokeCircle(cx,cy,60+pulse);
+        powerAura.lineStyle(1.8,0xfef08a,.75).strokeEllipse(cx,body.bottom-4,76,16);
+        for(let i=0;i<6;i++){
+          const a=now/520+i*Math.PI/3,sx=cx+Math.cos(a)*46,sy=cy+Math.sin(a*1.3)*42;
+          powerAura.fillStyle(i%2===0?0xffffff:0xfde047,.88).fillCircle(sx,sy,i%2===0?2.8:2.2);
+        }
+      }
       if(now>=emberUntil&&!xgodDash?.isActive(now))body.setMaxVelocity(520,900);
       if(selectedCharacterId==='teleportation_c'&&teleport.anchor){
         powerAura.lineStyle(3,0xb9a0ff,.8).strokeEllipse(teleport.anchor.x,teleport.anchor.y-5,46+Math.sin(now/90)*4,12);
@@ -4229,6 +4324,58 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       return true;
     }
 
+    function spawnSnowballBurst(scene:Phaser.Scene,x:number,y:number,strong=false){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const count=strong?8:5;
+      for(let i=0;i<count;i++){
+        const ang=(Math.PI*2*i)/count+(i%2)*.22,dist=strong?44:28;
+        const puff=scene.add.circle(x,y,strong?6:4.2,i%2===0?0xffffff:0xbae6fd,.92).setStrokeStyle(1.5,0x1e293b,.75).setDepth(26);
+        scene.tweens.add({targets:puff,x:x+Math.cos(ang)*dist,y:y+Math.sin(ang)*dist-8,alpha:0,scale:.35,duration:220,ease:'quad.out',onComplete:()=>puff.destroy()});
+      }
+    }
+
+    function spawnIcicleSplinters(scene:Phaser.Scene,hitEnemy:Phaser.Physics.Arcade.Sprite,x:number,y:number,baseAngle:number){
+      icicleSplinters+=1;
+      for(const offset of [-0.28,0,0.28]){
+        const ang=baseAngle+offset;
+        const shard=projectiles.create(x+Math.cos(ang)*14,y+Math.sin(ang)*14,'player_ink_shot') as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+        shard.setData('damage',1).setData('playerShotExpiresAt',scene.time.now+360)
+          .setData('inkShot',true).setData('shatterShard',true).setData('frostShot',true)
+          .setData('companionPierces',2).setData('companionTargets',new Set<Phaser.Physics.Arcade.Sprite>([hitEnemy]))
+          .setDepth(23).setRotation(ang).setAlpha(0).setVelocity(Math.cos(ang)*700,Math.sin(ang)*700);
+        (shard.body as Phaser.Physics.Arcade.Body).setSize(18,12,true).setAllowGravity(false);
+      }
+      playSfx('frost',{volume:.42,pitch:1.35});
+    }
+
+    function shatterSnowglobeBarrier(scene:Phaser.Scene){
+      snowglobeShatters+=1;
+      const body=player.body as Phaser.Physics.Arcade.Body,cx=player.x,cy=body.center.y,now=scene.time.now;
+      const dome=scene.add.circle(cx,cy,56,0x7dd3fc,.42).setStrokeStyle(5,0xfef08a,.95).setDepth(28);
+      scene.tweens.add({targets:dome,scale:3.9,alpha:0,duration:320,ease:'quad.out',onComplete:()=>dome.destroy()});
+      spawnSnowballBurst(scene,cx,cy,true);
+      for(const child of [...projectiles.getChildren()]){
+        const bolt=child as Phaser.Physics.Arcade.Sprite;
+        if(bolt.active&&bolt.getData('enemyProjectile')&&Phaser.Math.Distance.Between(cx,cy,bolt.x,bolt.y)<=225){
+          bolt.destroy();clearedBolts+=1;
+        }
+      }
+      for(const child of [...enemies.getChildren()]){
+        const enemy=child as Phaser.Physics.Arcade.Sprite;
+        if(!enemy.active||Number(enemy.getData('hp'))<=0)continue;
+        if(Phaser.Math.Distance.Between(cx,cy,enemy.x,enemy.y)<=220){
+          damageEnemy(scene,enemy,3,true);
+          if(enemy.active&&enemy.body&&enemy.getData('kind')!=='boss'){
+            clearEnemyIntent(enemy);
+            enemy.setData('attackState','patrol').setData('nextAttackAt',now+2300).setData('frozenUntil',now+2000);
+            enemy.setVelocityX(0).setTint(0x8ce5fa);
+          }
+        }
+      }
+      showCompanionJoinNotice(scene,'SNOWGLOBE SHATTER!','#bae6fd');
+      playSfx('frost',{volume:.75,pitch:.92});
+    }
+
     function chainChestHit(scene:Phaser.Scene,enemy:Phaser.Physics.Arcade.Sprite,hitX:number,hitY:number){
       const nearby=(enemies.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(e=>e!==enemy&&e.active&&Number(e.getData('hp'))>0&&Phaser.Math.Distance.Between(e.x,e.y,hitX,hitY)<170&&!platformSeparatesPlayerAndEnemy(e)).slice(0,2);
       for(const target of nearby){
@@ -4337,6 +4484,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(cosmeticsRef.current.ink!=='classic')bolt.setTint(inkColor(cosmeticsRef.current,charged));
         (bolt.body as Phaser.Physics.Arcade.Body).setSize(charged?bolt.width*.8:isKai&&!customBoltTex?160:27,charged?bolt.height*.8:isKai&&!customBoltTex?130:13,true).setAllowGravity(false);
         if(!charged){
+          if(cosmeticsRef.current.ammoMod==='icicle-shatter')bolt.setData('icicleShatter',true);
           if(stageBoost('ricochet-rounds'))bolt.setData('bonusRicochet',2).setData('bonusVelocity',{x:Math.cos(finalAngle)*speed,y:Math.sin(finalAngle)*speed}).setTint(0xffbb66);
           if(stageBoost('piercing-rounds'))bolt.setData('companionPierces',3).setData('companionTargets',new Set<Phaser.Physics.Arcade.Sprite>()).setTint(0xe8f2ff);
           if(stageBoost('chain-lightning'))bolt.setData('bonusChain',true).setTint(0xcba2ff);
@@ -4369,7 +4517,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           (shot!.getData('companionTargets') as Set<Phaser.Physics.Arcade.Sprite>).add(closeTarget);
         }else if(!charged)shot!.destroy();
         if (charged) hitChargedShot(scene,closeTarget,damage);
-        else if(damageEnemy(scene, closeTarget, damage, true)&&stageBoost('chain-lightning'))chainChestHit(scene,closeTarget,muzzleX,muzzleY);
+        else {
+          const hitClose = damageEnemy(scene, closeTarget, damage, true);
+          if (hitClose && cosmeticsRef.current.ink === 'snowball-rounds') spawnSnowballBurst(scene, muzzleX, muzzleY, false);
+          if (hitClose && cosmeticsRef.current.ammoMod === 'icicle-shatter') spawnIcicleSplinters(scene, closeTarget, muzzleX, muzzleY, facingDirection > 0 ? 0 : Math.PI);
+          if (hitClose && stageBoost('chain-lightning')) chainChestHit(scene,closeTarget,muzzleX,muzzleY);
+        }
       }
 
       const flash = scene.add.ellipse(muzzleX, muzzleY, charged?70:mode==='fan'?46:mode==='homing'?34:28, charged?55:mode==='fan'?36:20, charged?0x9bf5ff:counterShot?0xfde047:(spec?.color??0xf4f0b3), 0.88).setDepth(21);
@@ -4444,17 +4597,28 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function updatePlayerVisual(scene: Phaser.Scene, grounded: boolean, delta: number) {
+      characterStride=teleportStride=runTravel.stride;
       choosePlayerVisual(scene,grounded,delta);
       const body=player.body as Phaser.Physics.Arcade.Body,now=scene.time.now;
       const nativeObscured=isNativeHero&&!['klause_body','klause_run'].includes(player.texture.key);
       const pose=heroMotion.select({hero:selectedCharacterId,equipment:equipment.active,arm:hasKaiArm(),aim:currentAimMode,
-        now,delta,grounded,vx:body.velocity.x,vy:body.velocity.y,facing:facingDirection,crouching:isCrouching,skidding:isSkidding,firing:now<shotRecoilUntil,reducedMotion:reducedHeroMotion.matches,
+        now,delta,grounded,distance:runTravel.distance,vx:body.velocity.x,vy:body.velocity.y,facing:facingDirection,crouching:isCrouching,skidding:isSkidding,firing:now<shotRecoilUntil,reducedMotion:reducedHeroMotion.matches,
         blocked:!player.visible||isRespawning||Boolean(heroDeathVisual?.active||heroCelebration?.active||signature?.casting||playerFreeze?.active||xgodDamagePose?.active)
           ||now<attackVisualUntil||now<emberUntil||now-lastDamageAt<280||nativeObscured||Boolean(xgodDash?.isActive(now))||now<zGodDashUntil
           ||grounded&&Math.abs(body.velocity.x)<=18&&now<shotRecoilUntil&&currentAimMode==='forward'});
       if(pose){
         ensureHeroMotion(scene,pose.asset);
         if(scene.textures.exists(pose.texture))player.setTexture(pose.texture,String(pose.frame)).setOrigin(.5,pose.asset.baseline/pose.asset.cell).setAngle(0);
+      }
+      if (grabArt && finisher?.planted) {
+        player.anims.stop();
+        player.setTexture(grabArt.key, finisher.frame).setOrigin(.5, grabArt.foot / grabArt.cell)
+          .setAngle(0).setFlipX(finisher.facing < 0);
+      } else if (isKai && grabArt && now < kaiMeleePoseUntil) {
+        player.anims.stop();
+        const frame = attackComboStep - 1;
+        player.setTexture(grabArt.key, frame).setOrigin(.5, grabArt.foot / grabArt.cell)
+          .setAngle(0).setFlipX(kaiMeleeDirection < 0);
       }
       if(!isXGod||useDrawnXGod)sizePlayerBody(player,selectedCharacterId,isCrouching);
     }
@@ -4463,10 +4627,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       player.setFlipX(facingDirection < 0);
       const body = player.body as Phaser.Physics.Arcade.Body;
       if(isNativeHero){
-        if(isKlause){
-          // Air travel and idle time must not advance the ground run cycle.
-          characterStride=grounded&&Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
-        }else characterStride+=Math.abs(body.velocity.x)*delta/1000;
+        // The shared ground-travel phase also drives native fallback art.
         const pose=nativeCombat?.pose(grounded,body.velocity.x,body.velocity.y,characterStride,scene.time.now-lastDamageAt,isCrouching)??{texture:isKlause?'klause_body':'turkey_king_body',frame:0};
         player.anims.stop();player.setTexture(pose.texture,pose.frame)
           .setOrigin(.5,600/640).setFlipX((nativeCombat?.facing??facingDirection)<0).setAngle(0);
@@ -4482,7 +4643,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isShadow){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=shadowKidPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active,crouching:isCrouching});
@@ -4493,7 +4654,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isElytron){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=elytronPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active,crouching:isCrouching});
@@ -4510,7 +4671,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }
         if(isKai){
           const now=scene.time.now;
-          characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
           const pose=killerKaiPose({now,grounded,velocityX:body.velocity.x,velocityY:body.velocity.y,stride:characterStride,
             jumpAge:now-jumpVisualStartedAt,landingAge:now-landingVisualStartedAt,shotAge:now-lastShotAt,hurtAge:now-lastDamageAt,
             attackAge:now-attackStartedAt,attacking:now<attackVisualUntil,dashing:now<emberUntil,skidding:isSkidding,equipment:equipment.active});
@@ -4541,7 +4702,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         }else if(now-landingVisualStartedAt<90){
           player.setTexture('character_land').setAngle(0);
         }else if(Math.abs(body.velocity.x)>18){
-          teleportStride+=Math.abs(body.velocity.x)*delta/1000;
+
           player.setTexture('character_walk',[0,1,2,3][Math.floor(teleportStride/32)%4]).setAngle(Math.sin(teleportStride/32*Math.PI)*1.2+(isSkidding?-facingDirection*4:facingDirection*1.5));
         }else{
           teleportStride=0;player.setTexture('character_idle').setAngle(Math.sin(now/300)*.45);
@@ -4569,7 +4730,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           player.setTexture('character_attack',now-lastShotAt<95?1:2).setAngle(0);
         }else if(Math.abs(body.velocity.x)>18){
           const stride=selectedCharacterId==='barrett'?27:selectedCharacterId==='nico'?31:29;
-          characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
           player.setTexture('character_walk',Math.floor(characterStride/stride)%8)
             .setAngle(isSkidding?-facingDirection*4:0);
         }else{
@@ -4744,7 +4905,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       player.anims.stop();player.setAngle(0);
       crouchVisualProgress=!grounded?0:Phaser.Math.Clamp(crouchVisualProgress+(isCrouching?1:-1)*delta/150,0,1);
       if(equipment.active==='frost'){
-        characterStride=Math.abs(body.velocity.x)>18?characterStride+Math.abs(body.velocity.x)*delta/1000:0;
+
         const pose=xgodFrostPose({now,grounded,vy:body.velocity.y,vx:body.velocity.x,stride:characterStride,
           crouching:isCrouching,crouchProgress:crouchVisualProgress,shotAge:now-lastShotAt,jumpAge:now-jumpVisualStartedAt,
           landingAge:now-landingVisualStartedAt,skidding:isSkidding,skidAge:now-skidUntil+TURN_SKID_DURATION_MS});
@@ -4779,7 +4940,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         const frame=Math.min(3,Math.floor((now-skidUntil+TURN_SKID_DURATION_MS)/50));
         player.setTexture(armCannon ? 'xgod_kai_arm' : prefix+'skid',armCannon?1:Math.max(0,frame));
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         const elemental = equipment.active==='ember' || equipment.active==='storm';
         const key=armCannon?'xgod_kai_arm_run':hasFlameSword?'xgod_side_scroll_fire_sword_run_v1':elemental?'runner_elemental-run':prefix+'run';
         player.setTexture(key,Math.floor(characterStride/(equipment.active==='hands'?34:27))%8);
@@ -4792,7 +4953,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       body.setSize(96,height,false).setOffset((player.width-96)/2,480-height);
     }
 
-    function updateZGodVisual(scene:Phaser.Scene,grounded:boolean,delta:number){
+    function updateZGodVisual(scene:Phaser.Scene,grounded:boolean,_delta:number){
       const now=scene.time.now,body=player.body as Phaser.Physics.Arcade.Body;
       const equipped=equipment.active!=='hands';
       const key=(action:string)=>equipped?`hero_${equipment.active}_${action}`:action==='run'?'character_walk':action==='jump'?'character_jump':action==='attack'?'character_attack':'z_idle';
@@ -4811,7 +4972,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }else if(now<shotRecoilUntil&&Math.abs(body.velocity.x)<80){
         player.setTexture(key('attack'),now-lastShotAt<95?1:2);
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         player.setTexture(key('run'),Math.floor(characterStride/27)%8).setAngle(isSkidding?-facingDirection*4:0);
       }else if(!equipped&&now<zGodVictoryUntil){
         player.setTexture('z_victory',Math.floor(now/180)%2);
@@ -4825,7 +4986,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       body.setSize(heroBodyWidth,height,false).setOffset((player.width-heroBodyWidth)/2,480-height);
     }
 
-    function updateEquippedHeroVisual(scene:Phaser.Scene,grounded:boolean,delta:number){
+    function updateEquippedHeroVisual(scene:Phaser.Scene,grounded:boolean,_delta:number){
       const now=scene.time.now,body=player.body as Phaser.Physics.Arcade.Body;
       const prefix=`hero_${equipment.active}_`;
       const count=(action:string)=>Math.max(1,scene.textures.get(prefix+action).frameTotal-1);
@@ -4847,7 +5008,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }else if(now-landingVisualStartedAt<(Math.abs(body.velocity.x)>80?65:120)){
         player.setTexture(prefix+'jump',0);
       }else if(Math.abs(body.velocity.x)>18){
-        characterStride+=Math.abs(body.velocity.x)*delta/1000;
+
         const stride=selectedCharacterId==='barrett'?27:selectedCharacterId==='nico'?31:selectedCharacterId==='teleportation_c'?32:29;
         const n=count('run'),distancePerFrame=n===4?stride*2:stride;
         player.setTexture(prefix+'run',Math.floor(characterStride/distancePerFrame)%n).setAngle(isSkidding?-facingDirection*4:0);
@@ -4902,6 +5063,67 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         .setData('playerShotExpiresAt',scene.time.now+1500).setVelocityX(facingDirection*480).setAngularVelocity(120);
       (shot.body as Phaser.Physics.Arcade.Body).setSize(shot.width*.65,shot.height*.65,true).setAllowGravity(false);
       shotsFired++;playSfx('teleport',{volume:.55});
+    }
+
+    function meleeTargets(reach: number, direction: number) {
+      const body = player.body as Phaser.Physics.Arcade.Body;
+      if (!isPlayerGrounded(body) || isCrouching) return [];
+      const hit = new Phaser.Geom.Rectangle(direction > 0 ? body.center.x : body.center.x - reach, body.top - 12, reach, body.height + 16);
+      return (enemies.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(enemy => {
+        const target = enemy.body as Phaser.Physics.Arcade.Body;
+        return enemy.active && target?.enable && enemy.getData('hp') > 0
+          && !platformSeparatesPlayerAndEnemy(enemy) && !wallBetween(body.center.x, target.center.x, body.center.y)
+          && Phaser.Geom.Rectangle.Overlaps(hit, new Phaser.Geom.Rectangle(target.left,target.top,target.width,target.height));
+      });
+    }
+
+    function wallBetween(a: number, b: number, y: number) {
+      const left = Math.min(a,b), right = Math.max(a,b);
+      const blocks = (x: number, top: number, width: number, height: number) =>
+        top < y && top + height > y && x < right && x + width > left;
+      if (routeEncounters.some(encounter => {
+        const gate = encounter.barrier();
+        return gate && blocks(gate.x, gate.y, gate.w, gate.h);
+      })) return true;
+      return [platforms, battlefield?.propStaticGroup, setPieces?.wallColliders].some(group =>
+        group?.getChildren().some(platform => {
+          const body = (platform as Phaser.Physics.Arcade.Sprite).body;
+          return body?.enable && !body.checkCollision.none && blocks(body.left, body.top, body.width, body.height);
+        }));
+    }
+
+    function startKaiMelee(scene: Phaser.Scene) {
+      const now = scene.time.now;
+      if (now < kaiMeleePoseUntil) return;
+      attackComboStep = now - lastAttackInputAt > 820 ? 1 : attackComboStep % 3 + 1;
+      lastAttackInputAt = lastAttackAt = attackStartedAt = now;
+      kaiMeleePoseUntil = attackVisualUntil = now + 205;
+      kaiMeleeDirection = facingDirection;
+      const combo = attackComboStep, direction = facingDirection, startedWith = equipment.active;
+      const cast = ++kaiPendingHit;
+      playSfx('punchSwing', { pitch: combo === 2 ? .94 : 1.11 });
+      scene.time.delayedCall(72, () => {
+        if (kaiPendingHit !== cast || !player.active || isRespawning || isLevelClearing || lastDamageAt >= now
+          || equipment.active !== startedWith || doodleSlug?.isPiloted || mobility?.busy || playerFreeze?.active || signature?.casting) return;
+        kaiMeleeHits += resolveMelee(scene, meleeTargets(KAI_MELEE_REACH, direction), combo === 3 ? 2 : 1, combo, direction, KAI_MELEE_REACH).length;
+      });
+    }
+
+    function resolveMelee(scene: Phaser.Scene, targets: Phaser.Physics.Arcade.Sprite[], damage: number, combo: number, direction: number, reach: number) {
+      const body = player.body as Phaser.Physics.Arcade.Body;
+      const sorted = [...targets].sort((a,b) => Math.abs(a.x-player.x) - Math.abs(b.x-player.x));
+      const canLaunch = combo === 3 && grabArt && isPlayerGrounded(body) && !doodleSlug?.isPiloted && !isCrouching;
+      let launched = false;
+      return sorted.filter(enemy => {
+        const target = enemy.body as Phaser.Physics.Arcade.Body;
+        const gap = (target.center.x-body.center.x)*direction;
+        const eligible = canLaunch && !launched && canLaunchEnemy(String(enemy.getData('kind')))
+          && gap > 0 && gap <= reach && (target.blocked.down || target.touching.down)
+          && Math.abs(target.bottom-body.bottom) < 18 && !wallBetween(body.center.x, target.center.x, body.center.y);
+        const hit = damageEnemy(scene, enemy, damage, false, false, false, false, eligible ? direction : 0);
+        if (eligible && hit && !enemy.active && finisher?.planted) launched = true;
+        return hit;
+      });
     }
 
     function performAttack(scene: Phaser.Scene, comboStep: number,blinkCounter=false) {
@@ -4963,7 +5185,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       });
     }
 
-    function damageEnemy(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite, damage: number, isLightShot = false, isStomp = false, isButtBomb = false, electric = false) {
+    function damageEnemy(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite, damage: number, isLightShot = false, isStomp = false, isButtBomb = false, electric = false, launchDirection = 0) {
       if (!enemy.active || Number(enemy.getData("hp")) <= 0) return false;
       const targetBody = enemy.body as Phaser.Physics.Arcade.Body;
       const isBoss = enemy.getData("kind") === "boss";
@@ -5119,7 +5341,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           const deadKind = String(enemy.getData('kind'));
           playSfx('enemyDeath');
           clearEnemyIntent(enemy);
-          playEnemyDefeat(scene,enemy,enemyDeaths);
+          if (launchDirection && finisher && grabArt && scene.textures.exists(grabArt.key)) {
+            finisher.begin(enemy, player, launchDirection, reducedHeroMotion.matches, isKlause);
+            const body = player.body as Phaser.Physics.Arcade.Body;
+            body.setVelocityX(0);
+            movementLockedUntil = scene.time.now + FINISHER_POSE_MS;
+            if (nativeCombat instanceof KillerKlauseCombat) nativeCombat.cancel();
+            scene.tweens.killTweensOf(enemy);
+            enemy.destroy();
+          } else playEnemyDefeat(scene,enemy,enemyDeaths);
           battlefield?.registerKill(deadX,deadY,deadKind,scene.time.now,playerHealth/100);
         }
         syncStats();
@@ -5255,7 +5485,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function handlePlayerEnemyOverlap(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite) {
-      if(signature?.invulnerable||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now)||scene.time.now<bossBounceInvulnUntil)return;
+      if(signature?.invulnerable||workshopCombat?.isSnowProtected(scene.time.now)||xgodDash?.isInvulnerable(scene.time.now)||doodleSlug?.isEjectInvulnerable(scene.time.now)||scene.time.now<bossBounceInvulnUntil)return;
       if(doodleSlug?.isPiloted){doodleSlug.absorbHit(scene.time.now);return;}
       if(mobility?.contact(enemy, canStomp(enemy))) return;
       if(selectedCharacterId==='teleportation_c'&&scene.time.now<teleport.phaseUntil)return;
@@ -5394,6 +5624,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if(!forceRespawn&&sourceBoss&&!(sourceProjectile?bossProjectileCanDamage(sourceBoss,scene.time.now):bossCanDamage(sourceBoss,scene.time.now)))return;
       if(!forceRespawn&&sourceBoss&&playerFreeze?.protected)return;
       if(!forceRespawn&&signature?.invulnerable)return;
+      if(!forceRespawn&&workshopCombat?.isSnowProtected(scene.time.now))return;
       if(!forceRespawn&&xgodDash?.isInvulnerable(scene.time.now))return;
       if(!forceRespawn&&doodleSlug?.isEjectInvulnerable(scene.time.now))return;
       if(!forceRespawn&&doodleSlug?.absorbHit(scene.time.now))return;
@@ -5422,10 +5653,14 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (safeDamage === 0) return;
       equipmentAttackQueuedAt = -9999;
       lastDamageAt = now;
+      finisher?.cancelPose();
+      kaiPendingHit++;
+      kaiMeleePoseUntil = -9999;
       stompChain = 0;
       if (inkShieldReady && !forceRespawn) {
         inkShieldReady = false;
         playSfx('shield');
+        if (cosmeticsRef.current.shieldMod === 'snowglobe-barrier') shatterSnowglobeBarrier(scene);
         syncStats();
         return;
       }
@@ -5828,6 +6063,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           bonusRicochet:projectile.getData("bonusRicochet")??0,bonusChain:Boolean(projectile.getData("bonusChain")),bonusPierces:projectile.getData("companionPierces")??1,
           playerShot: Boolean(projectile.getData("playerShotExpiresAt")),
           frostShot: Boolean(projectile.getData('frostShot')),
+          shatterShard: Boolean(projectile.getData('shatterShard')),
+          icicleShatter: Boolean(projectile.getData('icicleShatter')),
           chargedShot: Boolean(projectile.getData('chargedShot')),
           fireBlade: Boolean(projectile.getData('fireBlade')),
           texture:projectile.texture.key,frame:projectile.frame.name,
@@ -5843,7 +6080,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         cameraMotion: footfallCamera?.read() ?? null,
         combatEffects:combatEffects?.read()??null,
         wardrobe:wardrobe?.read()??null,
-        workshopCombat:{...workshopCombat?.read(),special:equippedSpecial(cosmeticsRef.current,selectedCharacterId)},
+        workshopCombat:{...workshopCombat?.read(),special:equippedSpecial(cosmeticsRef.current,selectedCharacterId),icicleSplinters,snowglobeShatters,grenade:cosmeticsRef.current.grenade,ammoMod:cosmeticsRef.current.ammoMod,shieldMod:cosmeticsRef.current.shieldMod},
         engine: "platformer",
         viewport: {...viewport},
         mode: isPausedRef.current ? "paused" : isLevelClearing ? "transition" : "platforming",
@@ -5911,7 +6148,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         doodleSlug:doodleSlug?.read()??null,
         aimMode:currentAimMode,
         controlHint:controlHints?.read()??null,
+        campaignFinisher: finisher?.read() ?? null,
+        kaiMeleeHits,
         heroMotion:heroMotion.read(),
+        runTravel:{stride:Math.round(runTravel.stride*100)/100,distance:Math.round(runTravel.distance*100)/100},
         chestLooks:chestLooks?.read(),
         chestBoosts:initialChestBoosts?.level===currentLevel?initialChestBoosts.active:[],
         xgodDash:xgodDash?.read(latestSceneTime)??null,
@@ -6037,7 +6277,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     window.addEventListener('keydown',handlePause);
     gameRef.current = new Phaser.Game(config);
     const unwatchViewport = watchGameViewport(gameRef.current, gameContainerRef.current, next => {
-      const changed=viewport.width!==next.width;
+      const changed=viewport.width!==next.width || viewport.height!==next.height;
+      if (changed) finisher?.clear();
       viewport=next;
       autumnLeaves?.resize(next.width);
       const scene=gameRef.current?.scene.getScene('PlatformerScene');
@@ -6127,6 +6368,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       bossArenaCombat?.destroy();bossArenaCombat=null;
       doodleSlug?.destroy();doodleSlug=null;
       controlHints?.destroy();controlHints=null;
+      finisher?.clear();
       damageVignette?.destroy();damageVignette=null;
       shieldOverlay?.destroy();shieldOverlay=null;
       enemyDeaths.forEach(sprite=>sprite.destroy());enemyDeaths.clear();
