@@ -7,7 +7,10 @@ export const TAP_MELEE_REACH = 105;
 export const KLAUSE_GRAB_REACH = 140;
 export const FINISHER_POSE_MS = 220;
 const FLIGHT_END = 410;
-const EFFECT_END = 630;
+const LATERAL_END = 630;
+const STICK_MS = 235;
+const SLIDE_MS = 480;
+const EFFECT_END = FLIGHT_END + STICK_MS + SLIDE_MS;
 const FOLDER = '/characters/campaign-finishers-v1/';
 const HEAVY = new Set(['giant', 'boiler', 'bellkeeper', 'mimic']);
 const ELIGIBLE = new Set(['walker', 'dasher', 'giant', 'spider', 'terror', 'bumper', 'tagger', 'bellkeeper', 'boiler', 'mantis', 'mimic']);
@@ -66,6 +69,7 @@ export class CampaignFinisher {
   private start = { x: 0, y: 0 };
   private release = { x: 0, y: 0 };
   private size = { w: 0, h: 0 };
+  private reaction = "";
   private impact = false;
   private impactSide = 1;
   private reduced = false;
@@ -90,6 +94,8 @@ export class CampaignFinisher {
     this.age = 0;
     this.throwing = hero === 'xgod';
     this.kind = String(enemy.getData('kind'));
+    const key = enemy.getData('reactionKey');
+    this.reaction = key && this.scene.textures.exists(key) ? key : '';
     this.direction = facing;
     const camera = this.scene.cameras.main;
     const heroScreenX = player.x - camera.scrollX;
@@ -110,6 +116,14 @@ export class CampaignFinisher {
       this.start = { x: bounds.centerX, y: bounds.centerY };
       this.sprite.setOrigin(.5).setPosition(this.start.x, this.start.y);
     }
+    if (this.reaction) {
+      const target = enemy.body as Phaser.Physics.Arcade.Body;
+      const size = Math.max(target.height * 1.18, target.width, 64);
+      this.size = {w:size,h:size};
+      this.start = {x:target.center.x, y:target.bottom - size * .47};
+      this.sprite.setTexture(this.reaction, 0).setOrigin(.5).setPosition(this.start.x,this.start.y)
+        .setFlipX(facing < 0).setDisplaySize(size,size);
+    }
     this.mark = this.scene.add.graphics().setScrollFactor(0).setDepth(32);
     playSfx('punchSwing', { pitch: .72, volume: .55 });
   }
@@ -121,7 +135,7 @@ export class CampaignFinisher {
     this.age += delta;
     // Share flight and impact timing after the longer two-handed windup.
     const age = this.age - this.releaseAt + 132;
-    if (age >= EFFECT_END) { this.clear(); return; }
+    if (age >= (this.reduced ? LATERAL_END : EFFECT_END)) { this.clear(); return; }
     const s = this.sprite;
     const camera = this.scene.cameras.main;
     if (this.throwing && this.age < this.releaseAt) {
@@ -140,10 +154,11 @@ export class CampaignFinisher {
     }
     if (!this.kickSound) {
       this.kickSound = true;
+      if (this.reaction) s.setFrame(1).setFlipX(false);
       playSfx('punchHit', { pitch: .65, volume: .75 });
     }
     if (this.reduced) {
-      const t = (age - 132) / (EFFECT_END - 132);
+      const t = (age - 132) / (LATERAL_END - 132);
       const x = this.release.x + this.direction * t * 170;
       const y = this.release.y - Math.sin(t * Math.PI) * 35;
       s.setPosition(x, y).setAlpha(1 - t).setAngle(20 * t * this.direction);
@@ -153,29 +168,60 @@ export class CampaignFinisher {
 
     const fromX = this.release.x - camera.scrollX;
     const fromY = this.release.y - camera.scrollY;
-    const toX = camera.width * (this.impactSide === 1 ? .76 : .24);
-    const toY = camera.height * .43;
-    const large = Math.min(camera.height * .46 / this.size.h, camera.width * .31 / this.size.w, 2.8);
+    const toX = camera.width * (this.impactSide === 1 ? .69 : .31);
+    const toY = camera.height * .39;
+    const large = Math.min(camera.height * .48 / this.size.h, camera.width * .33 / this.size.w);
     const t = Phaser.Math.Clamp((age - 132) / (FLIGHT_END - 132), 0, 1);
     s.setScrollFactor(0).setDepth(31).setOrigin(.5);
     if (age < FLIGHT_END) {
       const growth = Phaser.Math.Linear(this.throwing ? 1 : Math.min(.85, large * .55), large, t * t);
       s.setPosition(Phaser.Math.Linear(fromX, toX, t), Phaser.Math.Linear(fromY, toY, t) - Math.sin(t * Math.PI) * 35)
-        .setDisplaySize(this.size.w * growth, this.size.h * growth).setAngle(this.direction * (this.throwing ? 8 + t * (HEAVY.has(this.kind) ? 7 : 161) : t * 185 - 16));
+        .setDisplaySize(this.size.w * growth, this.size.h * growth).setAngle(this.direction * (1 - t) * (this.throwing ? 8 : -18));
       return;
     }
     if (!this.impact) {
       this.impact = true;
+      if (this.reaction) s.setFrame(2);
       playSfx('stomp', { pitch: .8, volume: .65 });
     }
-    const exit = (age - FLIGHT_END) / (EFFECT_END - FLIGHT_END);
-    const heavy = HEAVY.has(this.kind);
-    s.setPosition(heavy ? toX + this.direction * 28 * exit : Phaser.Math.Linear(toX, this.impactSide === 1 ? camera.width + 125 : -125, exit),
-      heavy ? Phaser.Math.Linear(toY, camera.height + 80, exit * exit) : toY - Math.sin(exit * Math.PI) * 65 + exit * 40)
-      .setAngle(this.direction * (heavy ? 15 : 169 + exit * 160))
-      .setDisplaySize(this.size.w * large * (1 - .25 * exit), this.size.h * large * (.86 + .14 * exit))
-      .setAlpha(1 - exit * .8);
-    this.drawImpact(toX, toY, Math.max(0, 1 - exit * 2.2));
+    const elapsed = age - FLIGHT_END;
+    const slide = Phaser.Math.Clamp((elapsed - STICK_MS) / SLIDE_MS, 0, 1);
+    const squash = (1 - Phaser.Math.SmoothStep(elapsed, 0, 145)) * (HEAVY.has(this.kind) ? .27 : .2);
+    const drop = (camera.height - toY + this.size.h * large * .55) * slide * slide;
+    s.setPosition(toX + this.direction * slide * 13, toY + drop)
+      .setAngle(this.direction * 9 * slide)
+      .setDisplaySize(this.size.w * large * (1 + squash), this.size.h * large * (1 - squash))
+      .setAlpha(1 - Phaser.Math.SmoothStep(slide, .68, 1));
+    this.drawGlass(toX, toY, this.size.w * large, drop, elapsed, slide);
+  }
+
+  private drawGlass(x:number, y:number, size:number, drop:number, elapsed:number, slide:number) {
+    const glass = this.mark;
+    if (!glass) return;
+    glass.clear();
+    const fade = 1 - Phaser.Math.SmoothStep(slide, .52, 1);
+    // Reflections stay on the pane while the face and palm streaks slip down.
+    for (const side of [-1, 1]) {
+      const hand = x + side * size * .36;
+      glass.lineStyle(7, 0xe4fbff, .26 * fade).lineBetween(hand,y,hand,y + drop);
+      glass.lineStyle(2, 0xffffff, .58 * fade).lineBetween(hand+6,y,hand+6,y+drop);
+      for (const offset of [0, .045]) {
+        const left = x + size * (side * .31 + offset);
+        const top = y - size * (side * .25 + .06);
+        glass.lineStyle(offset ? 3 : 7, 0xffffff, .68 * fade)
+          .lineBetween(left,top,left + size * .12,top - size * .15);
+      }
+    }
+    const flash = 1 - Phaser.Math.SmoothStep(elapsed, 30, 220);
+    if (!flash) return;
+    for (let i=0; i<13; i++) {
+      const angle = i * Math.PI * 2 / 13;
+      const dx = Math.cos(angle) * size, dy = Math.sin(angle) * size;
+      const r = .48 + (1-flash)*.08;
+      const end = r + (i%2 ? .10 : .18);
+      glass.lineStyle(8, 0x281837, flash).lineBetween(x+dx*r,y+dy*r,x+dx*end,y+dy*end);
+      glass.lineStyle(4, 0xffed83, flash).lineBetween(x+dx*r,y+dy*r,x+dx*end,y+dy*end);
+    }
   }
 
   private drawImpact(x: number, y: number, alpha: number) {
@@ -199,7 +245,8 @@ export class CampaignFinisher {
   read() {
     return this.active ? {
       kind: this.kind, age: Math.round(this.age), phase: this.age < this.releaseAt ? 'grab' : this.age - this.releaseAt + 132 < FLIGHT_END ? 'launch' : 'impact',
-      ending: this.reduced ? 'lateral' : HEAVY.has(this.kind) ? 'slide' : 'rebound',
+      ending: this.reduced ? 'lateral' : 'slide',
+      reaction: this.reaction, frame: this.sprite?.frame.name, y: this.sprite?.y,
       direction: this.direction, planted: this.planted,
     } : null;
   }

@@ -1826,3 +1826,8 @@ Generated `public/platformer/void-regent-pencil-panorama-generated.png` to give 
 - Added original grab, knee and two-handed release artwork. Rebuild with node scripts/pack_xgod_grapple.mjs with sharp installed. A 470 ms hold replaces the usual knockback on the first two close hits. Buffered close taps work with the Ink Blaster. Eligible grounded third hits now deal three damage so a standard 4.6 HP walker can be thrown.
 - Adjusted X-God passing and toe-off timing, matched the moving muzzle to the sprite origin, and shortened moving landings. Suppressed the GO arrow during throws.
 - Production build, run travel and flow models, desktop X-God motion and desktop and simulated iPad finisher tests passed. Lint has 30 warnings and zero errors. Inspected gameplay captures in output/campaign-finishers and output/xgod-preview.gif.
+
+## Enemy reactions and glass finishers
+- Added three original poses for each of 14 regular enemies plus four regional grunt variants. Run node scripts/pack_enemy_reactions.mjs with sharp to rebuild the sheets and seven compact atlas copies. The original motion atlases stay intact and alpha is verified.
+- Surviving hits briefly show a separate flinch image. Throw finishers use the airborne and glass frames, a 235 ms impact hold and 480 ms slide. Reduced motion retains sideways exits. Boss attacks and defeat credit are unchanged.
+- Passed production build, typecheck, desktop Chrome and iPad WebKit emulation finisher tests and the 32 MiB loading budget (33,351,439 bytes). Checked all 18 sheets across campaign levels 1, 2, 3, 4 and 6. Lint has 30 existing warnings, zero errors. Gameplay preview in output/enemy-reactions.gif.

@@ -51,6 +51,7 @@ import { CHECKPOINT_ART,checkpointSupport } from '../gameplay/checkpointPlacemen
 import { TELEPORT_HELPER,loadTeleportHelper,helperPose,helperAssistFrame } from '../gameplay/teleportHelper';
 import { FLOW_BOSSES,bossFlowFrame } from '../gameplay/bossFlow';
 import { RESTORED_ENEMIES, ENEMY_REINTRODUCTIONS, isRestoredEnemy, localEnemyKind, enemyDisplayName } from "../gameplay/enemyVariety";
+import { EnemyFlinches, REACTION_CELL, reactionKey } from '../gameplay/enemyReactions';
 import { ENEMY_MOTION, GRUNT_THEMES, foeAsset, foeFolder, foeTexture, foeWalk } from '../gameplay/enemyMotion';
 import type { GroundFoe } from '../gameplay/enemyMotion';
 import {UNIQUE_ENEMIES,UNIQUE_LEVEL_ENEMY,isUniqueEnemy} from '../gameplay/uniqueEnemies';
@@ -334,6 +335,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
     const worldWidth = Math.max(6000, level.endX + 300);
     const failedAssetKeys = new Set<string>();
+    const flinches = new EnemyFlinches();
     const enemyDeaths=new Set<Phaser.GameObjects.Sprite>();
     const completedEncounters = new Set(initialCompletedEncounters ?? []);
     let supplyCrateState:SupplyCrateSave=initialSupplyCrates??{broken:[],collected:[]};
@@ -917,7 +919,11 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
       for(const kind of Object.keys(ENEMY_MOTION) as GroundFoe[]) {
         if(!level.enemies.some(enemy=>enemy.kind===kind)&&!encounterPlans.some(plan=>plan.waves.some(wave=>wave.some(enemy=>enemy.kind===kind))))continue;
-        this.load.multiatlas(foeTexture(kind),`/enemies/${foeFolder(kind)}/${foeAsset(kind,currentLevel)}.json`,`/enemies/${foeFolder(kind)}/`);
+        this.load.spritesheet(reactionKey(kind,currentLevel), '/enemies/reactions-v1/'+foeAsset(kind,currentLevel)+'.webp', {frameWidth:REACTION_CELL, frameHeight:REACTION_CELL});
+        const asset = foeAsset(kind,currentLevel);
+        const folder = '/enemies/' + foeFolder(kind) + '/';
+        const compact = ['grunt','giant','spider','alien','dasher','tagger','bumper'].includes(asset);
+        this.load.multiatlas(foeTexture(kind), folder + asset + '.json', compact ? '/enemies/compact-v1/' : folder);
       }
     }
 
@@ -2108,6 +2114,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
       livingParallax?.update(scene.time.now);
       updateEnemies(scene);
+      flinches.update(scene.time.now);
       if (shieldOverlay) drawShieldOverlays(shieldOverlay, enemies, scene.time.now);
       if (!hitStopActive) routeEncounters.forEach(encounter=>encounter.update(delta));
       if (footfallCamera) {
@@ -3144,6 +3151,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         .setData("attackUntil", -9999)
         .setData("attackFired", false)
         .setData("nextAttackAt", 900 + plan.x / 3);
+      if (!boss) enemy.setData("reactionKey", reactionKey(plan.kind as GroundFoe, currentLevel));
       if (boss) enemy.setData("phase", 1);
       enemy.setDepth(12).setScale(boss?.scale ?? (unique ? .35 : undefined) ?? restored?.scale ?? (plan.kind === "giant" ? 0.32 : plan.kind === "walker" ? 0.22 : 0.54));
       if(!boss)enemy.setScale(enemy.scaleX*2);
@@ -5275,6 +5283,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const hp = Math.max(0, (enemy.getData("hp") as number) - appliedDamage);
       const isCritPop = isButtBomb || appliedDamage >= 4 || (isBoss && isBossVulnerable(enemy, scene.time.now));
       spawnDamagePop(scene, targetBody.center.x + Phaser.Math.Between(-14, 14), targetBody.top - 6, Math.max(1, Math.round(appliedDamage)), isCritPop);
+      if (!isBoss && hp > 0 && appliedDamage > 0) flinches.show(enemy, isLightShot || electric, player.x);
       if(hp===0)workshopCombat?.enemyDefeated();
       combatEffects.hit(isBoss&&bossAttackVisual?.visible?bossAttackVisual:enemy,targetBody.center.x,targetBody.center.y,damage>=3||isButtBomb||electric);
       // Only the first accepted, nonlethal hit in this opening starts a stun.
@@ -6016,6 +6025,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           kind: enemy.getData("kind"),
           name: enemy.getData('kind')==='walker'?GRUNT_THEMES[currentLevel].name:enemyDisplayName(currentLevel,enemy.getData('kind')),
           texture: enemy.texture.key,
+          flinching: flinches.has(enemy),
           velocityY: Math.round((enemy.body as Phaser.Physics.Arcade.Body).velocity.y),
           warningVisible: Boolean(enemy.getData('tellVisual')?.active),
           frozenRemainingMs:Math.max(0,Number(enemy.getData('frozenUntil')??0)-latestSceneTime),
@@ -6424,6 +6434,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       enemyDeaths.forEach(sprite=>sprite.destroy());enemyDeaths.clear();
       signature?.destroy();signature=null;nativeCombat?.destroy();nativeCombat=null;christmasSnow?.destroy();christmasSnow=null;
       mobility?.destroy();mobility=null;
+      flinches.clear();
       footfallCamera?.destroy();
       combatEffects?.destroy();
       wardrobe?.destroy();
