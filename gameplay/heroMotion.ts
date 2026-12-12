@@ -36,6 +36,19 @@ export function motionAttachment(sprite:Phaser.GameObjects.Sprite,field:'muzzle'
   const flip=sprite.flipX?-1:1,dx=(point[0]-asset.cell/2)*sprite.scaleX*flip,dy=(point[1]-asset.baseline)*sprite.scaleY;
   return {x:sprite.x+dx*Math.cos(sprite.rotation)-dy*Math.sin(sprite.rotation),y:sprite.y+dx*Math.sin(sprite.rotation)+dy*Math.cos(sprite.rotation)};
 }
+// Flight and contact drawings are nearly identical at the half-cycle seams.
+// Give the passing leg more time, with a slight rise at toe-off. Offsets are
+// in sheet pixels so feet and attachments share the same calibrated origin.
+const xgodStep = [
+  { end: .26, lift: 0 }, { end: .56, lift: 0 }, { end: .86, lift: 5 }, { end: 1, lift: 10 },
+];
+export function xgodRunPose(distance: number, unarmed: boolean, reduced: boolean) {
+  const step = distance / (unarmed ? 136 : 108);
+  const phase = step % 1;
+  const index = xgodStep.findIndex(pose => phase < pose.end) + (Math.floor(step) % 2) * 4;
+  return { frame: index, lift: reduced ? 0 : xgodStep[index % 4].lift };
+}
+
 export interface MotionInput {
   hero:CharacterId;equipment:PowerupId;arm:boolean;aim:string;now:number;delta:number;grounded:boolean;
   vx:number;vy:number;facing:number;crouching:boolean;blocked:boolean;skidding:boolean;firing:boolean;reducedMotion?:boolean;distance?:number;
@@ -49,6 +62,7 @@ export class HeroMotion {
   private stopAt=-9999;
   private landAt=-9999;
   private jumpAt=-9999;
+  private landingFrame=50;
   private stride=0;
   private lastNow=-9999;
   private appliedDelta=0;
@@ -62,9 +76,16 @@ export class HeroMotion {
     // A second visual pass during shot creation must not advance the stride twice.
     if(s.now!==this.lastNow){
       if(!s.grounded&&this.previousGrounded)this.jumpAt=s.now;
-      if(s.grounded&&!this.previousGrounded)this.landAt=s.now;
-      if(moving&&!this.previousMoving)this.startAt=s.now;
-      if(s.grounded&&moving&&this.previousFacing!==s.facing)this.stopAt=s.now;
+      if(s.grounded&&!this.previousGrounded) {
+        this.landAt=s.now;
+        this.landingFrame=s.hero==='xgod' && moving ? 24 : 50;
+      }
+      if(moving&&!this.previousMoving) {
+        this.startAt=s.now;
+        if(s.hero==='xgod')this.stopAt=-9999;
+      }
+      if(s.hero==='xgod' && (!moving || !s.grounded))this.stride=0;
+      if(s.grounded&&moving&&this.previousFacing!==s.facing && (s.hero!=='xgod'||this.previousMoving))this.stopAt=s.now;
       else if(!moving&&this.previousMoving)this.stopAt=s.now;
       this.appliedDelta=0;
       this.appliedDistance=0;
@@ -77,9 +98,11 @@ export class HeroMotion {
     this.appliedDelta=Math.max(this.appliedDelta,s.delta);
     this.current=null;
     if(!asset||s.blocked||s.crouching)return null;
+    // Compress the landing at speed. A full standing recovery slides across the floor.
+    const landingFrame = this.landingFrame;
     let action:MotionAction;
     if(!s.grounded)action='jump';
-    else if(s.now-this.landAt<150)action='land';
+    else if(s.now-this.landAt<landingFrame*3)action='land';
     else if(s.skidding||s.now-this.stopAt<90)action='stop';
     else if(moving&&s.now-this.startAt<80)action='start';
     else action=moving?'run':'idle';
@@ -88,7 +111,7 @@ export class HeroMotion {
     const index=action==='run'?Math.floor(this.stride/asset.distancePerFrame)%frames.length
       :action==='idle'?(s.reducedMotion?0:Math.floor(s.now/220)%frames.length)
       :action==='jump'?(s.now-this.jumpAt<55?0:s.vy< -180?1:s.vy<150?2:3)
-      :Math.floor((s.now-(action==='land'?this.landAt:action==='start'?this.startAt:this.stopAt))/(action==='land'?50:45));
+      :Math.floor((s.now-(action==='land'?this.landAt:action==='start'?this.startAt:this.stopAt))/(action==='land'?landingFrame:45));
     this.current={texture:asset.texture,frame:frames[Math.min(frames.length-1,Math.max(0,index))],action};
     return {...this.current,asset};
   }

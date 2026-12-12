@@ -1858,3 +1858,20 @@ Generated `public/platformer/void-regent-pencil-panorama-generated.png` to give 
 - Network profiling traced the excess transfer to recent roster cards, gun icons and full PNG animation sheets. Added reproducible delivery copies: animation sheets are verified pixel-for-pixel RGBA lossless at their original dimensions; static icons use quality-90 WebP with exact alpha; roster cards use aspect-preserving 512×768 maximum thumbnails. Original source artwork stays intact.
 - Sprite-sheet fallback, gun icons, boss flow animations, Alley rescue and wardrobe previews now use the delivery manifest. No physics, encounter, story, combat timing, rewards, progression or save rules changed. Loading test records a sorted request/byte report in output/loading-v1/transfers.json.
 - Level-one transfer falls from 42,915,493 to 33,436,466 bytes (40.9 to 31.9 MiB), passing the existing 32 MiB budget. Title transfer is 507,058 bytes. Installed the previously absent Playwright WebKit engine; Chromium and WebKit phone/tablet/desktop/flight checks pass. Build and lint pass with the same 29 existing warnings. All five core suite groups pass: loading, save/resume (including the Alley story route), mobile, combat/set pieces and Workshop. The game skill smoke client also passes, with the gameplay screenshot inspected in output/delivery-optimization-smoke.
+
+## X-God campaign finisher
+- Added a grounded third-hit fists finisher using X-God's fighter poses. Sword, projectile, custom and legacy art paths retain their existing attacks.
+- Extended the campaign test for X-God light and heavy targets and nonlethal hits.
+- The starting loadout uses the Ink Blaster. Close taps now use the shared 160 ms melee decision with Kai. Holding still fires and charges. Upward aim, bosses alone, and distant shots keep immediate fire.
+- X-God sheet uses heavy, block, tatsu_1 and jab in that order from public/fighters/xgod-sf.webp (288 px cells). Checked desktop grab, kick and impact and iPad heavy impact captures. Production build, typecheck and iPad WebKit simulation passed. Lint reports 30 warnings and no errors.
+- Desktop Chromium production suite passed for all three heroes, including the unarmed reduced-motion X-God finisher and wall fallback.
+
+## X-God movement and close attacks
+- Added original grab, knee and two-handed release artwork. Rebuild with node scripts/pack_xgod_grapple.mjs with sharp installed. A 470 ms hold replaces the usual knockback on the first two close hits. Buffered close taps work with the Ink Blaster. Eligible grounded third hits now deal three damage so a standard 4.6 HP walker can be thrown.
+- Adjusted X-God passing and toe-off timing, matched the moving muzzle to the sprite origin, and shortened moving landings. Suppressed the GO arrow during throws.
+- Production build, run travel and flow models, desktop X-God motion and desktop and simulated iPad finisher tests passed. Lint has 30 warnings and zero errors. Inspected gameplay captures in output/campaign-finishers and output/xgod-preview.gif.
+
+## Enemy reactions and glass finishers
+- Added three original poses for each of 14 regular enemies plus four regional grunt variants. Run node scripts/pack_enemy_reactions.mjs with sharp to rebuild the sheets and seven compact atlas copies. The original motion atlases stay intact and alpha is verified.
+- Surviving hits briefly show a separate flinch image. Throw finishers use the airborne and glass frames, a 235 ms impact hold and 480 ms slide. Reduced motion retains sideways exits. Boss attacks and defeat credit are unchanged.
+- Passed production build, typecheck, desktop Chrome and iPad WebKit emulation finisher tests and the 32 MiB loading budget (33,351,439 bytes). Checked all 18 sheets across campaign levels 1, 2, 3, 4 and 6. Lint has 30 existing warnings, zero errors. Gameplay preview in output/enemy-reactions.gif.

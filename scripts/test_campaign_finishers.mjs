@@ -61,13 +61,33 @@ async function combo(hero, options, ending) {
   const klause=hero==='killer_klause';
   for(let index=0;index<3;index++){
     await tap();
-    await step(index===2 ? (klause?220:107) : klause?410:385);
-    if (index<2) assert.equal((await read()).campaignFinisher,null);
+    if (!index && hero==='xgod') {
+      await step(165);
+      assert((await read()).enemies.some(e=>e.flinching),'A surviving enemy shows its hurt drawing');
+      await page.screenshot({path:`${out}/${profile}-hurt-${options.kind??'walker'}.png`});
+      await step(220);
+      assert(!(await read()).enemies.some(e=>e.flinching),'Hurt art clears before the next attack');
+    } else await step(index===2 ? (klause?220:initial.equipment.active==='hands'&&hero==='xgod'?150:107) : klause?410:385);
+    if (index<2) {
+      const state=await read();
+      assert.equal(state.campaignFinisher,null);
+      if (hero==='xgod' && ending) {
+        assert(state.holdingEnemy,JSON.stringify({index,attack:state.attack,targets:state.enemies}));
+        assert.equal(state.player.bodyHeight,108);
+        if (!index) await page.screenshot({path:`${out}/${profile}-${hero}-${options.kind??"walker"}-${ending}-hold.png`});
+      }
+    }
   }
   let grab=await read();
-  if(!ending){assert.equal(grab.campaignFinisher,null);return;}
+  if(!ending){
+    assert.equal(grab.campaignFinisher,null);
+    if (!options.testWallOffset) assert.equal(grab.weapon.shotsFired,initial.weapon.shotsFired);
+    return;
+  }
   assert.equal(grab.campaignFinisher?.ending,ending,JSON.stringify({effect:grab.campaignFinisher,attack:grab.attack,targets:grab.enemies.map(e=>({x:e.x,hp:e.hp,kind:e.kind})),hits:grab.kaiMeleeHits,klause:grab.killerKlause?.comboStage}));
   assert.equal(grab.campaignFinisher.phase,'grab');
+  assert.equal(Number(grab.campaignFinisher.frame),0);
+  assert(grab.campaignFinisher.reaction);
   assert.equal(grab.campaignFinisher.direction,Math.sign(options.offsets[0]));
   assert.equal(grab.progress.monstersDefeated,initial.progress.monstersDefeated+options.offsets.length);
   assert(grab.progress.score >= initial.progress.score + 150*options.offsets.length);
@@ -75,26 +95,42 @@ async function combo(hero, options, ending) {
   assert.equal(grab.weapon.shotsFired,initial.weapon.shotsFired);
   assert.match(grab.player.texture,/campaign_finisher_/);
   assert.equal(grab.player.velocityX,0);
-  await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-grab.png`});
-  await step(143);
+  await page.screenshot({path:`${out}/${profile}-${hero}-${options.kind??"walker"}-${ending}-grab.png`});
+  if (hero==='xgod') {
+    await step(78);
+    assert.equal(Number((await read()).player.frame),5);
+    await step(87);
+    assert.equal(Number((await read()).player.frame),2);
+    await step(110);
+  } else await step(143);
   const kick=await read();
   assert.equal(kick.campaignFinisher?.phase,'launch');
+  if (hero==='xgod') assert.equal(Number(kick.player.frame),6);
   assert.match(kick.player.texture,/campaign_finisher_/);
-  await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-kick.png`});
-  await step(265);
+  await page.screenshot({path:`${out}/${profile}-${hero}-${options.kind??"walker"}-${ending}-kick.png`});
+  assert.equal(Number(kick.campaignFinisher.frame),1);
+  await step(130);
+  await page.screenshot({path:`${out}/${profile}-shock-${options.kind??'walker'}.png`});
+  await step(135);
   const impact=await read();
   assert.equal(impact.campaignFinisher?.phase,'impact');
   assert.equal(impact.campaignFinisher.planted,false);
-  await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-impact.png`});
+  await page.screenshot({path:`${out}/${profile}-${hero}-${options.kind??"walker"}-${ending}-impact.png`});
+  if (ending==='slide') {
+    assert.equal(Number(impact.campaignFinisher.frame),2);
+    await step(415);
+    const sliding=(await read()).campaignFinisher;
+    assert(sliding.y > impact.campaignFinisher.y + 20);
+    await page.screenshot({path:`${out}/${profile}-slide-${options.kind??'walker'}.png`});
+  }
   await step(400);
   assert.equal((await read()).campaignFinisher,null);
   const finished = await read();
   assert.equal(finished.progress.monstersDefeated,initial.progress.monstersDefeated+options.offsets.length);
   assert.equal(finished.progress.score,creditedScore);
 }
-try {
-  await boot('killer_kai');
-  await combo('killer_kai',{offsets:[88],hp:4},'rebound');
+async function checkBlaster() {
+  await step(450);
   await enemies({offsets:[88],hp:40});
   let before=await read();
   await press('attack',true);
@@ -109,6 +145,22 @@ try {
   await enemies({offsets:[]});await step(450);
   before=await read();await tap();await step(60);
   assert((await read()).weapon.shotsFired>before.weapon.shotsFired);
+}
+try {
+  await boot('xgod');
+  await combo('xgod',{offsets:[100],stationary:false},'slide');
+  await combo('xgod',{offsets:[88],hp:12},null);
+  assert.deepEqual((await read()).failedAssets,[]);
+  await checkBlaster();
+  await combo('xgod',{offsets:[-88],hp:4,kind:'giant'},'slide');
+  if (!touch) {
+    await boot('xgod','reduce');
+    await page.evaluate(()=>window.__unknownPlatformerSetLoadoutForTest('hands'));
+    await combo('xgod',{offsets:[88],hp:4},'lateral');
+  }
+  await boot('killer_kai');
+  await combo('killer_kai',{offsets:[88],hp:4},'slide');
+  await checkBlaster();
   await combo('killer_kai',{offsets:[88],hp:12},null);
   await boot('killer_klause');
   await combo('killer_klause',{offsets:[-120],hp:17,kind:'giant'},'slide');
@@ -117,8 +169,8 @@ try {
   assert((await read()).weapon.shotsFired>shots);
   if (!touch) {
     await boot('killer_kai');
-    await combo('killer_kai',{offsets:[78,101],hp:4},'rebound');
-    await combo('killer_kai',{offsets:[88],hp:4.2,shielded:true},'rebound');
+    await combo('killer_kai',{offsets:[78,101],hp:4},'slide');
+    await combo('killer_kai',{offsets:[88],hp:4.2,shielded:true},'slide');
     const hitsBeforeWall = (await read()).kaiMeleeHits;
     await combo('killer_kai',{offsets:[88],hp:1,testWallOffset:48},null);
     assert.equal((await read()).kaiMeleeHits,hitsBeforeWall,'A solid wall blocks Kai melee contact');
@@ -127,7 +179,7 @@ try {
   }
   assert.deepEqual((await read()).failedAssets,[]);
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${profile}: Kai tap/hold/charge, both combos, Klause launcher, exact rewards and effect cleanup`);
+  console.log(`PASS ${profile}: Kai tap/hold/charge, all three combos, Klause launcher, exact rewards and effect cleanup`);
 } catch(error) {
   const state=await read().catch(()=>null);
   await fs.writeFile(`${out}/${profile}-failure.json`,JSON.stringify({state,error:String(error),errors},null,2));

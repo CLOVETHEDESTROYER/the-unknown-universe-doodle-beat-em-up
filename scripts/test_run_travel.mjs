@@ -10,7 +10,7 @@ const bundle = await build({
   platform: "node",
   write: false
 });
-const { RunTravel, HeroMotion } = await import(
+const { RunTravel, HeroMotion, xgodRunPose } = await import(
   "data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64")
 );
 for (const hz of [30, 60, 120]) {
@@ -30,7 +30,15 @@ for (const hz of [30, 60, 120]) {
   r.sample(5015, true, 0, 1000 / hz);
   assert.equal(r.stride, 0, "A moving carrier does not animate idle legs");
 }
+for (const unarmed of [false, true]) {
+  const cycle = unarmed ? 272 : 216;
+  const frames = Array.from({length:cycle}, (_,i)=>xgodRunPose(i,unarmed,false).frame);
+  assert.deepEqual([...new Set(frames)], [0,1,2,3,4,5,6,7]);
+  assert.equal(xgodRunPose(cycle,unarmed,false).frame,0);
+  assert.equal(xgodRunPose(cycle-1,unarmed,true).lift,0);
+}
 const motion = new HeroMotion();
+
 const s = {
   hero: "killer_klause",
   equipment: "hands",
