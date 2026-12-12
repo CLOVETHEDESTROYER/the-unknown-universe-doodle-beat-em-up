@@ -1,6 +1,9 @@
 /** Shared art contract: eight locomotion, four attack, four defeat poses. */
-export type GroundFoe = 'walker'|'alien'|'dasher'|'giant'|'spider'|'ghost'|'terror'|'cosmic'|'bumper'|'tagger'|'bellkeeper'|'boiler'|'mantis'|'mimic';
+import { STAGE_ENEMY_KINDS, isStageEnemy, type StageEnemyKind } from './uniqueEnemies';
+
+export type GroundFoe = 'walker'|'alien'|'dasher'|'giant'|'spider'|'ghost'|'terror'|'cosmic'|'bumper'|'tagger'|'bellkeeper'|'boiler'|'mantis'|'mimic'|StageEnemyKind;
 export const ENEMY_MOTION = {
+  ...Object.fromEntries(STAGE_ENEMY_KINDS.map(asset=>[asset,{asset,width:256,height:256,feet:.94,facesRight:false,fps:8}])) as Record<StageEnemyKind,{asset:string;width:number;height:number;feet:number;facesRight:boolean;fps:number}>,
   ...Object.fromEntries(['bumper','tagger','bellkeeper','boiler','mantis','mimic'].map(asset=>[asset,{asset,width:256,height:256,feet:.94,facesRight:false,fps:12}])) as Record<'bumper'|'tagger'|'bellkeeper'|'boiler'|'mantis'|'mimic',{asset:string;width:number;height:number;feet:number;facesRight:boolean;fps:number}>,
   walker:{asset:'grunt',width:272,height:362,feet:.78,facesRight:false,fps:12},
   alien:{asset:'alien',width:140,height:140,feet:.95,facesRight:false,fps:10},
@@ -19,7 +22,7 @@ export const GRUNT_THEMES:Record<number,{name:string;tint:number;glow:number}>={
   6:{name:'Void Grunt',tint:0xc5a0ff,glow:0xba8fff},
 };
 export const ENEMY_DEATH_MS=700;
-export const foeFolder=(kind:GroundFoe)=>['bumper','tagger','bellkeeper','boiler','mantis','mimic'].includes(kind)?'level-v3':'motion-v2';
+export const foeFolder=(kind:GroundFoe)=>isStageEnemy(kind)?'stage-v4':['bumper','tagger','bellkeeper','boiler','mantis','mimic'].includes(kind)?'level-v3':'motion-v2';
 export const foeAsset=(kind:GroundFoe,level:number)=>kind==='walker'&&level!==1?`grunt-${level}`:ENEMY_MOTION[kind].asset;
 export const foeTexture=(kind:GroundFoe)=>`foe_${kind}`;
 export const foeWalk=(kind:GroundFoe)=>`foe_${kind}_walk`;

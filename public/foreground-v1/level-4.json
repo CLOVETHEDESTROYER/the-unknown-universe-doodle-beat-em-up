@@ -1,0 +1,92 @@
+{
+  "frames": {
+    "platform": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 600,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "bridge": {
+      "frame": {
+        "x": 612,
+        "y": 4,
+        "w": 400,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "barrel": {
+      "frame": {
+        "x": 612,
+        "y": 119,
+        "w": 119,
+        "h": 175
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "barricade": {
+      "frame": {
+        "x": 756,
+        "y": 119,
+        "w": 232,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "pier": {
+      "frame": {
+        "x": 612,
+        "y": 300,
+        "w": 100,
+        "h": 198
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "crate": {
+      "frame": {
+        "x": 740,
+        "y": 300,
+        "w": 148,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "cap": {
+      "frame": {
+        "x": 4,
+        "y": 114,
+        "w": 600,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "face": {
+      "frame": {
+        "x": 4,
+        "y": 149,
+        "w": 600,
+        "h": 124
+      },
+      "rotated": false,
+      "trimmed": false
+    }
+  },
+  "meta": {
+    "image": "level-4.webp",
+    "size": {
+      "w": 1024,
+      "h": 512
+    },
+    "scale": "1"
+  }
+}

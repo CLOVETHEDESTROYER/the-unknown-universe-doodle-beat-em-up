@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {playSfx} from '../audio/gameAudio';
 import {supplyCratePlans,type SupplyCrateSave} from './supplyCrates';
+import {foregroundArt} from './foregroundArt';
 type Plan=ReturnType<typeof supplyCratePlans>[number];
 type Delivery='waiting'|'descending'|'landed'|'broken';
 export const SUPPLY_DROP_MS=3600;
@@ -18,7 +19,7 @@ export class SupplyCrateRuntime {
     this.items=plans.map(plan=>({plan,hp:this.broken.has(plan.id)?0:3,
       delivery:this.broken.has(plan.id)?'broken':this.landed.has(plan.id)?'landed':'waiting',elapsed:this.landed.has(plan.id)?1000:0,startY:0,
       canopy:this.broken.has(plan.id)||this.landed.has(plan.id)?null:scene.add.graphics().setDepth(10),
-      sprite:this.broken.has(plan.id)?null:scene.add.image(plan.x,plan.floor,'supply_crate').setOrigin(.5,1).setDisplaySize(96,104).setDepth(9).setVisible(this.landed.has(plan.id)),
+      sprite:this.broken.has(plan.id)?null:scene.add.image(plan.x,plan.floor,...foregroundArt(scene,'crate','ms_ammo_crate')).setOrigin(.5,1).setDisplaySize(96,104).setDepth(9).setVisible(this.landed.has(plan.id)),
       label:this.broken.has(plan.id)?null:scene.add.text(plan.x,plan.floor-120,'BREAK',{
         fontFamily:'Gochi Hand, sans-serif',fontSize:'16px',color:'#fff1b8',stroke:'#21182d',strokeThickness:4}).setOrigin(.5).setDepth(10).setVisible(this.landed.has(plan.id)),drop:null}));
     this.items.forEach(item=>{if(item.hp===0&&!this.collected.has(item.plan.id))this.spawnDrop(item);});

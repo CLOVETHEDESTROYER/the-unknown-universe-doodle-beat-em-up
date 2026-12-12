@@ -1,5 +1,50 @@
 Original prompt: take a look at this git and lets clone it and start working on it https://github.com/CLOVETHEDESTROYER/the-unknown-universe-doodle-beat-em-up.git
 
+## 2026-12-11 — Five signature Super K.O. animations
+
+- A confirmed Super knockout plays a one-second fighter-specific pose sequence and arena lighting. X-God draws a flaming X, Kai's cyan beam breaks into pixels, Nico sends out expanding gold pressure rings, Barrett branches lightning into floor cracks, and Z-God trails pink-and-gold arcs and stars. The effects use the existing sprite atlases and animate on the match clock.
+- The resolved hit supplies the firing direction and projectile origin. The named finish cue keeps the arena unobstructed until the usual result banner returns. Reduced motion uses a softened local glow and the normal fighter poses. Defeated fighters' light flashes now fade even during the round-end pause.
+- Browser coverage uses the real Super input for all five fighters across both arenas, including a second-player finish and reduced motion on a landscape phone. It checks normal knockouts, nonlethal Supers, effect expiry and match-result reveal. Production build and all 25 CPU matchups passed. The Witchwood action client captured normal play with its existing external-font DNS warning. Captures are in `output/fighter-stage-effects`.
+
+## 2026-12-11 — Fighting styles, Practice challenges, and Witchwood arena
+
+- Tuned X-God for dash pressure, Killer Kai for fast long-range plasma, Nico for short-recovery zoning and a wide anti-air, Barrett for armored close-range offense and a low-profile slide, and Z-God for quick walking and long kick spacing with the lowest health. The selection cards describe each fighter's strengths and counterplay.
+- Added five signature drills, a jump-in defense drill and a block-and-punish drill. Success follows actual combat events. The Practice selector supports retry and returning to free training. Added touch direction buttons for drills that require movement, jumps, guard, or crouching.
+- Added Witchwood as a selectable second arena with generated moonlit ruins, independently drifting mist and fireflies, falling leaves, reduced-motion support, and the existing knockout lighting. Source and exact prompt are under `art/fighter-arena-witchwood-v1`. Runtime atlas is `public/fighters/stage-witchwood.webp`.
+- Production build, browser drill workflow, phone touch input, deterministic drill solutions for all five fighters, 25 CPU matchups, and existing knockout-effects checks pass. Reviewed desktop and landscape phone captures in `output/fighter-witchwood`.
+
+## 2026-12-11 — Rooftop Dojo atmosphere and knockout lighting
+
+- Added slow cloud drift behind the existing painted rooflines, shifting lantern glow, and windblown petals on independent depths. The effects follow the fighting camera and use the match clock.
+- Knockout lighting comes from the resolved hit. Standard K.O.s use a warm halo and floor reflection. Melee and projectile Super K.O.s use the move color, dim the arena, briefly tint nearby fighters, and send streaks outward. Nonlethal Super hits use a short local glow. Reduced-motion mode keeps the scenery still and softens flashes and camera effects.
+- Production build, focused browser checks, and all 25 CPU matchup regressions passed. The standard action client captured live gameplay with its external-font DNS warning. Inspected desktop Super K.O. and landscape phone captures under `output/fighter-stage-effects`.
+
+## 2026-12-11 — New enemies for all six campaign stages
+
+- Added the Hall Monitor's low ruler sweep, Crypt Pallbearer's marked charge, Slag Salamander's duckable heat jet, Sporecap's lingering patch, Starbreak's Tether Drone pincer fire, and Phase Jackal's marked teleport burst. Two encounters per stage feature its new enemy. The previous roster remains in the campaign.
+- Generated six original eight-pose transparent sprite sheets with ImageGen. Sources and prompts are in `art/stage-enemies-v4`. The packer produces stage-specific WebP atlases for movement, windup, attack, and recovery under `public/enemies/stage-v4`.
+- Production build and the six focused browser cases pass, including real ground encounter spawns, attack damage, safe dodges, the Witchwood landscape phone viewport, and local asset checks. Starbreak simulation passes the full wave sequence in all three difficulties and verifies both pincer hit and dodge paths. Existing ground enemy, loading, and Metal Slug checks pass. Starbreak's phone browser test passes the full 15-wave route, finale, touch steering and firing, and repair pickup after updating its control selector to the existing D-pad. The Witchwood action client ran with the existing external-font DNS warning. Gameplay previews are in `output/stage-enemies-v4`.
+
+## 2026-12-11 — Foreground art for all six campaign stages
+
+- Used built-in ImageGen for six stage sheets containing 36 original platform, bridge, pier, explosive barrel, cover and crate designs. Witchwood's initial source had a paper backdrop, so a built-in transparency edit produced the final native-alpha source. The originals and prompts are in `art/foreground-v1`. `scripts/pack_foreground_v1.py` extracts props and builds repeatable caps and faces in the six `public/foreground-v1` atlases.
+- Ground terrain, lifts, ferries, crumble ledges, props, arch supports, drawbridge leaves and collapsing spans use the stage atlas. Arena barrels and supply drops use the same new designs. Drawbridge deck tops align with the locked collision edge. Starbreak uses a metal dock and truss deck for boarding and landing, with separate ship cargo art in flight.
+- Production build and all six foreground browser cases pass. Released the first winch with real shots and crossed the full span in each ground level, captured Witchwood landscape phone and Starbreak dock, and checked that each stage requested one atlas. Production loading passes at 33,388,656 bytes on level one. The existing Metal Slug suite passed on an isolated run, including prop damage, a collapsing span and drawbridge traversal. An initial concurrent run missed its timed winch shot. Standard Witchwood action client moved and fired with no missing gameplay assets. Its external font DNS warning is environment-only. Review evidence is in `output/foreground-v1`.
+
+## 2026-12-10 — Distinct parallax scenery in all six campaign stages
+
+- Used built-in ImageGen for six transparent sheets with four original scenery pieces per stage. Added school rooftops and a viaduct, cemetery architecture and headstones, furnace machinery, Witchwood canopy and a mossy arch, orbital debris, and Dread Planet monoliths and crystals. The originals and exact prompts are in `art/parallax-scenery-v2`. `scripts/pack_parallax_scenery_v2.py` builds the native-alpha WebP atlases and Phaser frame data in `public/parallax-scenery-v2`.
+- Each stage loads only its own atlas. Two ground layers keep the existing 0.34/0.62 scroll speeds, with Furnace's panorama moving more slowly behind them. Starbreak's debris uses separate drift speeds and fades out during planetary approach. The Scratch retains its animated workshop. The first three Christmas chapters keep their seasonal panoramas as the main scenery.
+- Production build and visual browser checks passed across all six stages, at multiple camera positions on the ground, including a landscape phone viewport in Witchwood and the Christmas opening. Reviewed the packed art and gameplay captures under `output/parallax-scenery-v2`. The standard action client recorded Witchwood movement and six shots with no failed game assets. Its external font DNS warning remains environment-only.
+- The first-level transfer check exposed a small budget overrun. Repacked The Scratch atlas to 108,966 bytes, inspected the updated opening, and verified the full first-level transfer at 33,485,144 bytes, under the existing 32 MiB budget.
+
+## 2026-12-10 — Tank pilot sprite visibility fix
+
+- Reproduced the reported level-two bug with real boarding/jump inputs: mounted double-jump/slam presentation spawned a separate hero sprite and could later restore the running hero while the tank remained piloted. The player collider intentionally drives the tank, but on-foot presentation and abilities must yield while mounted.
+- Ground engine now gates on-foot mobility/native/signature/workshop specials and teleport recall while piloting, cancels existing on-foot poses on boarding, and passes tank ownership into mobility presentation. Pending melee resolution cannot execute after boarding. DoodleSlugRuntime keeps its shared player body hidden every piloted update; ejection restores visibility normally.
+- New scripts/test_doodle_slug_pilot_visibility.mjs failed before the fix on level two (42 mounted samples leaked a hero pose). It now passes all five ground stages (1/2/3/4/6) with X God, plus level-two Z-God, Killer Kai and Killer Klause. Checks cover repeated mounted jumps/down input, drive, Vulcan/mortar, hidden hero/pose, eject and restored on-foot double jump. Additional level-two run boards during an existing on-foot double-jump pose and passes. Screenshots inspected; evidence in output/doodle-slug-pilot-visibility.
+- Production build/typecheck and diff checks pass. Restored eight already-declared local dependencies from the user's offline npm cache; package manifests/lock unchanged. Standard production web-game client passes level-two movement/combat (six shots, no failed game assets); screenshot/state inspected. Its existing external-font DNS console warning remains environment-only. No deployment or commit performed.
+
 ## 2026-12-05 — Street Fighter throws, Arcade Ladder, Practice mode & controller remapping
 
 - Added close-range throws (`E`, `F+H`, `→/← + G`, `LB` on USB pad), side-switching Back Throws, and 7-frame `THROW TECH!` escapes in `fighterEngine.ts` and `fighterAudio.ts`.

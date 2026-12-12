@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { DifficultyMode } from "../types";
 import type { GunUpgradeId } from "./gunUpgrades";
+import { foregroundArt, hasForegroundArt } from './foregroundArt';
 import {
   battlefieldPropsForLevel,
   type BattlefieldDropKind,
@@ -82,10 +83,7 @@ export function difficultyCombatTuning(difficulty: DifficultyMode): DifficultyCo
 }
 
 export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
-  loader.image("ms_barrel", "metal-slug-v1/barrel.webp");
-  loader.image("ms_barricade", "metal-slug-v1/barricade.webp");
   loader.image("ms_ammo_crate", "metal-slug-v1/ammo-crate.webp");
-  loader.image("ms_crush_crate", "metal-slug-v1/crush-crate.webp");
   loader.image("ms_grenade", "metal-slug-v1/grenade.webp");
   loader.image("ms_medkit", "metal-slug-v1/medkit.webp");
   loader.image("ms_bomb_pack", "metal-slug-v1/bomb-pack.webp");
@@ -98,12 +96,6 @@ export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
   loader.image("ms_blast_gate", "metal-slug-v1/blast-gate.webp");
   loader.image("ms_blast_gate_broken", "metal-slug-v1/blast-gate-broken.webp");
   loader.image("ms_lock_gate", "metal-slug-v1/lock-gate.webp");
-  loader.image("ms_bunker_facade", "metal-slug-v1/bunker-facade.webp");
-  loader.image("ms_cantilever_bracket", "metal-slug-v1/cantilever-bracket.webp");
-  loader.image("ms_truss_girder", "metal-slug-v1/truss-girder.webp");
-  loader.image("ms_sandbags", "metal-slug-v1/sandbags.webp");
-  loader.image("ms_drawbridge_deck", "metal-slug-v1/drawbridge-deck.webp");
-  loader.image("ms_trestle_plank", "metal-slug-v1/trestle-plank.webp");
   loader.image("ms_lantern", "metal-slug-v1/lantern.webp");
   loader.image("ms_pennant", "metal-slug-v1/pennant.webp");
   loader.image("ms_miniboss_l1", "metal-slug-v1/miniboss-l1.webp");
@@ -119,20 +111,11 @@ export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
   loader.image("ms_doodle_slug_piloted_kai", "metal-slug-v1/doodle-slug-piloted-kai.webp?v=2");
   loader.image("ms_doodle_slug_mortar", "metal-slug-v1/doodle-slug-mortar.webp");
   loader.image("ms_doodle_slug_wreck", "metal-slug-v1/doodle-slug-wreck.webp");
-  // Hand-drawn & 6-frame animated parallax buildings (replaces procedural SVG-style backdrop houses)
-  loader.spritesheet("pb_l1_cottage", "parallax-buildings/l1-cottage-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.spritesheet("pb_l1_townhouse", "parallax-buildings/l1-townhouse-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.spritesheet("pb_l1_workshop", "parallax-buildings/l1-workshop-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.image("pb_l1_schoolhouse", "parallax-buildings/l1-schoolhouse.webp");
-  loader.spritesheet("pb_l2_mausoleum", "parallax-buildings/l2-mausoleum-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.spritesheet("pb_l3_foundry", "parallax-buildings/l3-foundry-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.spritesheet("pb_l4_cottage", "parallax-buildings/l4-cottage-anim.webp", { frameWidth: 384, frameHeight: 384 });
-  loader.spritesheet("pb_l6_citadel", "parallax-buildings/l6-citadel-anim.webp", { frameWidth: 384, frameHeight: 384 });
 }
 
 /** Generate crisp doodle-styled battlefield prop & drop textures once per scene if not preloaded. */
 export function ensureBattlefieldTextures(scene: Phaser.Scene) {
-  if (scene.textures.exists("ms_barrel")) return;
+  if (hasForegroundArt(scene) || scene.textures.exists("ms_barrel")) return;
   const g = scene.add.graphics();
 
   // 1. Explosive Ink Barrel (64x78)
@@ -196,7 +179,7 @@ export function ensureBattlefieldTextures(scene: Phaser.Scene) {
     .fillStyle(0x1f222e)
     .fillRect(28, 25, 8, 16)
     .fillRect(21, 30, 22, 6);
-  g.generateTexture("ms_ammo_crate", 64, 64);
+  if (!scene.textures.exists("ms_ammo_crate")) g.generateTexture("ms_ammo_crate", 64, 64);
   g.clear();
 
   // 4. Ink Grenade (32x32)
@@ -510,7 +493,7 @@ export class MetalSlugBattlefield {
     const sprite = this.propGroup.create(
       plan.x,
       plan.floor,
-      texture
+      ...foregroundArt(this.scene, plan.kind === 'ammo_crate' ? 'crate' : plan.kind, texture)
     ) as Phaser.Types.Physics.Arcade.SpriteWithStaticBody;
     sprite.setOrigin(0.5, 1).setDepth(11);
     if (plan.kind === "barrel") sprite.setDisplaySize(70, 86);

@@ -10,9 +10,11 @@ const {FLIGHT_WAVES,createCombat,resetCombat,stepCombat,flightChargeEnd}=await i
 const {createFlight,stepFlight,damageShip}=await import(new URL('flight.mjs',out));
 const host=(difficulty='EASY')=>({x:240,y:300,bank:0,clock:0,distance:0,checkpoint:0,hull:100,score:0,difficulty,phase:'flight'});
 const evidence=[];
-assert.equal(FLIGHT_WAVES.length,13);
-assert.equal(FLIGHT_WAVES.reduce((n,w)=>n+w.ys.length,0),28);
-assert(FLIGHT_WAVES.every((w,i)=>!i||(w.at-FLIGHT_WAVES[i-1].at)/230<5.5));
+const wavesByDistance=[...FLIGHT_WAVES].sort((a,b)=>a.at-b.at);
+assert.equal(FLIGHT_WAVES.length,15);
+assert.equal(FLIGHT_WAVES.reduce((n,w)=>n+w.ys.length,0),30);
+assert(wavesByDistance.every((w,i)=>!i||(w.at-wavesByDistance[i-1].at)/230<5.5));
+assert.deepEqual(FLIGHT_WAVES.filter(w=>w.kind==='tether').map(w=>w.at),[6100,11800]);
 
 for(const difficulty of ['EASY','HARD','X-GOD']){
   const s=host(difficulty),c=createCombat(),seen=new Map(),shots=new Map();let maxActive=0,maxBolts=0;
@@ -32,11 +34,12 @@ for(const difficulty of ['EASY','HARD','X-GOD']){
     }
     for(const b of c.bolts)if(b.owner==='enemy')shots.set(b.id,b.damage);
   }
-  assert.equal(seen.size,28);assert.equal(c.spawnedWaves.length,13);
+  assert.equal(seen.size,30);assert.equal(c.spawnedWaves.length,15);
   assert.equal(c.enemies.length,1);assert.equal(c.enemies[0].kind,'pursuer');assert(c.finaleStarted);
   const entries=[...new Set([...seen.values()].map(e=>e.entry))];assert.deepEqual(entries.sort(),['above','below','front']);
   for(const e of seen.values()){
-    assert(e.hp>(e.kind==='scout'?2.3:e.kind==='interceptor'?4.6:e.kind==='prism'?6.9:difficulty==='EASY'?9.2:difficulty==='HARD'?11.5:13.8),'Each ordinary role is tougher than its earlier health');
+    if(e.kind==='tether')assert(e.hp>4.6&&e.hp<9.2,'The Tether Drone has medium armor');
+    else assert(e.hp>(e.kind==='scout'?2.3:e.kind==='interceptor'?4.6:e.kind==='prism'?6.9:difficulty==='EASY'?9.2:difficulty==='HARD'?11.5:13.8),'Established roles retain their increased health');
     if(e.entry!=='front'){assert(e.phases.has('incoming'));assert(e.phases.has('enter'));}
     if(e.kind==='gunship'||e.kind==='prism'){
       if(e.xs.length>500){assert(Math.max(...e.xs)-Math.min(...e.xs)>65);assert(Math.max(...e.ys)-Math.min(...e.ys)>65);}
@@ -74,6 +77,23 @@ for(const entry of ['above','below']){
   assert(damage.includes(9),'One paired scout shot aims directly at the locked mark; idling between a symmetric fan is not safe');
 }
 
+// Both pincer bolts converge on the locked aim, even if the ship steers away after the tell.
+for(const dodge of [false,true]){
+  const s=host(),c=createCombat(),damage=[];c.spawnedWaves=FLIGHT_WAVES.map((_,i)=>i);
+  const e={id:'tether-aim',kind:'tether',x:825,y:300,baseY:300,hp:8,maxHp:8,age:0,phase:'enter',phaseMs:0,aimX:0,aimY:0,startX:825,startY:300};
+  c.enemies=[e];
+  const tick=()=>{s.clock+=10;stepCombat(s,c,10,false,amount=>{damage.push(amount);return true;},[]);};
+  tick();assert.equal(e.phase,'tell');
+  if(dodge)s.y=450;
+  for(let n=0;n<100;n++)tick();
+  assert.equal(e.aimY,300);
+  assert.equal(c.bolts.length,2);
+  assert(c.bolts.every(b=>b.pattern==='pincer'));
+  assert(c.bolts[0].vy>0&&c.bolts[1].vy<0);
+  for(let n=0;n<160;n++)tick();
+  assert.deepEqual(damage,dodge?[]:[11,11]);
+}
+
 // Edge targets remain on the visible charge ray after clipping travel to the arena.
 for(const [x,y] of [[100,145],[100,475],[910,145],[910,475]]){
   const s=host(),c=createCombat();s.x=x;s.y=y;c.spawnedWaves=FLIGHT_WAVES.map((_,i)=>i);
@@ -85,7 +105,7 @@ for(const [x,y] of [[100,145],[100,475],[910,145],[910,475]]){
 }
 
 // Every role remains damageable, with rewards/death art and gunship repairs.
-for(const kind of ['scout','interceptor','gunship','prism']){
+for(const kind of ['scout','interceptor','gunship','prism','tether']){
   const s=host(),c=createCombat();c.spawnedWaves=FLIGHT_WAVES.map((_,i)=>i);
   const e={id:kind,kind,x:720,y:300,baseY:300,hp:1,maxHp:1,age:0,phase:kind==='scout'?'weave':'tell',phaseMs:0,aimX:240,aimY:300,startX:720,startY:300};c.enemies=[e];
   c.bolts.push({id:1,owner:'player',x:720,y:300,vx:0,vy:0,damage:1,expires:2000});
@@ -98,7 +118,7 @@ for(const kind of ['scout','interceptor','gunship','prism']){
 for(const checkpoint of [0,6000,11500,15300]){
   const s=host(),c=createCombat();s.distance=checkpoint;c.defeated=['0:0'];resetCombat(c,checkpoint);
   stepCombat(s,c,10,false,()=>false,[]);assert.equal(c.enemies.length,0);
-  s.distance=checkpoint===15300?15400:FLIGHT_WAVES.find(w=>w.at>checkpoint).at;
+  s.distance=checkpoint===15300?15400:wavesByDistance.find(w=>w.at>checkpoint).at;
   s.clock+=10;stepCombat(s,c,10,false,()=>false,[]);
   assert(c.enemies.length>0);assert(!c.enemies.some(e=>e.id==='0:0'));
 }
@@ -111,7 +131,7 @@ for(const checkpoint of [0,6000,11500,15300]){
 {
   const s=createFlight(3,0,'EASY',20261016);s.invincible=true;
   for(let n=0;n<7800&&!s.combat.finaleStarted;n++)stepFlight(s,10,{x:0,y:0});
-  assert(s.combat.finaleStarted);assert.equal(s.checkpoint,15300);assert(s.combat.spawnedWaves.length===13);
+  assert(s.combat.finaleStarted);assert.equal(s.checkpoint,15300);assert.equal(s.combat.spawnedWaves.length,15);
   s.invincible=false;s.invulnerableUntil=0;assert(damageShip(s,100));assert.equal(s.phase,'respawn');assert.equal(s.combat.enemies.length,0);assert.equal(s.combat.bolts.length,0);
   stepFlight(s,1200,{x:0,y:0});assert.equal(s.phase,'flight');assert.equal(s.distance,15300);
   for(let n=0;n<50;n++)stepFlight(s,10,{x:0,y:0});assert.equal(s.combat.enemies.length,1);assert.equal(s.combat.enemies[0].kind,'pursuer');

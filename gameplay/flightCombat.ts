@@ -5,7 +5,11 @@ import type { PursuerMove } from './flightPursuer';
 import { FLIGHT_WEAPONS } from './flightWeapons';
 import type { FlightWeaponId } from './flightWeapons';
 
-export type EnemyKind='scout'|'interceptor'|'gunship'|'prism'|'pursuer';
+export const FLIGHT_REGULAR_ENEMIES = ['scout','interceptor','gunship','prism','tether'] as const;
+export type FlightRegularEnemy = typeof FLIGHT_REGULAR_ENEMIES[number];
+export type EnemyKind=FlightRegularEnemy|'pursuer';
+export const FLIGHT_ENEMY_ART_WIDTH = {scout:85,interceptor:140,gunship:172,prism:170,tether:124} as const;
+const ENEMY_HIT_HALF_SIZE = {scout:[29,21],interceptor:[48,21],gunship:[65,30],prism:[68,25],tether:[43,24],pursuer:[85,37]} as const;
 type EnemyPhase='incoming'|'enter'|'weave'|'tell'|'charge'|'recover'|'exit'|'attack'|'transition'|'dying';
 export type FlightEntry='front'|'above'|'below';
 export interface FlightEnemy {
@@ -19,7 +23,7 @@ export interface FlightEnemy {
   chargeX?:number;chargeY?:number;
 }
 export interface FlightBolt {id:number;owner:'player'|'enemy';x:number;y:number;vx:number;vy:number;expires:number;damage:number;
-  weapon?:FlightWeaponId;pierces?:number;hitIds?:string[];targetId?:string;sourceId?:string}
+  weapon?:FlightWeaponId;pierces?:number;hitIds?:string[];targetId?:string;sourceId?:string;pattern?:'pincer'}
 export interface CombatEffect {id:number;kind:'hit'|'destroy'|'blocked'|'muzzle'|'repair';x:number;y:number;expires:number;born:number;duration:number;size:number;source?:'asteroid'|EnemyKind}
 export interface CombatRock {id:number;x:number;y:number;radius:number;hp:number}
 export interface FlightCombat {
@@ -47,7 +51,10 @@ export const FLIGHT_WAVES:{at:number;kind:EnemyKind;ys:number[];name:string;entr
   {at:11250,kind:'scout',ys:[205,310,415],name:'SCOUT SWARM — CLEAR A LANE'},
   {at:12400,kind:'interceptor',ys:[285,420],entry:'below',name:'RISING INTERCEPTORS — LEAVE THE MARK'},
   {at:13550,kind:'prism',ys:[230,365],entry:'above',name:'PRISM RAYS ABOVE — WATCH THE LASERS'},
-  {at:14650,kind:'scout',ys:[210,310,410],name:'LAST DEFENSE — PUSH THROUGH!'}
+  {at:14650,kind:'scout',ys:[210,310,410],name:'LAST DEFENSE — PUSH THROUGH!'},
+  // Append to preserve established wave IDs in checkpoint saves.
+  {at:6100,kind:'tether',ys:[315],name:'TETHER DRONE — EVADE THE PINCER'},
+  {at:11800,kind:'tether',ys:[250],name:'TETHER DRONE — EVADE THE PINCER'},
 ];
 export function createCombat():FlightCombat {
   return {enemies:[],bolts:[],effects:[],repairs:[],spawnedWaves:[],defeated:[],nextId:1,nextShotAt:0,
@@ -85,8 +92,12 @@ export function flightChargeEnd(e:FlightEnemy){
   return {x:e.chargeX??e.aimX-170,y:e.chargeY??e.aimY};
 }
 export function flightEnemyMuzzle(e:FlightEnemy){
-  const offset=e.kind==='pursuer'?102:e.kind==='gunship'?78:e.kind==='scout'?25:55;
+  const offset=e.kind==='pursuer'?102:e.kind==='gunship'?78:e.kind==='scout'?25:e.kind==='tether'?41:55;
   return e.x+(e.kind!=='pursuer'&&e.aimX>e.x?offset:-offset);
+}
+export function tetherEmitters(e: FlightEnemy) {
+  const x=flightEnemyMuzzle(e);
+  return [e.y-52,e.y+52].map(y=>({x,y,angle:Math.atan2(e.aimY-y,e.aimX-x)}));
 }
 function stepEntry(e:FlightEnemy,s:Host,dt:number){
   if(e.phase==='incoming'){
@@ -111,10 +122,21 @@ function stepEntry(e:FlightEnemy,s:Host,dt:number){
 function stepRegularEnemy(e:FlightEnemy,s:Host,c:FlightCombat,dt:number){
   if(stepEntry(e,s,dt))return;
   const muzzle=()=>flightEnemyMuzzle(e);
-  const emit=(x:number,y:number,a:number,speed:number,damage:number)=>{
+  const emit=(x:number,y:number,a:number,speed:number,damage:number,pattern?:FlightBolt['pattern'])=>{
     const vx=Math.cos(a)*speed,vy=Math.sin(a)*speed;
-    c.bolts.push({id:c.nextId++,owner:'enemy',x,y,vx:Math.abs(vx)<1e-9?0:vx,vy:Math.abs(vy)<1e-9?0:vy,expires:s.clock+3100,damage});c.enemyShots++;
+    c.bolts.push({id:c.nextId++,owner:'enemy',x,y,vx:Math.abs(vx)<1e-9?0:vx,vy:Math.abs(vy)<1e-9?0:vy,expires:s.clock+3100,damage,pattern});c.enemyShots++;
   };
+  if(e.kind==='tether'){
+    if(e.phase==='tell'&&e.phaseMs>=950){
+      for(const {x,y,angle} of tetherEmitters(e))emit(x,y,angle,390,11,'pincer');
+      phase(e,'attack',s);
+    }else if(e.phase==='attack'&&e.phaseMs>=390)phase(e,'recover',s);
+    else if(e.phase==='recover'){
+      e.y=e.startY+Math.sin(Math.min(1,e.phaseMs/950)*Math.PI/2)*(e.startY>300?-55:55);
+      if(e.phaseMs>=1050)phase(e,e.age>8900?'exit':'tell',s);
+    }else if(e.phase==='exit')e.x-=355*dt;
+    return;
+  }
   if(e.kind==='scout'){
     e.x-=175*dt;
     const target=Math.max(150,Math.min(470,e.baseY+Math.sin(e.age/360+e.baseY)*60));
@@ -204,7 +226,7 @@ export function stepCombat(s:Host,c:FlightCombat,ms:number,fire:boolean,damage:(
     c.spawnedWaves.push(waveId);c.waveName=w.name;c.waveNoticeUntil=s.clock+2200;
     w.ys.forEach((y,i)=>{
       const id=`${waveId}:${i}`;if(c.defeated.includes(id))return;
-      const hp=regularEnemyHealth(w.kind==='scout'?3:w.kind==='interceptor'?5:w.kind==='prism'?7:s.difficulty==='EASY'?10:s.difficulty==='HARD'?12:14);
+      const hp=regularEnemyHealth(w.kind==='scout'?3:w.kind==='interceptor'?5:w.kind==='tether'?6:w.kind==='prism'?7:s.difficulty==='EASY'?10:s.difficulty==='HARD'?12:14);
       const entry=w.entry??'front',vertical=entry!=='front',stageX=vertical?730+i*155:825;
       const x=vertical?stageX+85:1110+i*125,startY=entry==='above'?60:entry==='below'?560:y;
       c.enemies.push({id,kind:w.kind,x,y:startY,baseY:y,hp,maxHp:hp,age:0,
@@ -219,7 +241,7 @@ export function stepCombat(s:Host,c:FlightCombat,ms:number,fire:boolean,damage:(
     e.age+=ms;e.phaseMs+=ms;
     if(e.kind==='pursuer')stepPursuer(s,c,e,ms,(kind,x,y)=>effect(c,s,kind,x,y));
     else if(s.clock>=(e.buddySlowUntil??0))stepRegularEnemy(e,s,c,dt);
-    const halfW=e.kind==='pursuer'?85:e.kind==='gunship'?65:e.kind==='prism'?68:e.kind==='interceptor'?48:29,halfH=e.kind==='pursuer'?37:e.kind==='gunship'?30:e.kind==='prism'?25:21;
+    const [halfW,halfH]=ENEMY_HIT_HALF_SIZE[e.kind];
     if(e.phase!=='incoming'&&e.phase!=='dying'&&!(e.kind==='pursuer'&&e.phase==='recover')&&Math.abs(e.x-s.x)<halfW+46&&Math.abs(e.y-s.y)<halfH+16)damage(16);
     if(s.phase!=='flight'){clearCombat(c);return;}
   }
@@ -246,7 +268,10 @@ export function stepCombat(s:Host,c:FlightCombat,ms:number,fire:boolean,damage:(
       if(s.phase!=='flight'){clearCombat(c);return;}
       continue;
     }
-    const target=c.enemies.find(e=>e.hp>0&&!b.hitIds?.includes(e.id)&&Math.abs(e.x-b.x)<(e.kind==='pursuer'?85:e.kind==='gunship'?65:e.kind==='prism'?68:e.kind==='interceptor'?48:29)&&Math.abs(e.y-b.y)<(e.kind==='pursuer'?37:e.kind==='gunship'?30:e.kind==='prism'?25:21));
+    const target=c.enemies.find(e=>{
+      const [halfW,halfH]=ENEMY_HIT_HALF_SIZE[e.kind];
+      return e.hp>0&&!b.hitIds?.includes(e.id)&&Math.abs(e.x-b.x)<halfW&&Math.abs(e.y-b.y)<halfH;
+    });
     if(!target)continue;
     if(target.kind==='pursuer'&&target.phase!=='recover'&&!s.invincible){
       b.expires=0;c.guardedHits++;effect(c,s,'blocked',b.x,b.y);continue;
@@ -260,7 +285,7 @@ export function stepCombat(s:Host,c:FlightCombat,ms:number,fire:boolean,damage:(
     if(target.hp<=0){
       effect(c,s,'destroy',target.x,target.y,target.kind==='pursuer'?190:target.kind==='gunship'?155:115,target.kind);
       if(!c.defeated.includes(target.id)){
-        c.defeated.push(target.id);s.score+=target.kind==='pursuer'?700:target.kind==='gunship'?300:target.kind==='interceptor'?180:target.kind==='prism'?220:100;
+        c.defeated.push(target.id);s.score+=target.kind==='pursuer'?700:target.kind==='gunship'?300:target.kind==='interceptor'||target.kind==='tether'?180:target.kind==='prism'?220:100;
         if(target.kind==='gunship')c.repairs.push({id:c.nextId++,x:target.x,y:target.y,expires:s.clock+8000});
       }
       if(target.kind==='pursuer'){

@@ -3,6 +3,7 @@ import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
 import { shiftBridgeX, TARGET_BRIDGE_WIDTH } from "./bridgeChasms";
 import { CaptiveRescueRuntime } from "./captiveRescues";
+import { foregroundArt, hasForegroundArt } from './foregroundArt';
 
 export interface DrawbridgePlan {
   id: string;
@@ -526,36 +527,30 @@ export class InteractiveSetPiecesRuntime {
     const halfW = plan.width / 2;
     let leftLeaf: Phaser.GameObjects.Container | null = null;
     let rightLeaf: Phaser.GameObjects.Container | null = null;
-    if (this.scene.textures.exists("ms_drawbridge_deck")) {
+    const art = foregroundArt(this.scene, 'bridge', 'ms_drawbridge_deck');
+    if (this.scene.textures.exists(art[0])) {
       const segW = halfW / 2;
+      const originY = 8 / 38;
       const lSeg1 = this.scene.add
-        .image(0, 0, "ms_drawbridge_deck")
-        .setOrigin(0, 0.36)
-        .setDisplaySize(segW + 10, 38);
+        .image(0, 0, ...art)
+        .setOrigin(0, originY)
+        .setDisplaySize(segW, 38);
       const lSeg2 = this.scene.add
-        .image(segW, 0, "ms_drawbridge_deck")
-        .setOrigin(0, 0.36)
-        .setDisplaySize(segW + 6, 38);
-      if (this.themeTint !== 0xffffff) {
-        lSeg1.setTint(this.themeTint);
-        lSeg2.setTint(this.themeTint);
-      }
+        .image(segW, 0, ...art)
+        .setOrigin(0, originY)
+        .setDisplaySize(segW, 38);
       leftLeaf = this.scene.add.container(plan.bridgeX, plan.floor + 8, [lSeg1, lSeg2]).setDepth(12);
 
       const rSeg1 = this.scene.add
-        .image(0, 0, "ms_drawbridge_deck")
-        .setOrigin(1, 0.36)
+        .image(0, 0, ...art)
+        .setOrigin(1, originY)
         .setFlipX(true)
-        .setDisplaySize(segW + 10, 38);
+        .setDisplaySize(segW, 38);
       const rSeg2 = this.scene.add
-        .image(-segW, 0, "ms_drawbridge_deck")
-        .setOrigin(1, 0.36)
+        .image(-segW, 0, ...art)
+        .setOrigin(1, originY)
         .setFlipX(true)
-        .setDisplaySize(segW + 6, 38);
-      if (this.themeTint !== 0xffffff) {
-        rSeg1.setTint(this.themeTint);
-        rSeg2.setTint(this.themeTint);
-      }
+        .setDisplaySize(segW, 38);
       rightLeaf = this.scene.add.container(plan.bridgeX + plan.width, plan.floor + 8, [rSeg1, rSeg2]).setDepth(12);
     }
 
@@ -608,7 +603,7 @@ export class InteractiveSetPiecesRuntime {
     sBody.position.set(plan.x - 38, plan.hangY - 82);
     sBody.updateCenter();
 
-    const crate = this.scene.add.image(plan.x, plan.hangY, "ms_crush_crate").setDisplaySize(86, 86).setDepth(15);
+    const crate = this.scene.add.image(plan.x, plan.hangY, ...foregroundArt(this.scene, 'crate', 'ms_crush_crate')).setDisplaySize(86, 86).setDepth(15);
     const chain = this.scene.add.graphics().setDepth(11);
     const prompt = this.scene.add
       .text(plan.x, plan.hangY - 94, "AIM UP [W]!", {
@@ -755,14 +750,18 @@ export class InteractiveSetPiecesRuntime {
   private addCollapsingBridge(plan: CollapsingBridgePlan) {
     const segW = plan.segmentWidth ?? 54;
     const crumbleMs = plan.crumbleMs ?? 360;
-    const trestleTex = this.resolveTexture("ms_trestle_plank");
+    const authoredDeck = hasForegroundArt(this.scene);
+    const trestleTex = authoredDeck ? null : this.resolveTexture("ms_trestle_plank");
     for (let i = 0; i < plan.segments; i++) {
       const sx = plan.startX + i * segW;
       const collider = this.scene.add.rectangle(sx + segW / 2, plan.floor + 12, segW - 2, 24, 0x000000, 0);
       this.scene.physics.add.existing(collider, true);
       this.oneWayColliders.add(collider);
 
-      const sprite = trestleTex
+      const sprite = authoredDeck
+        ? this.scene.add.image(sx + segW / 2, plan.floor, ...foregroundArt(this.scene, 'bridge', 'ms_trestle_plank'))
+          .setOrigin(0.5, 0).setDisplaySize(segW, 34).setDepth(11)
+        : trestleTex
         ? this.scene.add
             .image(sx + segW / 2, plan.floor - 2, trestleTex.key)
             .setOrigin(0.5, 0)
@@ -770,7 +769,7 @@ export class InteractiveSetPiecesRuntime {
             .setDepth(11)
         : null;
       if (sprite && trestleTex) this.applyBiomeTint(sprite, trestleTex.themed);
-      const gfx = trestleTex ? null : this.scene.add.graphics().setDepth(11);
+      const gfx = sprite ? null : this.scene.add.graphics().setDepth(11);
 
       const seg: CollapsingSegmentState = {
         x: sx,

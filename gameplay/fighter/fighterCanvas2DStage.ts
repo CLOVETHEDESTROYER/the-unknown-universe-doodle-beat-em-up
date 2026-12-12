@@ -1,5 +1,6 @@
 import {
   getActiveHitbox,
+  getActiveSuperFinish,
   getHurtbox,
   type FighterActor,
   type FighterMatchState,
@@ -7,6 +8,9 @@ import {
   type FighterVfxEvent,
 } from './fighterEngine';
 import type { FighterId } from './fighterRoster';
+import { FIGHTER_ARENAS, type FighterArenaId } from './fighterArenas';
+import { drawImpactLighting, drawRooftopAtmosphere, drawWitchwoodAtmosphere } from './fighterStageEffects';
+import { drawSuperFinish, superFinishPose, superFinishTint } from './fighterSuperFinishEffects';
 
 export type SpriteFrameName =
   | 'idle_1'
@@ -66,7 +70,7 @@ interface AfterimageGhost {
 }
 
 const atlasCache = new Map<FighterId, Promise<LoadedFighterAtlas>>();
-let stageImageCache: Promise<HTMLImageElement> | null = null;
+const stageImageCache = new Map<FighterArenaId, Promise<HTMLImageElement>>();
 
 // Z-God stays visibly smaller, at 80% of the other arena fighters' size.
 function fighterDrawScale(id: FighterId): number {
@@ -98,11 +102,16 @@ function loadFighterAtlas(id: FighterId): Promise<LoadedFighterAtlas> {
   return cached;
 }
 
-function loadStageImage(): Promise<HTMLImageElement> {
-  if (!stageImageCache) {
-    stageImageCache = loadImage('/fighters/stage-rooftop-dojo.webp');
+function loadStageImage(arena: FighterArenaId): Promise<HTMLImageElement> {
+  let image = stageImageCache.get(arena);
+  if (!image) {
+    image = loadImage(FIGHTER_ARENAS[arena].image).catch(error => {
+      stageImageCache.delete(arena);
+      throw error;
+    });
+    stageImageCache.set(arena, image);
   }
-  return stageImageCache;
+  return image;
 }
 
 export function selectSpriteFrame(actor: FighterActor, tick: number): SpriteFrameName {
@@ -177,13 +186,14 @@ export class FighterCanvas2DStage {
   private tintCtx: CanvasRenderingContext2D;
   private atlases: [LoadedFighterAtlas | null, LoadedFighterAtlas | null] = [null, null];
   private stageImg: HTMLImageElement | null = null;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private ghosts: AfterimageGhost[] = [];
   private disposed = false;
   private cameraX = 0;
   private cameraZoom = 1.0;
   private lastGhostTick = -1;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, private readonly arena: FighterArenaId = 'rooftop') {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.style.width = '100%';
@@ -208,7 +218,7 @@ export class FighterCanvas2DStage {
     const [a0, a1, bg] = await Promise.all([
       loadFighterAtlas(p1Id),
       loadFighterAtlas(p2Id),
-      loadStageImage(),
+      loadStageImage(this.arena),
     ]);
     if (this.disposed) return;
     this.atlases = [a0, a1];
@@ -603,6 +613,7 @@ export class FighterCanvas2DStage {
     if (this.disposed) return;
 
     const ctx = this.ctx;
+    const reduced = this.reducedMotion.matches;
     const w = Math.max(320, this.container.clientWidth);
     const h = Math.max(240, this.container.clientHeight);
 
@@ -611,13 +622,13 @@ export class FighterCanvas2DStage {
     const sep = Math.abs(f1.x - f0.x);
 
     const targetCamX = Math.max(-2.6, Math.min(2.6, midX * 0.65));
-    const targetZoom = state.superFreezeFrames > 0 ? 1.13 : Math.max(0.95, Math.min(1.09, 1.14 - sep * 0.026));
+    const targetZoom = state.superFreezeFrames > 0 && !reduced ? 1.13 : Math.max(0.95, Math.min(1.09, 1.14 - sep * 0.026));
     const smooth = Math.min(1, dt * 8);
     this.cameraX += (targetCamX - this.cameraX) * smooth;
     this.cameraZoom += (targetZoom - this.cameraZoom) * smooth;
 
-    const shakeX = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 38 : 0;
-    const shakeY = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 28 : 0;
+    const shakeX = !reduced && state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 38 : 0;
+    const shakeY = !reduced && state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake * 28 : 0;
 
     // 1. Background fill
     ctx.clearRect(0, 0, w, h);
@@ -628,7 +639,6 @@ export class FighterCanvas2DStage {
     const stageOverscan = 1.18 * this.cameraZoom;
     if (this.stageImg) {
       const imgAspect = this.stageImg.width / Math.max(1, this.stageImg.height);
-      const viewAspect = w / Math.max(1, h);
       let drawW = w * stageOverscan;
       let drawH = drawW / imgAspect;
       if (drawH < h * stageOverscan) {
@@ -639,12 +649,12 @@ export class FighterCanvas2DStage {
       const drawX = (w - drawW) * 0.5 + panPx + shakeX * 0.65;
       const drawY = (h - drawH) * 0.52 + shakeY * 0.65;
       ctx.drawImage(this.stageImg, drawX, drawY, drawW, drawH);
-      // Keep aspect ratio usage clean
-      void viewAspect;
+      const drawAtmosphere = this.arena === 'witchwood' ? drawWitchwoodAtmosphere : drawRooftopAtmosphere;
+      drawAtmosphere(ctx, drawX, drawY, drawW, drawH, state.tick, this.cameraX, reduced);
     }
 
     // Dramatic Super-Freeze Comic Speedlines Overlay!
-    if (state.superFreezeFrames > 0) {
+    if (state.superFreezeFrames > 0 && !reduced) {
       ctx.save();
       ctx.fillStyle = 'rgba(8, 6, 24, 0.64)';
       ctx.fillRect(0, 0, w, h);
@@ -667,6 +677,26 @@ export class FighterCanvas2DStage {
     const groundScreenY = h * 0.855 + shakeY;
     const worldToScreenX = (wx: number) => w * 0.5 + (wx - this.cameraX) * pxPerUnit + shakeX;
     const worldToScreenY = (wy: number) => groundScreenY - wy * pxPerUnit;
+
+    let impact: FighterVfxEvent | undefined;
+    for (const event of state.vfxEvents) {
+      if (event.kind === 'ko' || (impact?.kind !== 'ko' && event.kind === 'heavy_hit' && event.isSuper)) impact = event;
+    }
+    const finish = getActiveSuperFinish(state);
+    const finisher = finish?.slot !== undefined ? state.fighters[finish.slot] : undefined;
+    const finishAge = finish ? (state.tick - finish.createdTick) / finish.lifeFrames : 0;
+    let impactStrength = 0;
+    if (finish?.finish && finisher) {
+      impactStrength = drawSuperFinish(ctx, {
+        id: finisher.fighterId, age: finishAge, hitX: worldToScreenX(finish.x), hitY: worldToScreenY(finish.y),
+        sourceX: worldToScreenX(finish.finish.sourceX), groundY: groundScreenY, direction: finish.finish.direction,
+        unit: pxPerUnit, width: w, height: h, reduced,
+      });
+    } else if (impact) {
+      impactStrength = drawImpactLighting(ctx, impact, state.tick,
+        worldToScreenX(impact.x), worldToScreenY(impact.y), groundScreenY, w, h, reduced);
+    }
+    const impactColor = finisher ? superFinishTint(finisher.fighterId) : impact?.color;
 
     // 3. Record Capcom-style Colored Afterimages during Specials / Dashes / Supers!
     if (state.tick !== this.lastGhostTick && state.hitstopFrames === 0 && state.superFreezeFrames === 0) {
@@ -731,7 +761,8 @@ export class FighterCanvas2DStage {
       const atlas = this.atlases[idx];
       if (!atlas) continue;
 
-      const frameName = selectSpriteFrame(actor, state.tick);
+      const finishing = finisher === actor && !reduced;
+      const frameName = finishing ? superFinishPose(actor.fighterId, finishAge) : selectSpriteFrame(actor, state.tick);
       const rect = atlas.meta.frames[frameName] ?? atlas.meta.frames.idle_1;
 
       const sx = worldToScreenX(actor.x);
@@ -779,7 +810,8 @@ export class FighterCanvas2DStage {
       // Draw crisp hand-drawn 2D sprite!
       ctx.save();
       ctx.translate(sx, anchorY);
-      ctx.scale(actor.facing, 1);
+      const facing = finishing ? finish?.finish?.direction ?? actor.facing : actor.facing;
+      ctx.scale(facing, 1);
       ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, -dw * 0.5, -dh, dw, dh);
       ctx.restore();
 
@@ -824,8 +856,16 @@ export class FighterCanvas2DStage {
         ctx.restore();
       }
 
-      // Crisp silhouette-masked white hit-flash on impact!
-      if (actor.flashFrames > 0) {
+      if (impact?.kind === 'ko' && impactColor && Math.abs(actor.x - impact.x) < 2.5) {
+        const falloff = 1 - Math.abs(actor.x - impact.x) / 2.5;
+        this.drawTintedSprite(atlas, rect, impactColor, sx, anchorY, dw, dh, facing,
+          impactStrength * falloff * (reduced ? .12 : .28));
+      }
+      // The regular hit timer stops at K.O.; use the impact age to fade the defeated fighter's flash.
+      const flashFrames = actor.state === 'ko'
+        ? Math.min(actor.flashFrames, impact?.kind === 'ko' ? 10 - (state.tick - impact.createdTick) : 0)
+        : actor.flashFrames;
+      if (flashFrames > 0) {
         this.drawTintedSprite(
           atlas,
           rect,
@@ -834,8 +874,8 @@ export class FighterCanvas2DStage {
           anchorY,
           dw,
           dh,
-          actor.facing,
-          Math.min(0.68, actor.flashFrames * 0.09),
+          facing,
+          Math.min(reduced ? 0.24 : 0.68, flashFrames * 0.09),
         );
       }
     }
@@ -847,6 +887,7 @@ export class FighterCanvas2DStage {
 
     // 8. Draw Hit-Sparks, Block Shields, Clashes & KO Bursts
     for (const ev of state.vfxEvents) {
+      if (finish && (ev === finish || (ev.kind === 'heavy_hit' && ev.isSuper && ev.slot === finish.slot && ev.createdTick === finish.createdTick))) continue;
       this.drawVfx(ev, worldToScreenX, worldToScreenY, pxPerUnit, state.tick);
     }
 

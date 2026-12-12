@@ -25,7 +25,9 @@ import { drawShieldOverlays, equipShieldGuard, resolveShieldHit } from '../gamep
 import { MiniBossRuntime } from '../gameplay/miniBosses';
 import { BossArenaRuntime } from '../gameplay/bossArenaCombat';
 import { DoodleSlugRuntime } from '../gameplay/doodleSlug';
-import { drawPlatformArchitecture, LivingParallaxBackdrop } from '../gameplay/levelArchitecture';
+import { drawPlatformArchitecture } from '../gameplay/levelArchitecture';
+import { addGroundParallaxScenery, loadParallaxScenery } from '../gameplay/parallaxScenery';
+import { addForegroundTiles, hasForegroundArt, loadForegroundArt } from '../gameplay/foregroundArt';
 import { BLASTER_CHARGE_MS, CHARGED_BOLT_TEXTURE, ChargedBlasterEffects } from '../gameplay/chargedBlasterEffects';
 import { FootfallCamera } from '../gameplay/footfallCamera';
 import {updateLockwingVolley,clearLockwingCombat} from '../gameplay/lockwingCombat';
@@ -51,7 +53,7 @@ import { FLOW_BOSSES,bossFlowFrame } from '../gameplay/bossFlow';
 import { RESTORED_ENEMIES, ENEMY_REINTRODUCTIONS, isRestoredEnemy, localEnemyKind, enemyDisplayName } from "../gameplay/enemyVariety";
 import { ENEMY_MOTION, GRUNT_THEMES, foeAsset, foeFolder, foeTexture, foeWalk } from '../gameplay/enemyMotion';
 import type { GroundFoe } from '../gameplay/enemyMotion';
-import {UNIQUE_ENEMIES,UNIQUE_LEVEL_ENEMY,isUniqueEnemy} from '../gameplay/uniqueEnemies';
+import {UNIQUE_ENEMIES,UNIQUE_LEVEL_ENEMY,isStageEnemy,isUniqueEnemy} from '../gameplay/uniqueEnemies';
 import {updateUniqueEnemy,updateUniqueProjectiles,uniqueProjectileWall} from '../gameplay/uniqueEnemyRuntime';
 import { localEnemyMove, updateLocalEnemy, playEnemyDefeat } from '../gameplay/enemyMotionRuntime';
 import type { RestoredEnemyKind } from "../gameplay/enemyVariety";
@@ -375,7 +377,6 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let terrainDetail: Phaser.GameObjects.Graphics;
     let archBackGfx: Phaser.GameObjects.Graphics;
     let archRailGfx: Phaser.GameObjects.Graphics;
-    let livingParallax: LivingParallaxBackdrop | null = null;
     const distantPanoramas: Array<{ image: Phaser.GameObjects.Image; minWidth: number }> = [];
     const rockTerrain = currentLevel === 3 || currentLevel === FINAL_LEVEL;
     const lifts: Array<{ plan: MovingPlatformPlan; sprite: Phaser.GameObjects.TileSprite; body: Phaser.Physics.Arcade.Body }> = [];
@@ -741,8 +742,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       loadGameImage(this.load, "end_gate", "platformer/end-gate-generated.png");
       loadGameImage(this.load, "gold_pickup", "gold_pickup.png");
       loadGameImage(this.load, "heart", "heart_sprite.png");
-      if(cratePlans.length)this.load.image('supply_crate','doodles/o_box.png');
+      loadForegroundArt(this.load, currentLevel);
       loadMetalSlugAssets(this.load);
+      if (!christmas || currentLevel > 3) loadParallaxScenery(this.load, currentLevel);
       loadGameImage(this.load, "shield_pickup", "ink_shield_power.png");
       loadGameImage(this.load, "gravity_pickup", "doodles/gravity_core.png");
       availablePowers.forEach(id=>loadGameImage(this.load, `equipment_${id}`,POWERUPS[id].icon));
@@ -1490,7 +1492,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
       if(isNativeHero){
         const hooks={player,enemies,projectiles,facing:()=>facingDirection,
-          canUse:()=>!isRespawning&&!isLevelClearing&&!heroCelebration?.active&&!celebrationQueue.length&&!mobility?.busy&&!playerFreeze?.active&&scene.time.now>=movementLockedUntil,
+          canUse:()=>!doodleSlug?.isPiloted&&!isRespawning&&!isLevelClearing&&!heroCelebration?.active&&!celebrationQueue.length&&!mobility?.busy&&!playerFreeze?.active&&scene.time.now>=movementLockedUntil,
           clearLine:(enemy:Phaser.Physics.Arcade.Sprite)=>!platformSeparatesPlayerAndEnemy(enemy),
           damage:(enemy:Phaser.Physics.Arcade.Sprite,amount:number,shot?:boolean)=>damageEnemy(scene,enemy,amount,shot),
           fired:()=>{shotsFired++;},floorAt:getPlatformStandY,
@@ -1509,7 +1511,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         player, enemies, projectiles,
         facing: () => facingDirection,
         grounded: () => isPlayerGrounded(player.body as Phaser.Physics.Arcade.Body),
-        canUse: () => !isRespawning && !isLevelClearing && !heroCelebration?.active && !celebrationQueue.length && (!isCrouching||isKai) && !mobility?.busy && scene.time.now>=emberUntil,
+        canUse: () => !doodleSlug?.isPiloted && !isRespawning && !isLevelClearing && !heroCelebration?.active && !celebrationQueue.length && (!isCrouching||isKai) && !mobility?.busy && scene.time.now>=emberUntil,
         clearLine: enemy => !platformSeparatesPlayerAndEnemy(enemy),
         damage: (enemy, amount,electric) => damageEnemy(scene, enemy, amount,false,false,false,electric),
         lockMovement: until => { movementLockedUntil = Math.max(movementLockedUntil, until); },
@@ -1536,7 +1538,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         player, enemies, projectiles, facing: () => facingDirection,
         equipment:()=>equipment.active,
         impact:(x,y)=>combatEffects.landing(x,y),
-        canUse: () => !isRespawning && !isLevelClearing && !heroCelebration?.active && !celebrationQueue.length && !signature?.casting
+        canUse: () => !doodleSlug?.isPiloted && !isRespawning && !isLevelClearing && !heroCelebration?.active && !celebrationQueue.length && !signature?.casting
           && scene.time.now >= emberUntil && scene.time.now >= movementLockedUntil,
         clearLine: enemy => !platformSeparatesPlayerAndEnemy(enemy),
         damage: (enemy, amount, direct) => {
@@ -1831,7 +1833,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const blinkPressed=Phaser.Input.Keyboard.JustDown(dashKey),recallPressed=Phaser.Input.Keyboard.JustDown(recallKey);
       const queuedBlink=performance.now()-blinkQueuedAt<160,queuedRecall=performance.now()-recallQueuedAt<160;
       blinkQueuedAt=recallQueuedAt=-9999;
-      if(selectedCharacterId==='teleportation_c'&&now>=emberUntil&&!signature?.casting&&!mobility?.busy&&!isCrouching){
+      if(!doodleSlug?.isPiloted&&selectedCharacterId==='teleportation_c'&&now>=emberUntil&&!signature?.casting&&!mobility?.busy&&!isCrouching){
         if(queuedRecall||recallPressed||recallInput&&!recallHeld)tryTeleport(scene,true,grounded);
       }
       const queuedSpecial=performance.now()-specialQueuedAt<250;
@@ -1846,7 +1848,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const alternate=equippedSpecial(cosmeticsRef.current,selectedCharacterId);
       if(queuedSpecial||queuedBlink||blinkPressed||blinkInput&&!blinkHeld){
         if(alternate==='classic')signature?.trigger();
-        else if(!isCrouching&&!mobility?.busy&&!playerFreeze?.active&&!celebrationQueue.length&&now>=emberUntil&&now>=movementLockedUntil)workshopCombat.trigger(alternate);
+        else if(!doodleSlug?.isPiloted&&!isCrouching&&!mobility?.busy&&!playerFreeze?.active&&!celebrationQueue.length&&now>=emberUntil&&now>=movementLockedUntil)workshopCombat.trigger(alternate);
       }
       signature?.update();
       if(alternate!=='classic'){
@@ -1894,6 +1896,17 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         (bombAltDown || boardKeyHeld || bombTouchJustPressed) &&
         doodleSlug.tryBoard(now)
       );
+      if (boardedSlug) {
+        // The player body drives the tank; on-foot poses must release it on boarding.
+        mobility?.cancel(true);
+        signature?.cancel(false);
+        nativeCombat?.cancel();
+        xgodDash?.cancel();
+        stopEmber();
+        setCrouching(false, now);
+        attackVisualUntil = shotRecoilUntil = jumpBufferedAt = -9999;
+        player.setVisible(false);
+      }
       if (!boardedSlug && (bombKeyDown || bombAltDown || bombTouchJustPressed) && !mobility?.busy && !signature?.casting) {
         if (doodleSlug?.isPiloted) {
           doodleSlug.fireMortar(facingDirection, now);
@@ -1957,7 +1970,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         attackResolution='pending';
         scene.time.delayedCall(isShadow&&attackEquipment==='hands'?500:selectedCharacterId==='teleportation_c'?(blinkCounter?55:125):isXGod && useSideScrollXGodRun ? (hasFlameSword ? 172 : 140) : !isXGod ? 100 : 0, () => {
           attackResolution=!player.active||isRespawning||isLevelClearing?'inactive':equipment.active!==attackEquipment?'equipment_changed':now<=lastDamageAt?'damaged':selectedCharacterId==='teleportation_c'&&attackTeleport!==teleport.blinks+teleport.recalls?'teleported':'resolved';
-          if(attackResolution==='resolved' && !mobility?.busy){if(isShadow&&attackEquipment==='hands')fireShadowHole(scene);else performAttack(scene, combo,blinkCounter);}
+          if(attackResolution==='resolved' && !doodleSlug?.isPiloted && !mobility?.busy){if(isShadow&&attackEquipment==='hands')fireShadowHole(scene);else performAttack(scene, combo,blinkCounter);}
         });
         }
       }
@@ -1970,8 +1983,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (platformSnapped) lastGroundedAt = now;
       updatePlayerVisual(scene, (grounded || platformSnapped) && !jumpedThisFrame, delta);
       signature?.present();
-      mobility?.present(Boolean(nativeCombat?.casting||nativeCombat?.swinging||signature?.casting || xgodDamagePose?.active || !isCrouching&&now < attackVisualUntil || now<emberUntil),
-        Boolean(signature?.casting || xgodDamagePose?.active || now<emberUntil),
+      mobility?.present(Boolean(doodleSlug?.isPiloted||nativeCombat?.casting||nativeCombat?.swinging||signature?.casting || xgodDamagePose?.active || !isCrouching&&now < attackVisualUntil || now<emberUntil),
+        Boolean(doodleSlug?.isPiloted||signature?.casting || xgodDamagePose?.active || now<emberUntil),
         isCrouching?{equipment:isKai&&equipment.active==='hands'?'blaster':equipment.active,firing:now<shotRecoilUntil||now<attackVisualUntil}:undefined);
       if(isKlause&&nativeCombat instanceof KillerKlauseCombat)
         nativeCombat.present(mobility?.visibleSprite??player,initialKlauseInvincible||now-lastDamageAt>=0&&now-lastDamageAt<850,now);
@@ -2006,7 +2019,6 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           player.setAlpha(1);
         }
       }
-      livingParallax?.update(scene.time.now);
       updateEnemies(scene);
       if (shieldOverlay) drawShieldOverlays(shieldOverlay, enemies, scene.time.now);
       if (!hitStopActive) routeEncounters.forEach(encounter=>encounter.update(delta));
@@ -2053,7 +2065,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function makeBackground(scene: Phaser.Scene) {
       addBackdropDetail(scene, currentLevel, worldWidth * .44 + 1600);
-      livingParallax = new LivingParallaxBackdrop(scene, currentLevel, worldWidth);
+      if (!christmas || currentLevel > 3) addGroundParallaxScenery(scene, currentLevel, worldWidth, thanksgiving);
       const panorama = (key: string, depth: number, y = 0, alpha = 1, minWidth = 2520) => {
         const image = scene.add.image(0, y, key).setOrigin(0).setDepth(depth).setAlpha(alpha);
         distantPanoramas.push({ image, minWidth });
@@ -2086,7 +2098,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           .setDisplaySize(1520, 640)
           .setDepth(-30)
           .setTint(level.tint);
-        image.setScrollFactor(0.62,0);
+        image.setScrollFactor(0.20,0);
         currentX += 1460;
         bgIndex += 1;
       }
@@ -2230,7 +2242,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function addPlatform(scene: Phaser.Scene, rect: PlatformRect) {
-      if (!rockTerrain) {
+      if (hasForegroundArt(scene)) {
+        if (rect.h <= 56) {
+          addForegroundTiles(scene, rect.x, rect.y, rect.w, rect.h, 'platform', 220, rect.h).setDepth(1);
+        } else {
+          const cap = 13;
+          addForegroundTiles(scene, rect.x, rect.y, rect.w, cap, 'cap', 220, cap).setDepth(1);
+          addForegroundTiles(scene, rect.x, rect.y + cap, rect.w, rect.h - cap, 'face', 220, 96).setDepth(1);
+        }
+      } else if (!rockTerrain) {
         const texture = scene.textures.get(level.blockKey);
         if (!texture.has("cap")) {
           const image = texture.getSourceImage();
@@ -2253,7 +2273,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if (rect.h > lip) addTerrainTiles(scene, rect.x, rect.y + lip, rect.w, rect.h - lip, level.blockKey, 'rock', .52, Math.min(.44, (rect.h - lip) / 204)).setOrigin(0).setDepth(1).setTilePosition(rect.x, 0);
       }
       drawPlatformArchitecture(scene, archBackGfx, archRailGfx, rect, level.platforms, currentLevel);
-      drawTerrainDetail(terrainDetail, rect, currentLevel);
+      if (!hasForegroundArt(scene)) drawTerrainDetail(terrainDetail, rect, currentLevel);
       const body = scene.add.rectangle(rect.x + rect.w / 2, rect.y + rect.h / 2, rect.w, rect.h, 0xffffff, 0);
       scene.physics.add.existing(body, true);
       body.setData("oneWay", rect.h <= 56);
@@ -2274,8 +2294,11 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           scene.add.rectangle(x, (plan.y + plan.travel + plan.h) / 2, 2, plan.y + plan.travel + plan.h, 0x94a3b8, 0.72).setDepth(0);
         }
       }
-      const sprite = addTerrainTiles(scene, plan.x+(horizontal?displacement:0), startY, plan.w, plan.h, level.blockKey, rockTerrain ? 'rock' : undefined, rockTerrain ? .52 : .22, rockTerrain ? .22 : .1)
-        .setOrigin(0).setTint(0xd8fff0).setDepth(3);
+      const startX = plan.x + (horizontal ? displacement : 0);
+      const sprite = hasForegroundArt(scene)
+        ? addForegroundTiles(scene, startX, startY, plan.w, plan.h, 'bridge', 180, plan.h)
+        : addTerrainTiles(scene, startX, startY, plan.w, plan.h, level.blockKey, rockTerrain ? 'rock' : undefined, rockTerrain ? .52 : .22, rockTerrain ? .22 : .1).setOrigin(0).setTint(0xd8fff0);
+      sprite.setDepth(3);
       scene.physics.add.existing(sprite);
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false).setImmovable(true);
@@ -2289,8 +2312,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function addCrumblingPlatform(scene:Phaser.Scene,plan:CrumblingPlatformPlan){
-      const art=addTerrainTiles(scene,plan.x,plan.y,plan.w,plan.h,level.blockKey,rockTerrain ? 'rock' : undefined,rockTerrain ? .52 : .22,rockTerrain ? .2 : .1)
-        .setOrigin(0).setTint(0xe8d3b6).setDepth(3);
+      const art = hasForegroundArt(scene)
+        ? addForegroundTiles(scene, plan.x, plan.y, plan.w, plan.h, 'platform', 180, plan.h)
+        : addTerrainTiles(scene,plan.x,plan.y,plan.w,plan.h,level.blockKey,rockTerrain ? 'rock' : undefined,rockTerrain ? .52 : .22,rockTerrain ? .2 : .1).setOrigin(0).setTint(0xe8d3b6);
+      art.setDepth(3);
       const cracks=scene.add.graphics().setPosition(plan.x,plan.y).setDepth(4);
       // Cracked masonry lip & rusted iron wall-bolts so crumbling ledges look weathered, not floating
       cracks.fillStyle(0x271f33, 0.88).fillRect(2, plan.h - 4, plan.w - 4, 8);
@@ -5054,7 +5079,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         enemy.setTint(electric?(isElytron?0xffda39:0x8aeaff):0xfff5b1);
         scene.time.delayedCall(85, () => { if (enemy.active) enemy.clearTint(); });
       } else {
-        if(isRestoredEnemy(enemy.getData('kind')))clearEnemyIntent(enemy);
+        const stageEnemy = isStageEnemy(enemy.getData('kind'));
+        if(isRestoredEnemy(enemy.getData('kind'))||stageEnemy)clearEnemyIntent(enemy);
+        if(stageEnemy)enemy.setData('nextAttackAt', scene.time.now + 500);
         enemy.setData("hurtUntil", scene.time.now + 180).setTint(0xff5b5b);
         enemy.setData("attackState", "patrol");
         enemy.setScale(baseScale * 1.14, baseScale * 0.82);
@@ -6102,7 +6129,6 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       controlHints?.destroy();controlHints=null;
       damageVignette?.destroy();damageVignette=null;
       shieldOverlay?.destroy();shieldOverlay=null;
-      livingParallax?.destroy();livingParallax=null;
       enemyDeaths.forEach(sprite=>sprite.destroy());enemyDeaths.clear();
       signature?.destroy();signature=null;nativeCombat?.destroy();nativeCombat=null;christmasSnow?.destroy();christmasSnow=null;
       mobility?.destroy();mobility=null;

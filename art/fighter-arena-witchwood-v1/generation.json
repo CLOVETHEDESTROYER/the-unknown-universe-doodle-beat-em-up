@@ -1,0 +1,10 @@
+{
+  "tool": "Built-in ImageGen",
+  "source": "stage-witchwood-source.png",
+  "runtime": "public/fighters/stage-witchwood.webp",
+  "references": [
+    "public/fighters/stage-rooftop-dojo.webp",
+    "public/platformer/witchwood-panorama-generated.png"
+  ],
+  "prompt": "Make a new original wide 16:9 2D arena backdrop for The Unknown Universe, the moonlit WITCHWOOD fighting arena. Reference 1 (Rooftop Dojo) ONLY for camera, exact ground composition and confident thick ink/detailed pencil comic-book finish. Reference 2 (Witchwood forest) for setting, moonlit plum-and-green palette and lore. Paint one seamless opaque landscape. Fixed side-view eye-height camera looking straight across one broad absolutely flat stone dueling terrace, alternating mossy blue slate and warm ochre-gray slabs converging in perspective. Establish an unbroken horizontal back edge of fighting floor at 75% image height, with clear walkable empty foreground from 75% to 100%. Both fighters will stand with their feet at 85.5%, so no foreground figure, trunks, ledges, obstacles or props obscuring that plane. A subtle engraved crescent motif at center floor, naturally chipped. Behind its low broken balustrade stand ancient stone gate ruins and enormous tree trunks framing the left and right edges, deep layers of canopy and mist behind those, a muted violet night sky and bright slim moon offset right of center. Small carved lanterns at either side, low contrast forest opening behind the space occupied by fighters; beautifully inked, restrained violet blue moonlit color and warm amber accents. A picturesque location from a hand-colored fantasy comic. Draw crisp illustrated perspective, line-width variation, pencil texture, color-separated warm and cool planes. Leave generous overscan framing. No HUD, fighters, words, logos, weapons, borders, candles on playing surface or photorealism. Arena backdrop only."
+}

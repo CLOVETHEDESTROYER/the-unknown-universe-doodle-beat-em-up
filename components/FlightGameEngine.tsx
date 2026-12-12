@@ -10,10 +10,12 @@ import { CHARACTER_CONFIGS } from '../characters';
 import { FINAL_LEVEL, FLIGHT_LEVEL } from '../campaign';
 import type { CharacterId, DifficultyMode, GameStats } from '../types';
 import { createFlight, damageShip, FLIGHT_BEACONS, FLIGHT_END, rockX, rockY, stepFlight } from '../gameplay/flight';
-import { resetCombat, shipMuzzles, FLIGHT_WAVES, flightChargeEnd, flightEnemyMuzzle } from '../gameplay/flightCombat';
+import { resetCombat, shipMuzzles, FLIGHT_WAVES, FLIGHT_REGULAR_ENEMIES, FLIGHT_ENEMY_ART_WIDTH, flightChargeEnd, flightEnemyMuzzle, tetherEmitters, type FlightRegularEnemy } from '../gameplay/flightCombat';
 import { PURSUER_CHECKPOINT, PURSUER_PHASE_NAMES, pursuerAttackHint, pursuerSweepPoint } from '../gameplay/flightPursuer';
 import { FLIGHT_WEAPONS, FLIGHT_WEAPON_PICKUPS, weaponPickupY } from '../gameplay/flightWeapons';
 import { FLIGHT_PARALLAX, flightSpeedStreaks } from '../gameplay/flightVisuals';
+import { addOrbitParallaxScenery, loadParallaxScenery } from '../gameplay/parallaxScenery';
+import { addForegroundTiles, foregroundArt, hasForegroundArt, loadForegroundArt } from '../gameplay/foregroundArt';
 import { shipDeathPose } from '../gameplay/flightDeath';
 import { BOSS_DEFEAT_DURATION, bossDeathPose, bossDeathTexture, pursuerCounterWindow } from '../gameplay/bossPresentation';
 import {pursuerFlowFrame} from '../gameplay/bossFlow';
@@ -39,7 +41,7 @@ declare global {
   interface Window {
     __unknownFlightDamageShip?: (amount?:number) => void;
     __unknownFlightSetShipPosition?: (x:number,y:number) => void;
-    __unknownFlightEnemyTest?: (kind:'scout'|'interceptor'|'gunship'|'prism',hp?:number)=>void;
+    __unknownFlightEnemyTest?: (kind:FlightRegularEnemy,hp?:number)=>void;
   }
 }
 const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficulty,initialStats,onStatsUpdate,onTogglePause,buddy='classic'}:Props) => {
@@ -109,6 +111,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     let comboBurst:Phaser.GameObjects.Image|null=null,comboText:Phaser.GameObjects.Text|null=null,goArrow:Phaser.GameObjects.Image|null=null;
     let flightCombo=0,flightComboUntil=0,flightGoUntil=0,lastKillCount=0,lastFinaleDefeated=false;
     let atmosphere:Phaser.GameObjects.Graphics;
+    let drawOrbitScenery: ReturnType<typeof addOrbitParallaxScenery>;
     let buddyArt:Phaser.GameObjects.Sprite|undefined;
     let nextBuddyAssist=0;
     const buddyHelp=newBuddyState();
@@ -120,6 +123,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     const deathChunks:Phaser.GameObjects.Image[]=[],deathPops:Phaser.GameObjects.Image[]=[];
     let witch:Phaser.GameObjects.Image[]=[],ascent:Phaser.GameObjects.Image[]=[],clouds:Phaser.GameObjects.Image[]=[],orbit:Phaser.GameObjects.Image[]=[],planet:Phaser.GameObjects.Image[]=[];
     let pads:Phaser.GameObjects.TileSprite[]=[];
+    let dockFixtures:Phaser.GameObjects.Image[]=[];
     const rocks=new Map<number,Phaser.GameObjects.Image>();
     const beacons=new Map<number,Phaser.GameObjects.Graphics>();
     const enemyViews=new Map<string,Phaser.GameObjects.Image>();
@@ -271,6 +275,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       // Drift within one wide panorama so the destination planet never repeats at a tile seam.
       orbit.forEach(image=>image.setX(-gutter-Math.max(0,1728-viewport.width)/2*(1-Math.cos(offset/FLIGHT_PARALLAX.orbitPeriod))).setAlpha(departure*cosmic*(1-approach)));
       planet.forEach((image,i)=>image.setX((i-1)*1728-(offset*FLIGHT_PARALLAX.planet)%1728).setAlpha(cosmic*approach));
+      drawOrbitScenery(offset, cosmic * (1 - approach), viewport.width);
       atmosphere.setX(-gutter-70+Math.cos(offset/1350)*65).setAlpha(.65+cosmic*.35);
       speedLines.clear();
       const speedStrength=flying?1:state.phase==='launch'?Math.min(1,state.phaseMs/1900):state.phase==='landing'?Math.max(0,1-state.phaseMs/2200):0;
@@ -281,6 +286,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       const padAlpha=state.phase==='boarding'||state.phase==='disembark'||state.phase==='complete'?1
         :state.phase==='launch'?1-state.phaseMs/1900:state.phase==='landing'?Phaser.Math.Clamp(state.phaseMs/700,0,1):0;
       pads.forEach(p=>p.setAlpha(padAlpha));
+      dockFixtures.forEach(p=>p.setAlpha(padAlpha));
       const bank=flying?state.bank:0;
       const death=shipDeathPose(state.death,state.clock);
       ship.setPosition(state.x,state.y).setAngle(bank);
@@ -479,11 +485,11 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         if(!art){
           art=scene.add.image(e.x,e.y,`flight_${e.kind}`,0).setDepth(13);
           if(e.kind==='pursuer')art.setDisplaySize(260,162.5);
-          else art.setScale((e.kind==='scout'?85:e.kind==='interceptor'?140:e.kind==='prism'?170:172)/scene.textures.get(`flight_${e.kind}`).get('0').cutWidth);
+          else art.setScale(FLIGHT_ENEMY_ART_WIDTH[e.kind]/scene.textures.get(`flight_${e.kind}`).get('0').cutWidth);
           enemyViews.set(e.id,art);
           if(e.kind==='gunship'||(e.entry&&e.entry!=='front'))enemyLabels.set(e.id,scene.add.text(0,0,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'17px',color:'#fff1bd',stroke:'#241b39',strokeThickness:4}).setOrigin(.5).setDepth(17));
         }
-        const open=(e.kind==='gunship'||e.kind==='prism'||e.kind==='pursuer')&&e.phase==='recover';
+        const open=(e.kind==='gunship'||e.kind==='prism'||e.kind==='pursuer'||e.kind==='tether')&&e.phase==='recover';
         const end=flightChargeEnd(e);
         const canTurn=e.phase==='weave'||e.phase==='transition'||e.phase==='recover'&&!e.counterStunned;
         const facingRight=e.phase==='recover'&&e.counterStunned ? art.flipX
@@ -535,7 +541,10 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         }
         if(e.phase==='tell'){
           const muzzle=flightEnemyMuzzle(e);
-          if(e.kind==='prism'){
+          if(e.kind==='tether'){
+            for(const {x,y} of tetherEmitters(e))combatArt.lineStyle(3,0x91faff,.72).lineBetween(x,y,e.aimX,e.aimY).strokeCircle(x,y,10);
+            combatArt.strokeCircle(e.aimX,e.aimY,17);
+          }else if(e.kind==='prism'){
             for(const offset of [-65,0,65]){
               const lane=Phaser.Math.Clamp(e.aimY+offset,145,475);
               combatArt.lineStyle(2,0xff88ef,.6).lineBetween(e.aimX>e.x?995:95,lane,muzzle,lane);
@@ -554,7 +563,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       }
       for(const b of c.bolts){
         const a=Math.atan2(b.vy,b.vx),length=b.weapon==='lance'?90:b.weapon==='homing'?27:b.owner==='player'?20:12;
-        const color=b.owner==='player'?FLIGHT_WEAPONS[b.weapon??'twin'].color:0xf76b9f;
+        const color=b.owner==='player'?FLIGHT_WEAPONS[b.weapon??'twin'].color:b.pattern==='pincer'?0x83f4ff:0xf76b9f;
         combatArt.lineStyle(b.weapon==='lance'?10:b.owner==='player'?5:8,color,b.weapon==='lance'?.45:.9)
           .lineBetween(b.x-Math.cos(a)*length,b.y-Math.sin(a)*length,b.x,b.y);
         if(b.weapon==='lance')combatArt.lineStyle(3,0xfff1ff,1).lineBetween(b.x-Math.cos(a)*length,b.y-Math.sin(a)*length,b.x,b.y);
@@ -592,10 +601,10 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
             .setTint(fx.kind==='blocked'?0xbfa6f0:0xffedbd);explosions.set(fx.id,image);
         }
         const t=Phaser.Math.Clamp((state.clock-fx.born)/fx.duration,0,1);
-        if(fx.kind==='destroy'&&['scout','interceptor','gunship','prism'].includes(fx.source??'')){
-          const source=fx.source as 'scout'|'interceptor'|'gunship'|'prism',key=`flight_${source}`;
+        if(fx.kind==='destroy'&&FLIGHT_REGULAR_ENEMIES.includes(fx.source as FlightRegularEnemy)){
+          const source=fx.source as FlightRegularEnemy,key=`flight_${source}`;
           image.setTexture(key,String(12+Math.min(3,Math.floor(t*4)))).clearTint()
-            .setScale((source==='scout'?85:source==='interceptor'?140:source==='prism'?170:172)/scene.textures.get(key).get('0').cutWidth)
+            .setScale(FLIGHT_ENEMY_ART_WIDTH[source]/scene.textures.get(key).get('0').cutWidth)
             .setPosition(fx.x-50*t,fx.y+12*t*t).setAlpha(t<.75?1:Math.max(0,1-(t-.75)*4));
           continue;
         }
@@ -647,8 +656,8 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         this.load.image('ms_popup_burst','/metal-slug-v1/popup-burst.webp');
         this.load.image('ms_go_arrow','/metal-slug-v1/go-arrow.webp');
         for(const weapon of ['spread','lance','homing'])loadGameImage(this.load, `flight_power_${weapon}`,`flight/weapons-v5/${weapon}.png`);
-        for(const kind of ['scout','interceptor','gunship','prism']){
-          const folder=kind==='prism'?'level-v3':'motion-v2';
+        for(const kind of FLIGHT_REGULAR_ENEMIES){
+          const folder=kind==='tether'?'stage-v4':kind==='prism'?'level-v3':'motion-v2';
           this.load.multiatlas(`flight_${kind}`,`/enemies/${folder}/${kind}.json`,`/enemies/${folder}/`);
         }
         loadGameImage(this.load, 'flight_rock','flight/starbreak-asteroid-v1.png');
@@ -658,6 +667,8 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         loadGameImage(this.load, 'flight_ascent','flight/ascent-panorama-v3.png');
         loadGameImage(this.load, 'flight_clouds','flight/cloud-parallax-v3.png');
         loadGameImage(this.load, 'flight_orbit','flight/orbit-panorama-v3.png');
+        loadParallaxScenery(this.load, FLIGHT_LEVEL);
+        loadForegroundArt(this.load, FLIGHT_LEVEL);
         loadGameImage(this.load, 'flight_planet','platformer/void-regent-pencil-panorama-generated.png');
         loadGameImage(this.load, 'flight_pad','platformer/graveyard-moss-block.png');
         loadGameImage(this.load, 'flight_impact','doodles/impact-vfx-generated.png');
@@ -686,8 +697,23 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         ascent=[-1,0,1].map(i=>this.add.image(i*1728,0,'flight_ascent').setOrigin(0).setDisplaySize(1728,576).setFlipX(i!==0).setDepth(-39.5));
         clouds=[-1,0,1].map(i=>this.add.image(i*1728,0,'flight_clouds').setOrigin(0).setDisplaySize(1728,576).setFlipX(i!==0).setDepth(-26));
         orbit=[this.add.image(0,0,'flight_orbit').setOrigin(0).setDisplaySize(Math.max(1728,viewport.width),Math.max(1728,viewport.width)/3).setDepth(-39)];
+        drawOrbitScenery = addOrbitParallaxScenery(this, FLIGHT_LEVEL);
         planet=[-1,0,1].map(i=>this.add.image(i*1728,0,'flight_planet').setOrigin(0).setDisplaySize(1728,576).setFlipX(i!==0).setDepth(-38));
-        pads=[addTerrainTiles(this,-(viewport.width-1024)/2,492,viewport.width,84,'flight_pad',undefined,.24,.24).setOrigin(0).setDepth(5)];
+        const padX = (1024 - viewport.width) / 2;
+        if (hasForegroundArt(this)) {
+          pads = [
+            addForegroundTiles(this, padX, 492, viewport.width, 31, 'platform', 220, 31).setDepth(5),
+            addForegroundTiles(this, padX, 523, viewport.width, 53, 'bridge', 215, 53).setDepth(5),
+          ];
+          dockFixtures = [
+            this.add.image(960, 492, ...foregroundArt(this, 'barricade', 'flight_supply_crate')).setOrigin(.5, 1).setDisplaySize(88, 53).setDepth(4),
+            this.add.image(47, 492, ...foregroundArt(this, 'barrel', 'flight_supply_crate')).setOrigin(.5, 1).setDisplaySize(38, 61).setDepth(4),
+            ...[235, 785].map(x => this.add.image(x, 523, ...foregroundArt(this, 'pier', 'flight_supply_crate'))
+              .setOrigin(.5, 0).setDisplaySize(40, 54).setDepth(6)),
+          ];
+        } else {
+          pads = [addTerrainTiles(this, padX, 492, viewport.width, 84, 'flight_pad', undefined, .24, .24).setOrigin(0).setDepth(5)];
+        }
         atmosphere=addBackdropDetail(this,5,2400);
         exhaust=this.add.graphics();
         shipHull=this.add.image(0,0,'flight_ship').setDisplaySize(184,74);
@@ -782,7 +808,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       viewport=next;
       if(!ready)return;
       scene.cameras.main.setSize(next.width,next.height);
-      pads.forEach(p=>p.setPosition(-(next.width-1024)/2,492).setSize(next.width,84));
+      pads.forEach(p=>p.setX((1024-next.width)/2).setSize(next.width,p.height));
       const span=Math.max(1728,next.width);
       orbit.forEach(image=>image.setDisplaySize(span,span/3));
       draw();
@@ -799,7 +825,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       window.__unknownFlightDamageShip=(amount)=>{damageShip(state,amount);syncFlightSounds();sync();draw();};
       window.__unknownFlightSetShipPosition=(x,y)=>{state.x=Phaser.Math.Clamp(x,100,910);state.y=Phaser.Math.Clamp(y,145,475);state.vx=state.vy=0;};
       window.__unknownFlightEnemyTest=(kind,hp=8)=>{
-        if(!['scout','interceptor','gunship','prism'].includes(kind))return;
+        if(!FLIGHT_REGULAR_ENEMIES.includes(kind))return;
         state.phase='flight';state.phaseMs=0;state.distance=1000;state.x=230;state.y=300;state.vx=state.vy=0;state.rocks=[];
         state.combat.enemies=[{id:'motion-test',kind,x:720,y:300,baseY:300,hp,maxHp:hp,age:0,phase:'enter',phaseMs:0,aimX:230,aimY:300,startX:720,startY:300}];
         state.combat.bolts=[];state.combat.effects=[];state.combat.spawnedWaves=FLIGHT_WAVES.map((_,i)=>i);state.combat.finaleStarted=false;

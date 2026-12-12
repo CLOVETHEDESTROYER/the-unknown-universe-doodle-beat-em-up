@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {playSfx} from '../audio/gameAudio';
 import type {FlightState} from './flight';
 import type {SupplyCrateSave} from './supplyCrates';
+import {foregroundArt} from './foregroundArt';
 
 export const FLIGHT_SUPPLY_PLANS=[
   {id:'l5-spread',distance:2600,reward:'spread' as const},
@@ -19,7 +20,7 @@ export class FlightSupplyCrates {
   }
   private makeItems(){return FLIGHT_SUPPLY_PLANS.map(plan=>({plan,hp:this.broken.has(plan.id)?0:3,
     phase:this.broken.has(plan.id)?'broken':this.landed.has(plan.id)?'landed':'waiting',elapsed:0,y:this.landed.has(plan.id)?300:-70,
-    icon:this.scene.add.image(0,0,'flight_supply_crate').setDisplaySize(76,82).setVisible(false).setDepth(12),
+    icon:this.scene.add.image(0,0,...foregroundArt(this.scene,'crate','flight_supply_crate')).setDisplaySize(76,82).setVisible(false).setDepth(12),
     canopy:this.scene.add.graphics().setDepth(13),
     label:this.scene.add.text(0,0,'',{fontFamily:'Gochi Hand, sans-serif',fontSize:'16px',color:'#fff0c2',stroke:'#19182e',strokeThickness:4}).setOrigin(.5).setDepth(13)
   }));}
@@ -56,8 +57,9 @@ export class FlightSupplyCrates {
       const x=item.plan.distance-s.distance,visible=s.phase==='flight'&&x>-100&&x<1100&&item.phase!=='waiting'&&!this.collected.has(item.plan.id);
       item.icon.setVisible(visible);item.label.setVisible(visible);item.canopy.clear();if(!visible)continue;
       const loot=item.phase==='broken',health=item.plan.reward==='health'||s.noPowerups;
-      item.icon.setTexture(loot?(health?'flight_supply_health':`flight_power_${item.plan.reward}`):'flight_supply_crate')
-        .setDisplaySize(loot?48:76,loot?48:82).setPosition(x,item.y).setAngle(item.phase==='descending'?Math.sin(item.elapsed/300)*4:0);
+      if (loot) item.icon.setTexture(health ? 'flight_supply_health' : `flight_power_${item.plan.reward}`);
+      else item.icon.setTexture(...foregroundArt(this.scene,'crate','flight_supply_crate'));
+      item.icon.setDisplaySize(loot?48:76,loot?48:82).setPosition(x,item.y).setAngle(item.phase==='descending'?Math.sin(item.elapsed/300)*4:0);
       item.label.setText(loot?(health?'REPAIR +30':item.plan.reward.toUpperCase()):item.phase==='descending'?'SUPPLIES ↓':'SHOOT TO OPEN').setPosition(x,item.y+58);
       if(item.phase==='descending'){
         const g=item.canopy,y=item.y-105;

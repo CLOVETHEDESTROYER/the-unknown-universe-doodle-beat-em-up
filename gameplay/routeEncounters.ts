@@ -62,7 +62,7 @@ export function levelOneCombat(endX:number):RouteEncounterPlan[]{
       marker:{x:1810,y:480},waves:[
         [
           {kind:'walker',x:2010,y:480,left:1840,right:2180},
-          {kind:'walker',x:2230,y:480,left:2040,right:2390},
+          {kind:'hallmonitor',x:2230,y:480,left:2040,right:2390},
           {kind:'alien',x:2340,y:350,left:2240,right:2500}
         ],
         [
@@ -85,7 +85,7 @@ export function levelOneCombat(endX:number):RouteEncounterPlan[]{
         ],
         [
           {kind:'giant',x:3300,y:480,left:2860,right:3490},
-          {kind:'dasher',x:2910,y:480,left:2800,right:3420}
+          {kind:'hallmonitor',x:2910,y:480,left:2800,right:3420}
         ]
       ]},
     {id:'rooftop_gauntlet',level:1,kind:'combat',hold:true,title:'SCRAP BUNKER',entry:8120,exit:8960,
@@ -127,7 +127,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
         intro:'Undead garrison on the raised crypt terrace!',objective:'Chain the barrels and topple the watchtower.',payoff:'TERRACE CLEAR! +450 · Health +20',
         marker:{x:3820,y:436},waves:[
           [
-            {kind:'walker',x:3960,y:436,left:3680,right:4380},
+            {kind:'pallbearer',x:3960,y:436,left:3680,right:4380},
             {kind:'bellkeeper',x:4240,y:436,left:3860,right:4420},
             {kind:'alien',x:3820,y:344,left:3700,right:3920}
           ],
@@ -146,7 +146,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
           ],
           [
             {kind:'giant',x:8340,y:480,left:7760,right:8460},
-            {kind:'dasher',x:7940,y:480,left:7700,right:8420},
+            {kind:'pallbearer',x:7940,y:480,left:7700,right:8420},
             {kind:'bellkeeper',x:8200,y:480,left:7760,right:8460}
           ]
         ]},
@@ -173,7 +173,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
         marker:{x:2040,y:472},waves:[
           [
             {kind:'boiler',x:2240,y:472,left:1920,right:2680},
-            {kind:'walker',x:2520,y:472,left:1960,right:2700},
+            {kind:'slagvent',x:2520,y:472,left:1960,right:2700},
             {kind:'alien',x:2200,y:340,left:2040,right:2360}
           ],
           [
@@ -191,7 +191,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
           ],
           [
             {kind:'giant',x:6040,y:520,left:5540,right:6200},
-            {kind:'boiler',x:5680,y:520,left:5480,right:6160}
+            {kind:'slagvent',x:5680,y:520,left:5480,right:6160}
           ]
         ]},
       {id:'furnace_foundry_hold',level:3,kind:'combat',hold:true,title:'FOUNDRY GAUNTLET',entry:endX-1480,exit:endX-980,
@@ -217,7 +217,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
         marker:{x:3820,y:472},waves:[
           [
             {kind:'mantis',x:3960,y:472,left:3660,right:4380},
-            {kind:'walker',x:4200,y:472,left:3720,right:4400},
+            {kind:'sporecap',x:4200,y:472,left:3720,right:4400},
             {kind:'alien',x:3800,y:344,left:3690,right:3920}
           ],
           [
@@ -235,7 +235,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
           ],
           [
             {kind:'giant',x:7500,y:520,left:6980,right:7680},
-            {kind:'mantis',x:7120,y:520,left:6900,right:7620}
+            {kind:'sporecap',x:7120,y:520,left:6900,right:7620}
           ]
         ]},
       {id:'witchwood_crossfire',level:4,kind:'combat',hold:true,title:'THORN STRONGHOLD',entry:endX-1480,exit:endX-980,
@@ -261,7 +261,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
         marker:{x:2040,y:468},waves:[
           [
             {kind:'mimic',x:2240,y:468,left:1920,right:2680},
-            {kind:'walker',x:2520,y:468,left:1960,right:2700},
+            {kind:'phasejackal',x:2520,y:468,left:1960,right:2700},
             {kind:'alien',x:2200,y:332,left:2040,right:2360}
           ],
           [
@@ -279,7 +279,7 @@ export function campaignStrongpoints(level:number,endX:number):RouteEncounterPla
           ],
           [
             {kind:'giant',x:6140,y:520,left:5620,right:6320},
-            {kind:'mimic',x:5760,y:520,left:5560,right:6280}
+            {kind:'phasejackal',x:5760,y:520,left:5560,right:6280}
           ]
         ]},
       {id:'dread_citadel_hold',level:6,kind:'combat',hold:true,title:'DREAD CITADEL LINE',entry:endX-1480,exit:endX-980,

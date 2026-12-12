@@ -6,6 +6,7 @@ import {
   type FighterMoveDef,
   type MoveId,
 } from './fighterRoster';
+import { challengeDummyInput, challengeOpponent, createPracticeChallenge, recordChallengeHit, recordChallengeMove, recordChallengeSlide, type PracticeChallenge, type PracticeChallengeId } from './fighterChallenges';
 
 export const STAGE_MIN_X = -6.2;
 export const STAGE_MAX_X = 6.2;
@@ -61,6 +62,7 @@ export interface FighterProjectile {
   x: number;
   y: number;
   vx: number;
+  launchX: number;
   radius: number;
   color: string;
   coreColor: string;
@@ -98,6 +100,8 @@ export interface FighterVfxEvent {
   lifeFrames: number;
   slot?: 0 | 1;
   label?: string;
+  isSuper?: boolean;
+  finish?: { sourceX: number; direction: 1 | -1 };
 }
 
 export type FighterAudioCue =
@@ -218,6 +222,7 @@ export type PracticeDummyMode = 'stand' | 'guard' | 'cpu';
 export interface CreateMatchOptions {
   cpuDifficulty?: CpuDifficulty;
   practiceDummy?: PracticeDummyMode;
+  challenge?: PracticeChallengeId;
   arcadeStage?: number;
 }
 
@@ -225,6 +230,7 @@ export interface FighterMatchState {
   mode: FighterMatchMode;
   cpuDifficulty: CpuDifficulty;
   practiceDummy: PracticeDummyMode;
+  challenge?: PracticeChallenge;
   arcadeStage: number;
   round: number;
   phase: RoundPhase;
@@ -253,6 +259,11 @@ export interface RectBox {
   y1: number;
   x2: number;
   y2: number;
+}
+
+export function getActiveSuperFinish(state: FighterMatchState) {
+  return state.vfxEvents.find(event => event.kind === 'ko' && event.finish && event.slot !== undefined &&
+    state.fighters[event.slot].health > 0 && state.tick - event.createdTick < event.lifeFrames);
 }
 
 function boxesOverlap(a: RectBox, b: RectBox): boolean {
@@ -312,10 +323,22 @@ export function createMatchState(
 ): FighterMatchState {
   const isPractice = mode === 'practice';
   const arcadeStage = options?.arcadeStage ?? 1;
+  const setup = isPractice && options?.challenge ? createPracticeChallenge(options.challenge, p1Id) : undefined;
+  const rival = setup ? challengeOpponent(setup.challenge.id, p1Id, p2Id) : p2Id;
+  const fighters: [FighterActor, FighterActor] = [
+    createActor(0, p1Id, 0, isPractice ? 100 : 0),
+    createActor(1, rival, 0, isPractice ? 100 : 0),
+  ];
+  if (setup) {
+    const startX = setup.challenge.id === 'punish' ? STAGE_MIN_X : -setup.distance / 2;
+    fighters[0].x = startX;
+    fighters[1].x = startX + setup.distance;
+  }
   return {
     mode,
     cpuDifficulty: options?.cpuDifficulty ?? 'arcade',
     practiceDummy: options?.practiceDummy ?? 'stand',
+    challenge: setup?.challenge,
     arcadeStage,
     round: 1,
     phase: isPractice ? 'fighting' : 'intro',
@@ -337,10 +360,7 @@ export function createMatchState(
         : 'GET READY!',
     winnerSlot: null,
     firstAttackAwarded: false,
-    fighters: [
-      createActor(0, p1Id, 0, isPractice ? 100 : 0),
-      createActor(1, p2Id, 0, isPractice ? 100 : 0),
-    ],
+    fighters,
     projectiles: [],
     vfxEvents: [],
     audioQueue: isPractice ? [] : ['round_bell'],
@@ -416,7 +436,10 @@ function hasMotionSequence(actor: FighterActor, seq: number[], maxWindowTicks: n
 
 export function getHurtbox(actor: FighterActor): RectBox {
   const crouching = actor.state === 'crouch' || (actor.state === 'attack' && actor.currentMove === 'lowKick');
-  const h = crouching ? 1.18 : 1.72;
+  const move = actor.state === 'attack' && actor.currentMove ? actor.def.moves[actor.currentMove] : null;
+  const lowProfileHeight = move && actor.stateFrame >= 3 && actor.stateFrame <= move.startupFrames + move.activeFrames
+    ? move.lowProfileHeight : undefined;
+  const h = lowProfileHeight ?? (crouching ? 1.18 : 1.72);
   const halfW = 0.44;
   return {
     x1: actor.x - halfW,
@@ -535,6 +558,7 @@ function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId
     state.audioQueue.push('whiff');
   }
 
+  recordChallengeMove(state, actor, moveId);
   actor.state = 'attack';
   actor.stateFrame = 0;
   actor.currentMove = moveId;
@@ -595,6 +619,7 @@ function applyHit(
   defender: FighterActor,
   defenderInput: FighterInput,
   params: {
+    move: MoveId;
     damage: number;
     chipDamage: number;
     hitstunFrames: number;
@@ -609,11 +634,15 @@ function applyHit(
     color: string;
     meterGain: number;
     isHeavy: boolean;
+    isSuper: boolean;
+    direction: 1 | -1;
+    sourceX?: number;
   },
 ): void {
   if (defender.invulnFrames > 0 || defender.state === 'ko') return;
 
   const blocked = isBlockingHit(defender, defenderInput, params.hitHeight);
+  recordChallengeHit(state, attacker, defender, params.move, blocked);
   if (blocked) {
     const chip = params.chipDamage;
     defender.health = Math.max(1, defender.health - chip); // chip never KOs in arcade friendly mode unless 1 HP? Actually keep 1 HP guard survive!
@@ -679,6 +708,7 @@ function applyHit(
     lifeFrames: params.isHeavy ? 18 : 13,
     slot: attacker.slot,
     label: bonusLabel,
+    isSuper: params.isSuper,
   });
 
   if (defender.health <= 0) {
@@ -701,10 +731,12 @@ function applyHit(
       kind: 'ko',
       x: params.hitX,
       y: params.hitY,
-      color: '#facc15',
-      lifeFrames: 36,
+      color: params.isSuper ? params.color : '#facc15',
+      lifeFrames: params.isSuper ? 60 : 36,
       slot: attacker.slot,
       label: 'K.O.!',
+      isSuper: params.isSuper,
+      finish: params.isSuper ? { sourceX: params.sourceX ?? attacker.x, direction: params.direction } : undefined,
     });
     return;
   }
@@ -1199,6 +1231,7 @@ function updateActorControl(
         x: sx,
         y: sy,
         vx: actor.facing * proj.speed,
+        launchX: sx,
         radius: proj.radius,
         color: proj.color,
         coreColor: proj.coreColor,
@@ -1473,6 +1506,7 @@ function resolveMeleeCombat(state: FighterMatchState, inputs: [FighterInput, Fig
     const hitY = (Math.max(hitBox.y1, hurtBox.y1) + Math.min(hitBox.y2, hurtBox.y2)) * 0.5;
 
     applyHit(state, attacker, defender, defenderInput, {
+      move: move.id,
       damage: move.damage,
       chipDamage: move.chipDamage,
       hitstunFrames: move.hitstunFrames,
@@ -1487,6 +1521,8 @@ function resolveMeleeCombat(state: FighterMatchState, inputs: [FighterInput, Fig
       color: move.vfxColor ?? attacker.def.vfxPrimary,
       meterGain: move.meterGain,
       isHeavy: move.damage >= 85 || Boolean(move.isSpecial),
+      isSuper: move.id === 'super',
+      direction: attacker.facing,
     });
   }
 }
@@ -1534,10 +1570,12 @@ function stepProjectiles(state: FighterMatchState, dt: number, inputs: [FighterI
       x2: p.x + p.radius,
       y2: p.y + p.radius,
     };
+    const hurtbox = getHurtbox(defender);
+    if (state.challenge) recordChallengeSlide(state, p, hurtbox.y2);
     const defenderLyingFlat =
       defender.state === 'knockdown' && defender.y <= 0.05 && defender.knockdownBounces === 0;
     if (
-      boxesOverlap(pBox, getHurtbox(defender)) &&
+      boxesOverlap(pBox, hurtbox) &&
       defender.invulnFrames <= 0 &&
       defender.state !== 'ko' &&
       !defenderLyingFlat
@@ -1545,6 +1583,7 @@ function stepProjectiles(state: FighterMatchState, dt: number, inputs: [FighterI
       p.hitsRemaining -= 1;
       p.hitCooldown = 6;
       applyHit(state, attacker, defender, inputs[defender.slot], {
+        move: p.isSuper ? 'super' : 'fireball',
         damage: p.damage,
         chipDamage: p.chipDamage,
         hitstunFrames: p.hitstunFrames,
@@ -1559,7 +1598,11 @@ function stepProjectiles(state: FighterMatchState, dt: number, inputs: [FighterI
         color: p.color,
         meterGain: p.isSuper ? 0 : 8,
         isHeavy: p.isSuper || p.damage >= 90,
+        isSuper: p.isSuper,
+        direction: p.vx < 0 ? -1 : 1,
+        sourceX: p.launchX,
       });
+      if (p.isSuper && defender.health === 0) p.hitsRemaining = 0;
     }
   }
 
@@ -1957,6 +2000,7 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
 }
 
 function computePracticeDummyInput(state: FighterMatchState): FighterInput {
+  if (state.challenge) return { ...EMPTY_INPUT, ...challengeDummyInput(state) };
   if (state.practiceDummy === 'cpu') {
     return computeCpuInput(state, 1);
   }

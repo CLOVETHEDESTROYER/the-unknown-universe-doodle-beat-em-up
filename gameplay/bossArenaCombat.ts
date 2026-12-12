@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { playSfx } from "../audio/gameAudio";
 import type { BattlefieldDropKind } from "./battlefieldLayouts";
+import { foregroundArt } from './foregroundArt';
 
 export interface BossArenaHost {
   player: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -213,8 +214,9 @@ export class BossArenaRuntime {
   }
 
   private spawnBarrel(x: number, floorY: number) {
-    if (!this.scene.textures.exists("ms_barrel")) return;
-    const sprite = this.barrelGroup.create(x, floorY - 160, "ms_barrel") as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+    const art = foregroundArt(this.scene, 'barrel', 'ms_barrel');
+    if (!this.scene.textures.exists(art[0])) return;
+    const sprite = this.barrelGroup.create(x, floorY - 160, ...art) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
     sprite.setOrigin(0.5, 1).setDisplaySize(66, 82).setDepth(11.5).setAlpha(0.95);
     (sprite.body as Phaser.Physics.Arcade.Body).setSize(sprite.width * 0.78, sprite.height * 0.85, true);
     this.scene.tweens.add({
@@ -276,7 +278,7 @@ export class BossArenaRuntime {
   }
 
   spawnAirDrop(now: number) {
-    if (!this.active || this.crates.length >= 2 || !this.scene.textures.exists("ms_ammo_crate")) return;
+    if (!this.active || this.crates.length >= 2) return;
     const span = Math.max(320, this.arenaRight - this.arenaLeft);
     const x = this.arenaLeft + span * (0.28 + Math.random() * 0.44);
     const lowHp = this.host.getPlayerHealthRatio() < 0.62;
@@ -284,7 +286,7 @@ export class BossArenaRuntime {
     const drop = pool[this.airDropsSpawned % pool.length];
     this.airDropsSpawned += 1;
 
-    const sprite = this.crateGroup.create(x, 60, "ms_ammo_crate") as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+    const sprite = this.crateGroup.create(x, 60, ...foregroundArt(this.scene, 'crate', 'ms_ammo_crate')) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
     sprite.setOrigin(0.5, 1).setDisplaySize(68, 62).setDepth(13);
     (sprite.body as Phaser.Physics.Arcade.Body).setSize(sprite.width * 0.85, sprite.height * 0.85, true);
     const chute = this.scene.add.graphics().setDepth(12.8);

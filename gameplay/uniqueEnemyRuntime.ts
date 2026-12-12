@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import type {DifficultyMode} from '../types';
 import {playSfx} from '../audio/gameAudio';
-import {UNIQUE_ENEMIES,isUniqueEnemy} from './uniqueEnemies';
+import {UNIQUE_ENEMIES,isStageEnemy,isUniqueEnemy} from './uniqueEnemies';
 import type {UniqueEnemyKind} from './uniqueEnemies';
 import {foeTexture,foeWalk} from './enemyMotion';
 import {difficultyCombatTuning} from './metalSlugCombat';
+import {fitStageZone, launchStageAttack, markStageAttack, updatePallbearerCharge} from './stageEnemyAttacks';
 
 interface Environment {
   difficulty?:DifficultyMode;
@@ -42,11 +43,21 @@ function prepareMoveTextures(scene:Phaser.Scene){
     const angle=i*Math.PI/3;
     g.lineBetween(32,32,32+Math.cos(angle)*16,32+Math.sin(angle)*16);
   }
-  g.fillStyle(0x80dfdd).fillCircle(32,32,6);save('wheel');g.destroy();
+  g.fillStyle(0x80dfdd).fillCircle(32,32,6);save('wheel');
+  g.lineStyle(6,0xac6a2b,.78).strokeEllipse(30,34,56,27)
+    .lineStyle(3,0xffebad).lineBetween(4,34,53,34);save('ruler');
+  g.fillStyle(0xe95630,.8).fillEllipse(32,32,62,51).fillStyle(0xffb248,.86).fillEllipse(32,32,56,30)
+    .lineStyle(4,0xfff1b2,.9).lineBetween(9,32,55,32);save('steam');
+  g.fillStyle(0x9f68cf,.6).fillEllipse(32,45,62,34).fillStyle(0xffcfff,.83);
+  for(const [x,y,r] of [[11,36,8],[25,22,10],[42,32,8],[52,20,5],[32,45,13]])g.fillCircle(x,y,r);
+  save('spores');
+  g.fillStyle(0x8869f3,.7).fillEllipse(32,36,62,51).lineStyle(3,0xbefcff,.94).strokeEllipse(32,36,59,42)
+    .lineBetween(12,46,45,14).lineBetween(18,57,52,25);save('phase');g.destroy();
 }
 function shot(scene:Phaser.Scene,enemy:Enemy,env:Environment,x:number,y:number,pattern:string,damage:number,life=2400){
   prepareMoveTextures(scene);
-  const texture={rebound_wheel:'offroad_tire_v1',paint_skip:'unique_paint',grave_chime:'unique_grave',coal_mortar:'unique_coal',returning_leaf:'unique_leaf',rift_cross:'unique_star'}[pattern]??'unique_star';
+  const texture=({rebound_wheel:'offroad_tire_v1',paint_skip:'unique_paint',grave_chime:'unique_grave',coal_mortar:'unique_coal',returning_leaf:'unique_leaf',rift_cross:'unique_star',
+    ruler_sweep:'unique_ruler',pressure_jet:'unique_steam',spore_bloom:'unique_spores',phase_ambush:'unique_phase'} as Record<string,string>)[pattern]??'unique_star';
   const p=env.projectiles.create(x,y,texture) as Shot;
   p.setDisplaySize(26,26).setDepth(16)
     .setData('sourceKind',enemy.getData('kind')).setData('pattern',pattern).setData('enemyProjectile',true)
@@ -57,7 +68,13 @@ function shot(scene:Phaser.Scene,enemy:Enemy,env:Environment,x:number,y:number,p
 function launch(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnemyKind,env:Environment){
   const body=enemy.body as Phaser.Physics.Arcade.Body,d=Number(enemy.getData('attackDirection'));
   const tx=Number(enemy.getData('targetX')),ty=Number(enemy.getData('targetY'));
-  if(kind==='bumper'){
+  if(isStageEnemy(kind)){
+    launchStageAttack(enemy, kind, (zone, damage, duration, delay) => {
+      const p = shot(scene, enemy, env, zone.x, zone.y, UNIQUE_ENEMIES[kind].move, damage, duration + delay);
+      fitStageZone(p, zone, delay, scene.time.now);
+    });
+    playSfx('punchSwing',{volume:.38,pitch:kind==='slagvent'?.65:1});
+  }else if(kind==='bumper'){
     if(env.projectiles.getChildren().some(p=>p.active&&p.getData('wheelOwner')===enemy))return;
     const p=shot(scene,enemy,env,body.center.x+d*55,body.bottom-39,'rebound_wheel',10,3900);
     p.setDisplaySize(72,72).setVelocity(d*335,65).setAngularVelocity(d*540)
@@ -99,7 +116,8 @@ function warning(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnemyKind,env:Environ
   const g=scene.add.graphics().setDepth(17),body=enemy.body as Phaser.Physics.Arcade.Body;
   const x=Number(enemy.getData('targetX')),y=Number(enemy.getData('targetY'));
   g.lineStyle(3,UNIQUE_ENEMIES[kind].color,.95);
-  if(kind==='bumper'){
+  if(isStageEnemy(kind))markStageAttack(enemy,kind,g,env.floorAt);
+  else if(kind==='bumper'){
     const direction=Number(enemy.getData('attackDirection')),y=body.bottom-17;
     const tip=body.center.x+direction*92;
     g.lineBetween(body.center.x+direction*31,y,tip,y)
@@ -126,6 +144,7 @@ export function updateUniqueEnemy(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnem
   }
   if(state==='attack'){
     enemy.setVelocityX(0).anims.stop();enemy.setFrame(elapsed<def.attack*.65?'10':'11');
+    if(kind==='pallbearer')updatePallbearerCharge(enemy, elapsed, scene.game.loop.delta);
     const fired=Number(enemy.getData('shotsInBurst')??0),needed=kind==='tagger'?3:1;
     if(fired<needed&&elapsed>=70+fired*160){launch(scene,enemy,kind,env);enemy.setData('shotsInBurst',fired+1);}
     if(elapsed>=def.attack)enemy.setData('attackState','recover').setData('stateStartedAt',now)
@@ -141,8 +160,10 @@ export function updateUniqueEnemy(scene:Phaser.Scene,enemy:Enemy,kind:UniqueEnem
   if(enemy.x<=left+1)d=1;if(enemy.x>=right-1)d=-1;
   enemy.setData('direction',d).setFlipX(d>0).setVelocityX(d*def.speed*1.12).anims.play(foeWalk(kind),true);
   const target=env.player.body as Phaser.Physics.Arcade.Body;
-  const verticalRange=kind==='bumper'?145:270;
-  if(now>=Number(enemy.getData('nextAttackAt'))&&Math.abs(target.center.x-body.center.x)<def.notice+tuning.noticeBonus&&Math.abs(target.bottom-body.bottom)<verticalRange){
+  const verticalRange=isStageEnemy(kind)?105:kind==='bumper'?145:270;
+  const facing=target.center.x<body.center.x?-1:1;
+  const chargeRoom=kind!=='pallbearer'||(facing>0?right-enemy.x:enemy.x-left)>80;
+  if(chargeRoom&&now>=Number(enemy.getData('nextAttackAt'))&&Math.abs(target.center.x-body.center.x)<def.notice+tuning.noticeBonus&&Math.abs(target.bottom-body.bottom)<verticalRange){
     enemy.setVelocityX(0).setData('attackState','tell').setData('stateStartedAt',now).setData('shotsInBurst',0)
       .setData('targetX',target.center.x).setData('targetY',target.center.y).setData('attackDirection',target.center.x<body.center.x?-1:1)
       .setTint(def.color).setTexture(foeTexture(kind),'8');enemy.anims.stop();warning(scene,enemy,kind,env);

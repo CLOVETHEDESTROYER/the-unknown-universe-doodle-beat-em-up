@@ -482,6 +482,9 @@ export class DoodleSlugRuntime {
     if (!this.plan || !this.sprite || !this.sprite.active) return;
 
     if (this.piloted) {
+      // Hero presentation systems can restore visibility when a pose ends.
+      // Keep the shared movement body hidden until eject explicitly releases it.
+      this.host.player.setVisible(false);
       this.facing = facing >= 0 ? 1 : -1;
       const pBody = this.host.player.body as Phaser.Physics.Arcade.Body;
       const bob = !this.reducedMotion.matches && Math.abs(pBody.velocity.x) > 30 ? Math.sin(now * 0.03) * 2.5 : 0;

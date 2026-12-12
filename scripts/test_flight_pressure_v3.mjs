@@ -48,23 +48,23 @@ try{
     }
     if(s.enemies.some(e=>e.kind==='prism'&&e.phase==='attack')&&!captured.has('prism')){await shot('mixed-prism-wave');captured.add('prism');}
     if(s.flight.finaleStarted){
-      assert.equal(s.enemies.length,1);assert.equal(s.enemies[0].kind,'pursuer');assert.equal(s.combat.wavesStarted,13);break;
+      assert.equal(s.enemies.length,1);assert.equal(s.enemies[0].kind,'pursuer');assert.equal(s.combat.wavesStarted,15);break;
     }
     await step(200);
   }
-  assert.equal(seen.size,28);assert(captured.has('above')&&captured.has('below')&&captured.has('charge'));
+  assert.equal(seen.size,30);assert.equal([...seen.values()].filter(e=>e.kind==='tether').length,2);assert(captured.has('above')&&captured.has('below')&&captured.has('charge'));
   assert((await read()).flight.finaleStarted);assert(maxActive<=9);
-  evidence.campaign={ships:seen.size,waves:13,maxActive,entries:[...new Set([...seen.values()].map(e=>e.entry))],warningsPause:true,committedCharge:true,finale:true};
+  evidence.campaign={ships:seen.size,waves:15,maxActive,entries:[...new Set([...seen.values()].map(e=>e.entry))],warningsPause:true,committedCharge:true,finale:true};
 
   // Native controls still support simultaneous steering and firing, then release cleanly.
   await boot('xgod');await step(3200);
-  const fire=page.getByRole('button',{name:'Hold to fire ship cannons',exact:true}),joystick=page.locator('[data-touch-joystick]');
-  const box=await joystick.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-  await joystick.dispatchEvent('pointerdown',{pointerId:31,pointerType:'touch',button:0,buttons:1,clientX:x,clientY:y});
-  await joystick.dispatchEvent('pointermove',{pointerId:31,pointerType:'touch',buttons:1,clientX:x+box.width*.25,clientY:y-box.height*.25});
+  const fire=page.getByRole('button',{name:'Hold to fire ship cannons',exact:true}),dpad=page.getByRole('group',{name:'Movement D-pad'});
+  const box=await dpad.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  await dpad.dispatchEvent('pointerdown',{pointerId:31,pointerType:'touch',button:0,buttons:1,clientX:x,clientY:y});
+  await dpad.dispatchEvent('pointermove',{pointerId:31,pointerType:'touch',buttons:1,clientX:x+box.width*.25,clientY:y-box.height*.25});
   await fire.dispatchEvent('pointerdown',{pointerId:32,pointerType:'touch',button:0,buttons:1});await step(200);
   let s=await read();assert(s.player.velocityX>0&&s.player.velocityY<0);assert(s.combat.shotsFired>=2);await shot('thumb-steering-and-firing');
-  await joystick.dispatchEvent('pointercancel',{pointerId:31,pointerType:'touch'});await fire.dispatchEvent('pointercancel',{pointerId:32,pointerType:'touch'});
+  await dpad.dispatchEvent('pointercancel',{pointerId:31,pointerType:'touch'});await fire.dispatchEvent('pointercancel',{pointerId:32,pointerType:'touch'});
   const shots=s.combat.shotsFired;await step(350);s=await read();assert.equal(s.player.velocityX,0);assert.equal(s.player.velocityY,0);assert.equal(s.combat.shotsFired,shots);
   evidence.touch={simultaneous:true,cancel:true};
 

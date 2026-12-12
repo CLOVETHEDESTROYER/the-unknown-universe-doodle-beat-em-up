@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { addForegroundTiles, FOREGROUND_TEXTURE, hasForegroundArt } from './foregroundArt';
 
 export type PlatformSupport =
   | "none"
@@ -33,16 +34,9 @@ interface ArchPalette {
   windowGlow: number;
   windowDark: number;
   windowGlass: number;
-  skylineFar: number;
-  skylineFarAlt: number;
-  skylineFarRoof: number;
-  skylineMid: number;
-  skylineMidAlt: number;
-  skylineMidRoof: number;
   skylineTrim: number;
   awningAccent: number;
   fgDark: number;
-  searchlight: number;
   smoke: number;
 }
 
@@ -60,16 +54,9 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     windowGlow: 0xffe082,
     windowDark: 0x261d34,
     windowGlass: 0x7ec8e3,
-    skylineFar: 0x63769b,
-    skylineFarAlt: 0x746b94,
-    skylineFarRoof: 0x455070,
-    skylineMid: 0x8f6b76,
-    skylineMidAlt: 0x7b7fa1,
-    skylineMidRoof: 0x4c3d59,
     skylineTrim: 0xc9b9c8,
     awningAccent: 0xd96b52,
     fgDark: 0x1a1329,
-    searchlight: 0xffe8a3,
     smoke: 0xebe6f5
   },
   2: {
@@ -85,16 +72,9 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     windowGlow: 0x8be0ff,
     windowDark: 0x142029,
     windowGlass: 0x4b778a,
-    skylineFar: 0x344e59,
-    skylineFarAlt: 0x3e4c63,
-    skylineFarRoof: 0x22343d,
-    skylineMid: 0x48626e,
-    skylineMidAlt: 0x3c5261,
-    skylineMidRoof: 0x263842,
     skylineTrim: 0x83a4b0,
     awningAccent: 0x5d7a9c,
     fgDark: 0x0f1b21,
-    searchlight: 0x93c5fd,
     smoke: 0xb2ccd6
   },
   3: {
@@ -110,16 +90,9 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     windowGlow: 0xffb347,
     windowDark: 0x281214,
     windowGlass: 0xb55d3c,
-    skylineFar: 0x5c3234,
-    skylineFarAlt: 0x4d2f3b,
-    skylineFarRoof: 0x3b1e21,
-    skylineMid: 0x7d4239,
-    skylineMidAlt: 0x613c3d,
-    skylineMidRoof: 0x452424,
     skylineTrim: 0xc28167,
     awningAccent: 0xd96b2b,
     fgDark: 0x1f0d10,
-    searchlight: 0xffb366,
     smoke: 0xd4aaa0
   },
   4: {
@@ -135,16 +108,9 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     windowGlow: 0xe2bfff,
     windowDark: 0x1e2524,
     windowGlass: 0x6f8f7b,
-    skylineFar: 0x485950,
-    skylineFarAlt: 0x524c63,
-    skylineFarRoof: 0x2e3b35,
-    skylineMid: 0x5b6e60,
-    skylineMidAlt: 0x5a586b,
-    skylineMidRoof: 0x37473c,
     skylineTrim: 0x98b09b,
     awningAccent: 0x8e6ba8,
     fgDark: 0x131c18,
-    searchlight: 0xe9d5ff,
     smoke: 0xc4d9c5
   },
   6: {
@@ -160,16 +126,9 @@ const ARCH_PALETTES: Record<number, ArchPalette> = {
     windowGlow: 0xd49eff,
     windowDark: 0x17112e,
     windowGlass: 0x6e59a8,
-    skylineFar: 0x392e66,
-    skylineFarAlt: 0x473373,
-    skylineFarRoof: 0x241c45,
-    skylineMid: 0x4c3d82,
-    skylineMidAlt: 0x3e356e,
-    skylineMidRoof: 0x2a204d,
     skylineTrim: 0x9382cc,
     awningAccent: 0xa855f7,
     fgDark: 0x110c24,
-    searchlight: 0xd8b4fe,
     smoke: 0xb7aae0
   }
 };
@@ -321,6 +280,40 @@ export function drawPlatformArchitecture(
 
   // Subtle underside cast shadow beneath raised decks
   backGfx.fillStyle(0x090710, 0.24).fillRect(x + 4, bottom, w - 8, 9);
+
+  if (hasForegroundArt(scene)) {
+    if (support === 'bunker') {
+      addForegroundTiles(scene, x + 6, bottom - 2, w - 12, Math.max(32, floorY - bottom + 2), 'face', 135, 76)
+        .setDepth(0).setTint(p.brickHighlight);
+      if (rect.railing !== false) {
+        const count = Math.max(1, Math.floor(w / 90));
+        for (let i = 0; i < count; i++) {
+          scene.add.image(x + w * (i + 0.5) / count, y + 2, FOREGROUND_TEXTURE, 'barricade')
+            .setOrigin(0.5, 1).setDisplaySize(Math.min(74, w / count - 5), 23).setDepth(0.6).setTint(0xd6d0c9);
+        }
+      }
+    } else {
+      const beamHeight = support === 'truss' ? 30 : 19;
+      addForegroundTiles(scene, x + 2, bottom - 3, w - 4, beamHeight, 'bridge', 140, beamHeight).setDepth(0);
+      const inset = Math.min(25, w / 4);
+      const columns = support === 'cantilever-left' ? [x + inset] : support === 'cantilever-right' ? [x + w - inset]
+        : w >= 300 ? [x + inset, x + w / 2, x + w - inset] : w >= 150 ? [x + inset, x + w - inset] : [x + w / 2];
+      for (const columnX of columns) {
+        const top = bottom + beamHeight - 9;
+        const height = Math.min(findFloorBelow(columnX, bottom, allPlatforms), 600) - top;
+        if (height < 12) continue;
+        scene.add.image(columnX, top, FOREGROUND_TEXTURE, 'pier').setOrigin(0.5, 0)
+          .setDisplaySize(Math.min(52, Math.max(24, height * 0.42)), height + 2).setDepth(-0.2);
+      }
+      const wantsRail = rect.railing ?? ['cantilever-left', 'cantilever-right', 'truss'].includes(support);
+      if (wantsRail) drawRailing(railGfx, x, y, w, p);
+    }
+    if (rect.ladderSide) {
+      const lx = rect.ladderSide === 'left' ? x + 12 : x + w - 34;
+      drawLadder(railGfx, lx, y + 2, findFloorBelow(lx + 11, bottom, allPlatforms), p);
+    }
+    return;
+  }
 
   if (support === "bunker") {
     const facadeH = Math.max(40, floorY - bottom);
@@ -512,315 +505,4 @@ export function drawPlatformArchitecture(
     }
   }
   if (rect.railing) drawRailing(railGfx, x, y, w, p);
-}
-
-interface SearchlightNode {
-  x: number;
-  y: number;
-  baseAngle: number;
-  sweep: number;
-  speed: number;
-  phase: number;
-  length: number;
-}
-
-interface ParallaxBuildingSpec {
-  key: string;
-  animated: boolean;
-  fps?: number;
-  tint?: number;
-  baseScale?: number;
-  yOffset?: number;
-}
-
-function parallaxBuildingCatalog(level: number): {
-  far: ParallaxBuildingSpec[];
-  mid: ParallaxBuildingSpec[];
-  farTint: number;
-} {
-  if (level === 2) {
-    return {
-      farTint: 0x7c9eb0,
-      far: [
-        { key: "pb_l2_mausoleum", animated: true, fps: 5, baseScale: 0.72 },
-        { key: "pb_l1_townhouse", animated: false, tint: 0x89a8b8, baseScale: 0.66 },
-        { key: "pb_l4_cottage", animated: false, tint: 0x7e9eb0, baseScale: 0.68 }
-      ],
-      mid: [
-        { key: "pb_l2_mausoleum", animated: true, fps: 5, baseScale: 0.98 },
-        { key: "pb_l1_townhouse", animated: true, fps: 5, tint: 0x99b8c8, baseScale: 0.86 },
-        { key: "pb_l2_mausoleum", animated: true, fps: 4.5, baseScale: 0.90 },
-        { key: "pb_l4_cottage", animated: true, fps: 5, tint: 0x92b0c2, baseScale: 0.88 }
-      ]
-    };
-  }
-  if (level === 3) {
-    return {
-      farTint: 0xc48b78,
-      far: [
-        { key: "pb_l3_foundry", animated: true, fps: 6, baseScale: 0.72 },
-        { key: "pb_l1_townhouse", animated: false, tint: 0xbd8474, baseScale: 0.66 },
-        { key: "pb_l1_workshop", animated: false, tint: 0xc98f7a, baseScale: 0.70 }
-      ],
-      mid: [
-        { key: "pb_l3_foundry", animated: true, fps: 6, baseScale: 1.0 },
-        { key: "pb_l1_townhouse", animated: true, fps: 5, tint: 0xdca898, baseScale: 0.86 },
-        { key: "pb_l3_foundry", animated: true, fps: 5.5, baseScale: 0.92 },
-        { key: "pb_l1_workshop", animated: true, fps: 6, tint: 0xe6b49e, baseScale: 0.92 }
-      ]
-    };
-  }
-  if (level === 4) {
-    return {
-      farTint: 0x8fb09c,
-      far: [
-        { key: "pb_l4_cottage", animated: true, fps: 5, baseScale: 0.70 },
-        { key: "pb_l2_mausoleum", animated: false, tint: 0x88a898, baseScale: 0.70 },
-        { key: "pb_l1_townhouse", animated: false, tint: 0x8ba896, baseScale: 0.65 }
-      ],
-      mid: [
-        { key: "pb_l4_cottage", animated: true, fps: 5, baseScale: 0.98 },
-        { key: "pb_l1_townhouse", animated: true, fps: 5, tint: 0xa4c0ae, baseScale: 0.85 },
-        { key: "pb_l4_cottage", animated: true, fps: 4.5, baseScale: 0.90 },
-        { key: "pb_l2_mausoleum", animated: true, fps: 5, tint: 0x9ebaa8, baseScale: 0.92 }
-      ]
-    };
-  }
-  if (level === 6) {
-    return {
-      farTint: 0x8b77bd,
-      far: [
-        { key: "pb_l6_citadel", animated: true, fps: 6, baseScale: 0.74 },
-        { key: "pb_l2_mausoleum", animated: false, tint: 0x8c78bf, baseScale: 0.70 },
-        { key: "pb_l3_foundry", animated: false, tint: 0x7e6aad, baseScale: 0.68 }
-      ],
-      mid: [
-        { key: "pb_l6_citadel", animated: true, fps: 6, baseScale: 1.02 },
-        { key: "pb_l2_mausoleum", animated: true, fps: 5, tint: 0xa28ed8, baseScale: 0.92 },
-        { key: "pb_l6_citadel", animated: true, fps: 5.5, baseScale: 0.94 },
-        { key: "pb_l3_foundry", animated: true, fps: 6, tint: 0x9682c8, baseScale: 0.90 }
-      ]
-    };
-  }
-  // Level 1: Rooftop Recess — warm sunlit hand-drawn neighborhood houses, townhouses, workshops & schoolhouses!
-  return {
-    farTint: 0xbcd0e8,
-    far: [
-      { key: "pb_l1_schoolhouse", animated: false, baseScale: 0.70 },
-      { key: "pb_l1_cottage", animated: true, fps: 4.5, baseScale: 0.68 },
-      { key: "pb_l1_workshop", animated: true, fps: 5, baseScale: 0.68 },
-      { key: "pb_l1_townhouse", animated: false, baseScale: 0.64 }
-    ],
-    mid: [
-      { key: "pb_l1_cottage", animated: true, fps: 5, baseScale: 0.96 },
-      { key: "pb_l1_townhouse", animated: true, fps: 5, baseScale: 0.88 },
-      { key: "pb_l1_workshop", animated: true, fps: 6, baseScale: 0.94 },
-      { key: "pb_l1_schoolhouse", animated: false, baseScale: 0.96 }
-    ]
-  };
-}
-
-/**
- * 3-layer living parallax backdrop built from generated hand-drawn & multi-frame
- * animated building spritesheets (with sweeping searchlight cones behind the skyline),
- * completely replacing flat procedural SVG-style buildings across all 5 ground levels.
- */
-export class LivingParallaxBackdrop {
-  private farAnimGfx: Phaser.GameObjects.Graphics;
-  private sprites: Phaser.GameObjects.GameObject[] = [];
-  private searchlights: SearchlightNode[] = [];
-  private palette: ArchPalette;
-  private reducedMotion: MediaQueryList;
-
-  constructor(private scene: Phaser.Scene, level: number, worldWidth: number) {
-    this.palette = paletteFor(level);
-    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    this.farAnimGfx = scene.add.graphics().setScrollFactor(0.34, 0).setDepth(-20);
-
-    const farSpan = Math.ceil(worldWidth * 0.34) + 1600;
-    const midSpan = Math.ceil(worldWidth * 0.62) + 1700;
-
-    this.ensureBuildingAnims();
-    this.buildFarSkyline(farSpan, level);
-    this.buildNearMidground(midSpan, level);
-  }
-
-  private ensureBuildingAnims() {
-    const animDefs: Array<{ key: string; fps: number }> = [
-      { key: "pb_l1_cottage", fps: 5 },
-      { key: "pb_l1_townhouse", fps: 5 },
-      { key: "pb_l1_workshop", fps: 6 },
-      { key: "pb_l2_mausoleum", fps: 5 },
-      { key: "pb_l3_foundry", fps: 6 },
-      { key: "pb_l4_cottage", fps: 5 },
-      { key: "pb_l6_citadel", fps: 6 }
-    ];
-    for (const def of animDefs) {
-      const animKey = `${def.key}_loop`;
-      if (this.scene.anims.exists(animKey) || !this.scene.textures.exists(def.key)) continue;
-      const tex = this.scene.textures.get(def.key);
-      if (tex.frameTotal <= 2) continue;
-      this.scene.anims.create({
-        key: animKey,
-        frames: this.scene.anims.generateFrameNumbers(def.key, { start: 0, end: 5 }),
-        frameRate: def.fps,
-        repeat: -1
-      });
-    }
-  }
-
-  private spawnBuilding(
-    spec: ParallaxBuildingSpec,
-    x: number,
-    baseY: number,
-    scrollFactor: number,
-    depth: number,
-    scale: number,
-    flipX: boolean,
-    alpha: number,
-    tint: number | undefined,
-    startFrame: number
-  ): number {
-    if (!this.scene.textures.exists(spec.key)) {
-      return 260 * scale;
-    }
-    const animKey = `${spec.key}_loop`;
-    const canAnimate = spec.animated && !this.reducedMotion.matches && this.scene.anims.exists(animKey);
-
-    let obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
-    if (canAnimate) {
-      const spr = this.scene.add
-        .sprite(x, baseY + (spec.yOffset ?? 0), spec.key, startFrame % 6)
-        .setOrigin(0.5, 1)
-        .setScale(scale)
-        .setFlipX(flipX)
-        .setScrollFactor(scrollFactor, 0)
-        .setDepth(depth)
-        .setAlpha(alpha);
-      spr.play({ key: animKey, startFrame: startFrame % 6, frameRate: spec.fps });
-      obj = spr;
-    } else {
-      obj = this.scene.add
-        .image(x, baseY + (spec.yOffset ?? 0), spec.key, spec.animated ? 0 : undefined)
-        .setOrigin(0.5, 1)
-        .setScale(scale)
-        .setFlipX(flipX)
-        .setScrollFactor(scrollFactor, 0)
-        .setDepth(depth)
-        .setAlpha(alpha);
-    }
-
-    if (tint !== undefined && tint !== 0xffffff) {
-      obj.setTint(tint);
-    }
-    this.sprites.push(obj);
-    return Math.round(330 * scale);
-  }
-
-  private buildFarSkyline(span: number, level: number) {
-    const catalog = parallaxBuildingCatalog(level);
-    const baseY = 588;
-    let x = -40;
-    let idx = 0;
-
-    while (x < span) {
-      const r = hash01(idx * 37 + level * 101);
-      const r2 = hash01(idx * 89 + level * 17);
-      const spec = catalog.far[idx % catalog.far.length];
-      const scale = (spec.baseScale ?? 0.68) * (0.92 + r2 * 0.16);
-      const flipX = idx % 3 === 1;
-      const tint = spec.tint ?? catalog.farTint;
-
-      const drawnW = this.spawnBuilding(
-        spec,
-        x + 120 * scale,
-        baseY,
-        0.34,
-        -19,
-        scale,
-        flipX,
-        0.84,
-        tint,
-        idx
-      );
-
-      if (idx % 4 === 0) {
-        this.searchlights.push({
-          x: x + drawnW * 0.5,
-          y: baseY - drawnW * 0.72,
-          baseAngle: -Math.PI * 0.5 + (r - 0.5) * 0.4,
-          sweep: 0.42 + r * 0.24,
-          speed: 0.00065 + r * 0.00045,
-          phase: idx * 1.7,
-          length: 280 + r * 110
-        });
-      }
-
-      x += Math.round(drawnW * 0.94) + 46 + Math.floor(r * 74);
-      idx += 1;
-    }
-  }
-
-  private buildNearMidground(span: number, level: number) {
-    const catalog = parallaxBuildingCatalog(level);
-    const groundY = 594;
-    let x = 80;
-    let idx = 0;
-
-    while (x < span) {
-      const r = hash01(idx * 59 + level * 71);
-      const r2 = hash01(idx * 97 + level * 29);
-      const spec = catalog.mid[idx % catalog.mid.length];
-      const scale = (spec.baseScale ?? 0.92) * (0.93 + r2 * 0.14);
-      const flipX = idx % 2 === 1;
-
-      const drawnW = this.spawnBuilding(
-        spec,
-        x + 150 * scale,
-        groundY,
-        0.62,
-        -9,
-        scale,
-        flipX,
-        0.96,
-        spec.tint,
-        idx * 2 + 1
-      );
-
-      // Leave breathing room between midground buildings so the painted sky & far skyline peek through!
-      const scenicGap = idx % 3 === 2 ? 120 + Math.floor(r * 90) : 34 + Math.floor(r * 58);
-      x += Math.round(drawnW * 0.96) + scenicGap;
-      idx += 1;
-    }
-  }
-
-  update(now: number) {
-    const g = this.farAnimGfx;
-    g.clear();
-    const camLeft = this.scene.cameras.main.scrollX * 0.34 - 220;
-    const camRight = camLeft + this.scene.cameras.main.width + 440;
-    const t = this.reducedMotion.matches ? 0 : now;
-
-    // Sweeping watchtower searchlight cones behind the far hand-drawn skyline
-    for (const s of this.searchlights) {
-      if (s.x < camLeft - 240 || s.x > camRight + 240) continue;
-      const angle = s.baseAngle + Math.sin(t * s.speed + s.phase) * s.sweep;
-      const spread = 0.14;
-      const x1 = s.x + Math.cos(angle - spread) * s.length;
-      const y1 = s.y + Math.sin(angle - spread) * s.length;
-      const x2 = s.x + Math.cos(angle + spread) * s.length;
-      const y2 = s.y + Math.sin(angle + spread) * s.length;
-      g.fillStyle(this.palette.searchlight, 0.085).fillTriangle(s.x, s.y, x1, y1, x2, y2);
-      g.fillStyle(this.palette.searchlight, 0.45).fillCircle(s.x, s.y, 4.5);
-    }
-  }
-
-  destroy() {
-    this.farAnimGfx.destroy();
-    for (const obj of this.sprites) {
-      obj.destroy();
-    }
-    this.sprites = [];
-  }
 }

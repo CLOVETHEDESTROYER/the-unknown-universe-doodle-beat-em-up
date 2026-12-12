@@ -3,6 +3,7 @@ import { fighterAudio } from '../gameplay/fighter/fighterAudio';
 import {
   createMatchState,
   EMPTY_INPUT,
+  getActiveSuperFinish,
   ROUNDS_TO_WIN,
   stepMatchFrame,
   type CpuDifficulty,
@@ -33,6 +34,8 @@ import {
   type SelectRosterSlot,
 } from '../gameplay/fighter/fighterRoster';
 import { FighterCanvas2DStage, selectSpriteFrame } from '../gameplay/fighter/fighterCanvas2DStage';
+import { FIGHTER_ARENAS, type FighterArenaId } from '../gameplay/fighter/fighterArenas';
+import { PRACTICE_CHALLENGES, type PracticeChallenge, type PracticeChallengeId } from '../gameplay/fighter/fighterChallenges';
 import { mobileImagePath } from '../gameplay/mobileRuntime';
 
 const SELECT_GRID_COLS = 6;
@@ -107,11 +110,14 @@ interface HudSnapshot {
   };
   callout: string;
   modelsReady: boolean;
+  challenge?: PracticeChallenge;
+  superFinish: string | null;
 }
 
 function makeHudSnapshot(state: FighterMatchState, modelsReady: boolean): HudSnapshot {
   const [f0, f1] = state.fighters;
   const recentLabel = [...state.vfxEvents].reverse().find((v) => v.label)?.label ?? '';
+  const finish = getActiveSuperFinish(state);
   return {
     round: state.round,
     phase: state.phase,
@@ -149,6 +155,8 @@ function makeHudSnapshot(state: FighterMatchState, modelsReady: boolean): HudSna
     },
     callout: recentLabel,
     modelsReady,
+    challenge: state.challenge ? { ...state.challenge } : undefined,
+    superFinish: finish?.slot === undefined ? null : state.fighters[finish.slot].def.moves.super.displayName,
   };
 }
 
@@ -182,6 +190,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
   const [mode, setMode] = useState<FighterMatchMode>('1p_cpu');
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>('arcade');
   const [practiceDummy, setPracticeDummy] = useState<PracticeDummyMode>('stand');
+  const [arena, setArena] = useState<FighterArenaId>('rooftop');
   const [showHitboxes, setShowHitboxes] = useState<boolean>(false);
   const [arcadeStage, setArcadeStage] = useState<number>(1);
   const [p1Choice, setP1Choice] = useState<FighterId>('xgod');
@@ -331,16 +340,23 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
     });
   }, []);
 
-  const resetPracticePositions = useCallback(() => {
+  const resetPractice = useCallback((challenge?: PracticeChallengeId) => {
     if (matchRef.current.mode !== 'practice') return;
-    const [f0, f1] = matchRef.current.fighters;
-    matchRef.current = createMatchState(f0.fighterId, f1.fighterId, 'practice', {
+    const p1 = matchRef.current.fighters[0];
+    matchRef.current = createMatchState(p1.fighterId, p2Choice, 'practice', {
       cpuDifficulty,
       practiceDummy: matchRef.current.practiceDummy,
+      challenge,
     });
+    keysDownRef.current.clear();
+    pendingTapKeysRef.current.clear();
+    virtualP1Ref.current = { ...EMPTY_INPUT };
+    inputHistoryRef.current = { lastSig: '5:', nextId: 1, items: [] };
+    setInputHistory([]);
     setTrailHp([100, 100]);
-    setHud(makeHudSnapshot(matchRef.current, Boolean(stageRef.current?.areModelsLoaded())));
-  }, [cpuDifficulty]);
+    setHud(makeHudSnapshot(matchRef.current, false));
+    setMatchNonce(n => n + 1);
+  }, [cpuDifficulty, p2Choice]);
 
   // Live USB gamepad button capture when Remap Modal is listening for an action!
   useEffect(() => {
@@ -537,6 +553,10 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         }
         return;
       }
+      if (code === 'KeyV') {
+        setArena(current => current === 'rooftop' ? 'witchwood' : 'rooftop');
+        return;
+      }
       if (code === 'Enter') {
         st.startMatch();
         return;
@@ -590,6 +610,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
                   : '1p_cpu',
         );
       }
+      if (p1Ev.alt2) setArena(current => current === 'rooftop' ? 'witchwood' : 'rooftop');
       if (p1Ev.confirm) {
         confirmSlot(p1Target);
       }
@@ -630,6 +651,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
   // Keyboard listener for 1P & 2P local controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement) return;
       const code = e.code;
       if (
         [
@@ -687,7 +709,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
     const host = canvasHostRef.current;
     if (!host) return;
 
-    const stage = new FighterCanvas2DStage(host);
+    const stage = new FighterCanvas2DStage(host, arena);
     stageRef.current = stage;
 
     let cancelled = false;
@@ -722,9 +744,12 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
     win.__fighterMatch = matchState;
     win.render_fighter_to_text = () => {
       const st = matchRef.current;
+      const finishing = getActiveSuperFinish(st);
       return JSON.stringify({
         screen: 'match',
         mode: st.mode,
+        arena,
+        challenge: st.challenge,
         cpuDifficulty: st.cpuDifficulty,
         practiceDummy: st.practiceDummy,
         arcadeStage: st.arcadeStage,
@@ -734,6 +759,12 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         tick: st.tick,
         timer: Math.ceil(st.timerFrames / 60),
         bannerText: st.bannerText,
+        superFinish: finishing?.slot === undefined ? null : {
+          fighter: st.fighters[finishing.slot].fighterId,
+          age: st.tick - finishing.createdTick,
+          duration: finishing.lifeFrames,
+          direction: finishing.finish?.direction,
+        },
         modelsLoaded: stage.areModelsLoaded(),
         clipCounts: stage.getLoadedClipCounts(),
         loadedVoices: fighterAudio.getLoadedVoiceCount(),
@@ -842,7 +873,20 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         setShowMoveList(false);
       }
 
-      if (!showMoveList) {
+      if (!showMoveList && matchRef.current.mode === 'practice') {
+        if (p1MenuEv.select) {
+          const drills = Object.keys(PRACTICE_CHALLENGES) as PracticeChallengeId[];
+          const current = matchRef.current.challenge?.id;
+          resetPractice(drills[current ? drills.indexOf(current) + 1 : 0]);
+          return;
+        }
+        if (p1MenuEv.alt2 && matchRef.current.challenge && matchRef.current.challenge.result !== 'active') {
+          resetPractice(matchRef.current.challenge.id);
+          return;
+        }
+      }
+
+      if (!showMoveList && (!matchRef.current.challenge || stage.areModelsLoaded())) {
         accumulator += dt;
         while (accumulator >= FIXED_DT) {
           const p1Input = mergeInput(
@@ -932,7 +976,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
       stage.dispose();
       stageRef.current = null;
     };
-  }, [screen, matchNonce, showMoveList, startMatch, advanceArcadeStage, p1Choice, p2Choice, onExit]);
+  }, [screen, matchNonce, showMoveList, startMatch, advanceArcadeStage, arena, p1Choice, p2Choice, onExit, resetPractice]);
 
   const setVirtualKey = (key: keyof FighterInput, pressed: boolean) => {
     virtualP1Ref.current = { ...virtualP1Ref.current, [key]: pressed };
@@ -1097,6 +1141,16 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
           </div>
         </div>
 
+        <div role="group" aria-label="Arena" className="mx-auto mt-2 flex w-full max-w-6xl flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="font-bold text-slate-300">Arena <span className="hidden text-xs font-normal text-slate-400 sm:inline">(V / Y)</span></span>
+          {(Object.keys(FIGHTER_ARENAS) as FighterArenaId[]).map(id => (
+            <button key={id} type="button" onClick={() => setArena(id)} aria-pressed={arena === id}
+              className={`rounded-full border px-3 py-1 font-bold ${arena === id ? 'border-amber-200 bg-amber-300 text-slate-950' : 'border-slate-500 bg-slate-950 text-slate-100 hover:border-amber-200'}`}>
+              {FIGHTER_ARENAS[id].name}
+            </button>
+          ))}
+        </div>
+
         {/* VS Close-Up Headshot Staredown Banner */}
         <div className="mx-auto mt-2 grid w-full max-w-6xl grid-cols-1 gap-2.5 md:grid-cols-[1fr_auto_1fr] md:items-center">
           {/* P1 Staredown Card */}
@@ -1138,7 +1192,8 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
                   {p1PreviewSlot.name}
                 </h2>
                 <p className="text-xs font-bold tracking-wider text-amber-200">{p1PreviewSlot.archetype}</p>
-                <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-slate-200">{p1PreviewSlot.note}</p>
+                <p className="mt-0.5 text-sm leading-snug text-slate-200">{p1PreviewSlot.note}</p>
+                {p1PreviewDef && <p className="mt-1 text-xs text-amber-100">{p1PreviewDef.counterplay}</p>}
               </div>
             </div>
             {p1PreviewDef ? (
@@ -1215,7 +1270,8 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
                   {p2PreviewSlot.name}
                 </h2>
                 <p className="text-xs font-bold tracking-wider text-sky-200">{p2PreviewSlot.archetype}</p>
-                <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-slate-200">{p2PreviewSlot.note}</p>
+                <p className="mt-0.5 text-sm leading-snug text-slate-200">{p2PreviewSlot.note}</p>
+                {p2PreviewDef && <p className="mt-1 text-xs text-sky-100">{p2PreviewDef.counterplay}</p>}
               </div>
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-[3px] border-sky-300/80 bg-slate-900 shadow-lg sm:h-24 sm:w-24">
                 <img
@@ -1603,7 +1659,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75">
           <div className="rounded-3xl border-4 border-amber-300 bg-slate-900 px-8 py-4 text-center shadow-2xl">
             <p className="text-3xl font-black text-amber-300">LOADING FIGHTERS…</p>
-            <p className="text-lg text-slate-200">Preparing hand-drawn 2D sprites &amp; Rooftop Dojo</p>
+            <p className="text-lg text-slate-200">Preparing {FIGHTER_ARENAS[arena].name}</p>
           </div>
         </div>
       )}
@@ -1745,7 +1801,13 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         </div>
 
         {/* Center Callout (FIRST ATTACK / COUNTER / CLASH) */}
-        {hud.callout && !hud.bannerText && (
+        {hud.superFinish ? (
+          <div className="mt-2 flex justify-center" role="status">
+            <span data-testid="fighter-super-finish" className="rounded-full border border-amber-200/80 bg-slate-950/90 px-3 py-0.5 text-xs font-bold tracking-wide text-amber-100 shadow-lg sm:text-sm">
+              Super K.O. · {hud.superFinish}
+            </span>
+          </div>
+        ) : hud.callout && !hud.bannerText && (
           <div className="mt-2 flex justify-center">
             <span className="rounded-full border-2 border-amber-300 bg-slate-950/85 px-4 py-0.5 text-lg font-black tracking-widest text-amber-300 shadow-lg">
               {hud.callout}
@@ -1754,11 +1816,21 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
         )}
       </div>
 
+      {hud.challenge && (
+        <div className="pointer-events-none absolute left-2 top-[4.5rem] z-20 max-w-[min(21rem,62%)] rounded-lg border border-emerald-300/50 bg-slate-950/90 px-3 py-1.5 text-xs shadow-lg sm:left-3 sm:top-24">
+          <p className="font-black text-emerald-300">{hud.challenge.title}</p>
+          <p className="text-slate-100">{hud.challenge.goal}</p>
+          <p role="status" data-testid="practice-challenge-result" data-result={hud.challenge.result} className={hud.challenge.result === 'missed' ? 'text-amber-200' : 'text-emerald-200'}>
+            {hud.challenge.result === 'cleared' ? 'Cleared! ' : ''}{hud.challenge.readout || 'Ready'}
+          </p>
+        </div>
+      )}
+
       {/* PRACTICE MODE LIVE INPUT HISTORY OVERLAY */}
       {mode === 'practice' && (
         <div
           data-testid="practice-input-history"
-          className="pointer-events-none absolute left-3 top-28 z-20 flex w-40 flex-col gap-1 rounded-2xl border border-emerald-300/40 bg-slate-950/75 p-2 backdrop-blur-sm sm:top-32"
+          className={`pointer-events-none absolute left-3 z-20 w-40 flex-col gap-1 rounded-2xl border border-emerald-300/40 bg-slate-950/75 p-2 backdrop-blur-sm ${hud.challenge ? 'top-48 hidden lg:flex' : 'top-28 flex sm:top-32'}`}
         >
           <span className="text-[11px] font-black tracking-widest text-emerald-300">INPUT HISTORY</span>
           {inputHistory.length === 0 ? (
@@ -1792,7 +1864,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
       )}
 
       {/* CENTER ARCADE BANNER (ROUND 1 / FIGHT! / K.O.! / WINS!) */}
-      {hud.bannerText && (
+      {hud.bannerText && !hud.superFinish && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center">
           <div className="rounded-3xl border-4 border-amber-300 bg-slate-950/80 px-10 py-4 shadow-[0_14px_50px_rgba(0,0,0,0.8)] backdrop-blur-sm">
             <p className="text-5xl font-black italic tracking-wider text-amber-300 drop-shadow-[0_5px_0_#7c2d12] sm:text-7xl">
@@ -1806,7 +1878,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
       )}
 
       {/* MATCH END ACTION BUTTONS */}
-      {hud.phase === 'match_end' && (
+      {hud.phase === 'match_end' && !hud.superFinish && (
         <div className="absolute inset-x-0 bottom-24 z-30 flex flex-col items-center gap-2 px-4">
           {mode === 'arcade_ladder' && hud.winnerSlot === 0 && arcadeStage >= TOTAL_ARCADE_STAGES && (
             <div
@@ -1867,6 +1939,21 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
       )}
 
       {/* BOTTOM SUPER METERS + UTILITY CONTROLS */}
+      {mode === 'practice' && (
+        <div role="group" aria-label="Practice movement" className="absolute bottom-24 left-2 z-30 grid grid-cols-3 gap-1 [@media(pointer:fine)]:hidden">
+          {([['up', '↑', 'Jump', 'col-start-2'], ['left', '←', 'Move left', 'col-start-1'],
+            ['down', '↓', 'Crouch', ''], ['right', '→', 'Move right', '']] as const).map(([key, arrow, label, placement]) => (
+            <button key={key} type="button" aria-label={label} className={`h-9 w-9 touch-none rounded-lg border border-white/40 bg-slate-950/80 text-lg font-bold ${placement}`}
+              onPointerDown={event => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setVirtualKey(key, true);
+              }}
+              onPointerUp={() => setVirtualKey(key, false)}
+              onPointerCancel={() => setVirtualKey(key, false)}
+              onLostPointerCapture={() => setVirtualKey(key, false)}>{arrow}</button>
+          ))}
+        </div>
+      )}
       <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-2.5 sm:p-4">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-end gap-3">
           {/* P1 Super Gauge */}
@@ -1889,7 +1976,7 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
           </div>
 
           {/* Center Quick Controls & On-Screen Special Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <div className={`flex flex-wrap items-center justify-center gap-1.5 ${mode === 'practice' ? 'max-w-[min(64vw,760px)]' : ''}`}>
             {mode === 'cpu_cpu' ? (
               <span className="rounded-lg bg-violet-950/90 px-2.5 py-1 text-xs font-bold text-violet-100 sm:text-sm">CPU vs CPU</span>
             ) : <>
@@ -1942,11 +2029,23 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
             </>}
             {mode === 'practice' && (
               <>
+                <select aria-label="Practice challenge" title="Cycle drills with controller Select" value={hud.challenge?.id ?? ''}
+                  onChange={event => {
+                    resetPractice((event.target.value || undefined) as PracticeChallengeId | undefined);
+                    event.currentTarget.blur();
+                  }}
+                  className="rounded-lg border border-emerald-300/60 bg-emerald-950 px-2 py-1 text-xs font-bold text-emerald-100 sm:text-sm">
+                  <option value="">Free Practice</option>
+                  {(Object.keys(PRACTICE_CHALLENGES) as PracticeChallengeId[]).map(id => (
+                    <option key={id} value={id}>{PRACTICE_CHALLENGES[id]}</option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   data-testid="practice-dummy-toggle"
                   onClick={cyclePracticeDummy}
-                  className="rounded-lg border border-cyan-300/60 bg-cyan-950/90 px-2.5 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-900 sm:text-sm"
+                  disabled={Boolean(hud.challenge)}
+                  className="rounded-lg border border-cyan-300/60 bg-cyan-950/90 px-2.5 py-1 text-xs font-bold text-cyan-200 hover:bg-cyan-900 disabled:opacity-40 sm:text-sm"
                 >
                   Dummy: {practiceDummy === 'stand' ? 'Stand' : practiceDummy === 'guard' ? 'Guard' : 'CPU'}
                 </button>
@@ -1965,10 +2064,10 @@ const StreetFighterMiniGame: React.FC<StreetFighterMiniGameProps> = ({ onExit, a
                 <button
                   type="button"
                   data-testid="practice-reset-button"
-                  onClick={resetPracticePositions}
+                  onClick={() => resetPractice(hud.challenge?.id)}
                   className="rounded-lg border border-white/30 bg-slate-900/90 px-2 py-1 text-xs font-bold text-amber-200 hover:bg-slate-800 sm:text-sm"
                 >
-                  Reset
+                  {hud.challenge ? 'Retry Drill' : 'Reset'}
                 </button>
               </>
             )}
