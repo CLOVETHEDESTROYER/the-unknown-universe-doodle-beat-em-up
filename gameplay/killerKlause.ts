@@ -10,6 +10,7 @@ interface Hooks {
   facing:()=>number; canUse:()=>boolean; clearLine:(enemy:Sprite)=>boolean;
   damage:(enemy:Sprite,amount:number,projectile?:boolean)=>boolean; fired:()=>void;
   heal:(amount:number)=>number;
+  melee?:(targets:Sprite[],amount:number,combo:number,facing:number)=>Sprite[];
 }
 export const KLAUSE_ART = '/seasonal/christmas-v1/';
 export function loadKillerKlauseAssets(load:Phaser.Loader.LoaderPlugin) {
@@ -138,14 +139,20 @@ export class KillerKlauseCombat {
         const reach=this.comboIndex===3?198:this.comboIndex===2?170:148;
         const height=this.comboIndex===3?170:145;
         const region=new Phaser.Geom.Rectangle(d>0?p.x-8:p.x-reach+8,p.y-height,reach,height+12);
-        for(const enemy of this.hooks.enemies.getChildren() as Sprite[]){
-          if(!enemy.active||!this.hooks.clearLine(enemy))continue;
-          const b=enemy.body as Phaser.Physics.Arcade.Body;
-          const damage=this.comboIndex===3?8:this.comboIndex===2?5:4;
-          if(Phaser.Geom.Intersects.RectangleToRectangle(region,new Phaser.Geom.Rectangle(b.x,b.y,b.width,b.height))&&this.hooks.damage(enemy,damage)){
-            this.hits++;this.effect(enemy.x,b.center.y,4,this.comboIndex===3?.8:.55,d);
-            if(this.comboIndex===3)playSfx('powerup',{pitch:.72,volume:.55});
-          }
+        const targets = (this.hooks.enemies.getChildren() as Sprite[]).filter(enemy => {
+          const b = enemy.body as Phaser.Physics.Arcade.Body;
+          return enemy.active && b?.enable && this.hooks.clearLine(enemy)
+            && Phaser.Geom.Intersects.RectangleToRectangle(region, new Phaser.Geom.Rectangle(b.x,b.y,b.width,b.height));
+        });
+        const contact = new Map(targets.map(enemy => [enemy, { x: enemy.x, y: (enemy.body as Phaser.Physics.Arcade.Body).center.y }]));
+        const damage = this.comboIndex===3?8:this.comboIndex===2?5:4;
+        const hit = this.hooks.melee?.(targets, damage, this.comboIndex, d)
+          ?? targets.filter(enemy => this.hooks.damage(enemy, damage));
+        for (const target of hit) {
+          const point = contact.get(target)!;
+          this.hits++;
+          this.effect(point.x, point.y, 4, this.comboIndex===3?.8:.55, d);
+          if (this.comboIndex===3) playSfx('powerup',{pitch:.72,volume:.55});
         }
       }
     }

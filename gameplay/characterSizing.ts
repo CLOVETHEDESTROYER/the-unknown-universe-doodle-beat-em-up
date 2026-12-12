@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type {CharacterId} from '../types';
 import measurements from './characterSizes.generated.json';
+import {finisherArt} from './campaignFinisher';
 import {motionTexture} from './heroMotion';
 
 type Profile={target:number;base:number;special:number;mobility:number;victory:number;death:number;flight:number;
@@ -13,6 +14,8 @@ export const standingBodyHeight=(hero:CharacterId)=>hero==='zgod'?76:108;
 /** One calibration per authored animation family, never per-frame stretching. */
 export function characterScale(hero:CharacterId,texture='',presentation:HeroPresentation='body'){
   const spec=CHARACTER_SIZES[hero];
+  const finisher = finisherArt(hero);
+  if (finisher?.key === texture) return spec.target / finisher.height;
   const motion=motionTexture(texture);
   if(motion)return spec.target/motion.sourceHeight;
   let sourceHeight=presentation==='body'?spec.base:spec[presentation];

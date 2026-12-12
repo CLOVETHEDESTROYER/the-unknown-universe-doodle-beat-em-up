@@ -411,6 +411,7 @@ export class InteractiveSetPiecesRuntime {
   private bridgeColliders: Phaser.Physics.Arcade.StaticGroup;
   private oneWayColliders: Phaser.Physics.Arcade.StaticGroup;
   private solidWallColliders: Phaser.Physics.Arcade.StaticGroup;
+  get wallColliders() { return this.solidWallColliders; }
   private drawbridges: DrawbridgeState[] = [];
   private hangingCrates: HangingCrateState[] = [];
   private towers: TowerState[] = [];
