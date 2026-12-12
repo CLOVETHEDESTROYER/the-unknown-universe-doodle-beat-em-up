@@ -18,9 +18,9 @@ import {
 } from '../gameplay/metalSlugCombat';
 import { InteractiveSetPiecesRuntime } from '../gameplay/interactiveSetPieces';
 import { authoredGroundX, expandGroundX, CAMPAIGN_LAYOUT_VERSION } from '../gameplay/campaignRouteCoordinates';
-import { CampaignFinisher, CloseAttackInput, TAP_MELEE_REACH, KLAUSE_GRAB_REACH, FINISHER_POSE_MS, canLaunchEnemy, finisherArt } from '../gameplay/campaignFinisher';
+import { CampaignFinisher, CloseAttackInput, TAP_MELEE_REACH, KLAUSE_GRAB_REACH, canLaunchEnemy, finisherArt } from '../gameplay/campaignFinisher';
 import { LevelOneControlHints } from '../gameplay/controlHints';
-import {HeroMotion,loadHeroMotion,ensureHeroMotion,motionAttachment} from '../gameplay/heroMotion';
+import {xgodRunPose,HeroMotion,loadHeroMotion,ensureHeroMotion,motionAttachment} from '../gameplay/heroMotion';
 import { readVirtualControls } from '../gameplay/controlPreferences';
 import { XGodDashController } from '../gameplay/xgodDash';
 import { drawShieldOverlays, equipShieldGuard, resolveShieldHit } from '../gameplay/shieldGuards';
@@ -509,6 +509,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let meleeHintShown = false;
     let meleePoseUntil = -9999;
     let meleeDirection = 1;
+    let bufferedTapUntil = -1;
+    let clinch: { enemy: Phaser.Physics.Arcade.Sprite; until: number; direction: number } | undefined;
     let pendingMeleeHit = 0;
     let kaiMeleeHits = 0;
     let attackStartedAt = -9999;
@@ -1646,7 +1648,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           addEnemy(scene,{kind:options.boss?'boss':options.kind??'walker',bossId:options.boss?'dark_dragon':undefined,
             x,y:getPlatformStandY(x)??480,left:x-40,right:x+40});
           const enemy=enemies.getChildren().at(-1) as Phaser.Physics.Arcade.Sprite;
-          enemy.setData('hp',options.hp??20).setData('maxHp',options.hp??20).setData('hurtUntil',scene.time.now+5000);
+          if (options.hp !== undefined || options.stationary !== false) enemy.setData('hp',options.hp??20).setData('maxHp',options.hp??20).setData('hurtUntil',scene.time.now+5000);
           if (options.stationary) (enemy.body as Phaser.Physics.Arcade.Body).setMaxVelocity(0, 900);
           if (options.shielded) equipShieldGuard(enemy);
           if(options.lift){
@@ -1983,7 +1985,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         meleeTargets(TAP_MELEE_REACH, facingDirection).some(enemy => isKai || canLaunchEnemy(String(enemy.getData('kind'))));
       if (closeTarget && !meleeHintShown) {
         meleeHintShown = true;
-        const hint = showCompanionJoinNotice(scene, isKai ? 'TAP: MELEE · HOLD: ARM CANNON' : 'TAP: MELEE · HOLD: BLASTER', '#aeeaff');
+        const hint = showCompanionJoinNotice(scene, isKai ? 'TAP: MELEE · HOLD: ARM CANNON' : 'TAP 3×: GRAB + THROW · HOLD: FIRE', '#aeeaff');
         const camera = scene.cameras.main;
         hint.setScale(Math.min(1, (camera.width - 32) / hint.width));
         const margin = hint.displayWidth / 2 + 12;
@@ -1992,7 +1994,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const attackIntent = tapMeleeEnabled && canAttack && !doodleSlug?.isPiloted
         ? closeAttack.update(heldAttack, attackQueued, closeTarget, delta) : null;
       if (!attackIntent) closeAttack.cancel(heldAttack);
-      if (attackIntent?.melee) startTapMelee(scene);
+      if (isXGod) {
+        if (attackIntent?.shot) clinch = undefined;
+        if (attackIntent?.melee) bufferedTapUntil = now + 140;
+        if (!closeTarget || attackIntent?.shot || !attackIntent) bufferedTapUntil = -1;
+        if (now <= bufferedTapUntil && now >= meleePoseUntil) {
+          bufferedTapUntil = -1;
+          startTapMelee(scene);
+        }
+      } else if (attackIntent?.melee) startTapMelee(scene);
       if (attackIntent || tapMeleeEnabled && !doodleSlug?.isPiloted) equipmentAttackQueuedAt = -9999;
       if (doodleSlug?.isPiloted) {
         if (attackQueued || attackHeld || attackKey.isDown) {
@@ -2075,7 +2085,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function updateWorldCombat(scene:Phaser.Scene,delta:number){
       supplyCrates?.update(player,projectiles,hitStopActive?0:delta);
-      battlefield?.update(scene.time.now);
+      battlefield?.update(scene.time.now, finisher?.active);
       setPieces?.update(hitStopActive?0:delta,scene.time.now);
       miniBoss?.update(hitStopActive?0:delta,scene.time.now);
       bossArenaCombat?.update(hitStopActive?0:delta,scene.time.now);
@@ -2594,7 +2604,11 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function placePlayerOnPlatform(x: number, preferredY?: number, keepHorizontalVelocity = false) {
       mobility?.cancel(true);
-      if(!keepHorizontalVelocity)heroMotion.reset();
+      if(!keepHorizontalVelocity) {
+        heroMotion.reset();
+        clinch = undefined;
+        bufferedTapUntil = -1;
+      }
       audioAirborneAt=null;
       if(!keepHorizontalVelocity)stopEmber();
       jumpQueuedAt = downQueuedAt = jumpBufferedAt = -9999;
@@ -3193,12 +3207,32 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       return enemy;
     }
 
+    function holdingEnemy(enemy: Phaser.Physics.Arcade.Sprite, now: number) {
+      if (clinch?.enemy !== enemy) return false;
+      const body = player.body as Phaser.Physics.Arcade.Body;
+      const target = enemy.body as Phaser.Physics.Arcade.Body;
+      const gap = (target.center.x - body.center.x) * clinch.direction;
+      if (!enemy.active || now >= clinch.until || isRespawning || isLevelClearing || isCrouching ||
+          facingDirection !== clinch.direction || gap <= 0 || gap > TAP_MELEE_REACH + 10 ||
+          !isPlayerGrounded(body) || signature?.casting || mobility?.busy || doodleSlug?.isPiloted ||
+          wallBetween(body.center.x, target.center.x, body.center.y)) {
+        clinch = undefined;
+        return false;
+      }
+      return true;
+    }
+
     function updateEnemies(scene: Phaser.Scene) {
       const now = scene.time.now;
       [...enemies.getChildren()].forEach((child) => {
         const enemy = child as Phaser.Physics.Arcade.Sprite;
         if (!enemy.active || !enemy.body) return;
         if (enemy.getData('kind')==='lockwing') return;
+        if (holdingEnemy(enemy, now)) {
+          const gap = (enemy.body.center.x - player.body!.center.x) * facingDirection;
+          enemy.setVelocityX(facingDirection * Phaser.Math.Clamp((70 - gap) * 12, -165, 165));
+          return;
+        }
         if(now<Number(enemy.getData('specialStunUntil')??0)){
           const pull=now<Number(enemy.getData('slamPullUntil')??0);
           enemy.setVelocityX(pull?Phaser.Math.Clamp((Number(enemy.getData('slamPullX'))-enemy.x)*4,-180,180):0);return;
@@ -4293,7 +4327,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const attachmentSet=useDrawnXGod?'xgod_drawn_meta':action==='blaster-run'?'xgod_blaster_run_v3_meta':action==='blaster-jump'?'xgod_jump_v3_meta':'xgod_motion_v2_meta';
       const muzzle = !hasFlameSword && scene.cache.json.get(attachmentSet)?.actions[action]?.attachments[Number(player.frame.name)]?.muzzle;
       return muzzle
-        ? {x:player.x+facingDirection*(muzzle[0]-(useDrawnXGod?384:256))*player.scaleX,y:player.y+(muzzle[1]-480)*player.scaleY}
+        ? {x:player.x+facingDirection*(muzzle[0]-(useDrawnXGod?384:256))*player.scaleX,y:player.y+(muzzle[1]-(useDrawnXGod ? player.displayOriginY : 480))*player.scaleY}
         : {x:player.x+facingDirection*(hasFlameSword?76:82),y:player.y-(hasFlameSword?72:92)};
     }
 
@@ -4595,12 +4629,19 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         player.anims.stop();
         player.setTexture(grabArt.key, finisher.frame).setOrigin(.5, grabArt.foot / grabArt.cell)
           .setAngle(0).setFlipX(finisher.facing < 0);
-      } else if (grabArt && now < meleePoseUntil) {
+      } else if (grabArt && now < meleePoseUntil && (!isXGod || grounded)) {
         player.anims.stop();
-        // X-God shares the reach, guard and rising kick frames with the finisher. Frame 3 is his jab.
-        const frame = isXGod ? [3, 0, now - attackStartedAt < 72 ? 1 : 2][attackComboStep - 1] : attackComboStep - 1;
+        const elapsed = now - attackStartedAt;
+        const frame = isXGod
+          ? elapsed < 60 ? (attackComboStep === 1 ? 4 : 5)
+            : elapsed < 155 ? [3, 0, 2][attackComboStep - 1] : 1
+          : attackComboStep - 1;
         player.setTexture(grabArt.key, frame).setOrigin(.5, grabArt.foot / grabArt.cell)
           .setAngle(0).setFlipX(meleeDirection < 0);
+      } else if (isXGod && grabArt && clinch?.enemy.active && now < clinch.until && grounded && !isCrouching
+          && now >= attackVisualUntil && Math.abs(body.velocity.x) < 18 && facingDirection === clinch.direction
+          && !signature?.casting && !mobility?.busy && !playerFreeze?.active) {
+        player.setTexture(grabArt.key, 4).setOrigin(.5, grabArt.foot / grabArt.cell).setFlipX(facingDirection < 0);
       }
       if(!isXGod||useDrawnXGod)sizePlayerBody(player,selectedCharacterId,isCrouching);
     }
@@ -4875,6 +4916,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     function updateDrawnXGodVisual(scene:Phaser.Scene,grounded:boolean,delta:number){
       const now=scene.time.now,body=player.body as Phaser.Physics.Arcade.Body;
       const prefix=playerPosePrefix();
+      let lift = 0;
       const armCannon = hasKaiArm();
       const jumpTexture = armCannon ? 'xgod_kai_arm_jump' : prefix+'jump';
       if(!grounded){
@@ -4925,12 +4967,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
         const elemental = equipment.active==='ember' || equipment.active==='storm';
         const key=armCannon?'xgod_kai_arm_run':hasFlameSword?'xgod_side_scroll_fire_sword_run_v1':elemental?'runner_elemental-run':prefix+'run';
-        player.setTexture(key,Math.floor(characterStride/(equipment.active==='hands'?34:27))%8);
+        if (key === 'runner_blaster-run' || key === 'runner_run') {
+          const pose = xgodRunPose(characterStride, key === 'runner_run', reducedHeroMotion.matches);
+          player.setTexture(key, pose.frame);
+          lift = pose.lift;
+        } else player.setTexture(key,Math.floor(characterStride/27)%8);
       }else{
         characterStride=0;
         player.setTexture(armCannon ? 'xgod_kai_arm' : prefix+'idle',armCannon ? 0 : Math.floor(now/170)%4);
       }
-      player.setOrigin(.5,480/512);
+      player.setOrigin(.5,(480 + lift)/512);
       const height=isCrouching?160:270;
       body.setSize(96,height,false).setOffset((player.width-96)/2,480-height);
     }
@@ -5077,6 +5123,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     function startTapMelee(scene: Phaser.Scene) {
       const now = scene.time.now;
       if (now < meleePoseUntil) return;
+      if (isXGod) {
+        player.setVelocityX(0);
+        movementLockedUntil = now + 145;
+      }
       attackComboStep = now - lastAttackInputAt > 820 ? 1 : attackComboStep % 3 + 1;
       lastAttackInputAt = lastAttackAt = attackStartedAt = now;
       meleePoseUntil = attackVisualUntil = now + 205;
@@ -5095,15 +5145,22 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     function resolveMelee(scene: Phaser.Scene, targets: Phaser.Physics.Arcade.Sprite[], damage: number, combo: number, direction: number, reach: number) {
       const body = player.body as Phaser.Physics.Arcade.Body;
       const sorted = [...targets].sort((a,b) => Math.abs(a.x-player.x) - Math.abs(b.x-player.x));
-      const canLaunch = combo === 3 && grabArt && isPlayerGrounded(body) && !doodleSlug?.isPiloted && !isCrouching;
-      let launched = false;
+      const canGrab = grabArt && isPlayerGrounded(body) && !doodleSlug?.isPiloted && !isCrouching;
+      let launched = false, caught = false;
       return sorted.filter(enemy => {
         const target = enemy.body as Phaser.Physics.Arcade.Body;
         const gap = (target.center.x-body.center.x)*direction;
-        const eligible = canLaunch && !launched && canLaunchEnemy(String(enemy.getData('kind')))
+        const eligible = canGrab && !launched && canLaunchEnemy(String(enemy.getData('kind')))
           && gap > 0 && gap <= reach && (target.blocked.down || target.touching.down)
           && Math.abs(target.bottom-body.bottom) < 18 && !wallBetween(body.center.x, target.center.x, body.center.y);
-        const hit = damageEnemy(scene, enemy, damage, false, false, false, false, eligible ? direction : 0);
+        const finish = eligible && combo === 3;
+        // A normal walker has 4.6 HP. The close third strike brings the chain to five.
+        const hit = damageEnemy(scene, enemy, damage + (finish && isXGod ? 1 : 0), false, false, false, false, finish ? direction : 0);
+        if (isXGod && eligible && hit && enemy.active && !caught && combo < 3) {
+          caught = true;
+          clinch = { enemy, until: scene.time.now + 470, direction };
+          enemy.setVelocity(0, 0);
+        }
         if (eligible && hit && !enemy.active && finisher?.planted) launched = true;
         return hit;
       });
@@ -5146,7 +5203,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       battlefield?.damagePropsInRect(hitRect,damage);
       setPieces?.hitSwitchesInRect(hitRect);
       const swordTargets=new Set<Phaser.Physics.Arcade.Sprite>();
-      const fistTargets = isXGod && grabArt && equipment.active === 'hands' && comboStep === 3
+      const fistTargets = isXGod && grabArt && equipment.active === 'hands'
         ? [] as Phaser.Physics.Arcade.Sprite[] : null;
       scene.tweens.add({ targets: slash, alpha: 0, scaleX: slash.scaleX * 1.35, scaleY: 0.9, duration: 180 + comboStep * 35, onComplete: () => slash.destroy() });
       enemies.getChildren().forEach((child) => {
@@ -5174,6 +5231,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function damageEnemy(scene: Phaser.Scene, enemy: Phaser.Physics.Arcade.Sprite, damage: number, isLightShot = false, isStomp = false, isButtBomb = false, electric = false, launchDirection = 0) {
       if (!enemy.active || Number(enemy.getData("hp")) <= 0) return false;
+      if (clinch?.enemy === enemy) clinch = undefined;
       const targetBody = enemy.body as Phaser.Physics.Arcade.Body;
       const isBoss = enemy.getData("kind") === "boss";
       let appliedDamage = isZGod ? Number(enemy.getData('hp')) : damage;
@@ -5327,10 +5385,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           playSfx('enemyDeath');
           clearEnemyIntent(enemy);
           if (launchDirection && finisher && grabArt && scene.textures.exists(grabArt.key)) {
-            finisher.begin(enemy, player, launchDirection, reducedHeroMotion.matches, isKlause);
+            finisher.begin(enemy, player, launchDirection, reducedHeroMotion.matches, selectedCharacterId);
             const body = player.body as Phaser.Physics.Arcade.Body;
             body.setVelocityX(0);
-            movementLockedUntil = scene.time.now + FINISHER_POSE_MS;
+            movementLockedUntil = scene.time.now + finisher.poseDuration;
             if (isXGod) attackVisualUntil = movementLockedUntil;
             if (nativeCombat instanceof KillerKlauseCombat) nativeCombat.cancel();
             scene.tweens.killTweensOf(enemy);
@@ -5494,6 +5552,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (isZGod) { damagePlayer(scene,0,false); return; }
       const attackState = enemy.getData("attackState") as string;
       const bossConfig = isBoss ? BOSS_DEFINITIONS[enemy.getData("bossId") as BossId] : null;
+      if (holdingEnemy(enemy, scene.time.now)) return;
       if (isBoss && scene.time.now < (enemy.getData("hurtUntil") as number)) return;
       if (scene.time.now - lastDamageAt < 850) return;
       const livesBeforeContact = playerLives;
@@ -5640,6 +5699,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       equipmentAttackQueuedAt = -9999;
       lastDamageAt = now;
       finisher?.cancelPose();
+      clinch = undefined;
+      bufferedTapUntil = -1;
       pendingMeleeHit++;
       meleePoseUntil = -9999;
       stompChain = 0;
@@ -6136,6 +6197,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         aimMode:currentAimMode,
         controlHint:controlHints?.read()??null,
         campaignFinisher: finisher?.read() ?? null,
+        holdingEnemy: Boolean(clinch?.enemy.active && player.scene.time.now < clinch.until),
         kaiMeleeHits,
         heroMotion:heroMotion.read(),
         runTravel:{stride:Math.round(runTravel.stride*100)/100,distance:Math.round(runTravel.distance*100)/100},

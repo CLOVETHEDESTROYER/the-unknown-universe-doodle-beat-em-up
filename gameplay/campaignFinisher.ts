@@ -17,7 +17,7 @@ export function canLaunchEnemy(kind: string) {
 }
 
 export function finisherArt(hero: CharacterId) {
-  if (hero === 'xgod') return { key: 'campaign_finisher_xgod', file: FOLDER + 'xgod.webp', cell: 288, foot: 274, height: 210 };
+  if (hero === 'xgod') return { key: 'campaign_finisher_xgod', file: FOLDER + 'xgod-grapple.webp', cell: 288, foot: 274, height: 210 };
   if (hero === 'killer_kai') return { key: 'campaign_finisher_kai', file: FOLDER + 'kai.webp', cell: 384, foot: 350, height: 222 };
   if (hero === 'killer_klause') return { key: 'campaign_finisher_klause', file: FOLDER + 'klause.webp', cell: 640, foot: 600, height: 405 };
 }
@@ -70,18 +70,25 @@ export class CampaignFinisher {
   private impactSide = 1;
   private reduced = false;
   private kickSound = false;
+  private throwing = false;
   private poseCanceled = false;
 
   constructor(private scene: Phaser.Scene) {}
 
   get facing() { return this.direction; }
   get active() { return Boolean(this.sprite); }
-  get planted() { return this.active && !this.poseCanceled && this.age < FINISHER_POSE_MS; }
-  get frame() { return this.age < 62 ? 0 : this.age < 132 ? 1 : 2; }
+  get planted() { return this.active && !this.poseCanceled && this.age < this.poseDuration; }
+  get poseDuration() { return this.throwing ? 380 : FINISHER_POSE_MS; }
+  private get releaseAt() { return this.throwing ? 260 : 132; }
+  get frame() {
+    if (this.throwing) return this.age < 85 ? 4 : this.age < 175 ? 5 : this.age < 260 ? 2 : 6;
+    return this.age < 62 ? 0 : this.age < 132 ? 1 : 2;
+  }
 
-  begin(enemy: Phaser.Physics.Arcade.Sprite, player: Phaser.Physics.Arcade.Sprite, facing: number, reduced: boolean, klause: boolean) {
+  begin(enemy: Phaser.Physics.Arcade.Sprite, player: Phaser.Physics.Arcade.Sprite, facing: number, reduced: boolean, hero: CharacterId) {
     this.clear();
     this.age = 0;
+    this.throwing = hero === 'xgod';
     this.kind = String(enemy.getData('kind'));
     this.direction = facing;
     const camera = this.scene.cameras.main;
@@ -93,11 +100,16 @@ export class CampaignFinisher {
     this.impact = this.kickSound = false;
     this.start = { x: enemy.x, y: enemy.y };
     const body = player.body as Phaser.Physics.Arcade.Body;
-    this.release = { x: player.x + facing * (klause ? 107 : 76), y: body.bottom - 54 };
+    this.release = { x: player.x + facing * (hero === 'killer_klause' ? 107 : 76), y: body.bottom - (this.throwing ? 86 : 54) };
     this.size = { w: enemy.displayWidth, h: enemy.displayHeight };
     this.sprite = this.scene.add.sprite(enemy.x, enemy.y, enemy.texture.key, enemy.frame.name)
       .setOrigin(enemy.originX, enemy.originY).setDisplaySize(this.size.w, this.size.h)
       .setFlipX(enemy.flipX).setDepth(19);
+    if (this.throwing) {
+      const bounds = this.sprite.getBounds();
+      this.start = { x: bounds.centerX, y: bounds.centerY };
+      this.sprite.setOrigin(.5).setPosition(this.start.x, this.start.y);
+    }
     this.mark = this.scene.add.graphics().setScrollFactor(0).setDepth(32);
     playSfx('punchSwing', { pitch: .72, volume: .55 });
   }
@@ -107,10 +119,20 @@ export class CampaignFinisher {
   update(delta: number) {
     if (!this.sprite) return;
     this.age += delta;
-    if (this.age >= EFFECT_END) { this.clear(); return; }
+    // Share flight and impact timing after the longer two-handed windup.
+    const age = this.age - this.releaseAt + 132;
+    if (age >= EFFECT_END) { this.clear(); return; }
     const s = this.sprite;
     const camera = this.scene.cameras.main;
-    if (this.age < 132) {
+    if (this.throwing && this.age < this.releaseAt) {
+      const pull = Phaser.Math.SmoothStep(this.age, 0, 130);
+      const kick = Phaser.Math.SmoothStep(this.age, 165, 260);
+      s.setPosition(Phaser.Math.Linear(this.start.x, this.release.x - this.direction * 26, pull) + this.direction * kick * 26,
+        Phaser.Math.Linear(this.start.y, this.release.y + 10, pull) - kick * 10)
+        .setAngle(this.direction * (kick * 26 - pull * 18));
+      return;
+    }
+    if (age < 132) {
       const t = Phaser.Math.Clamp(this.age / 105, 0, 1);
       s.setPosition(Phaser.Math.Linear(this.start.x, this.release.x - this.direction * 35, t),
         Phaser.Math.Linear(this.start.y, this.release.y + 10, t)).setAngle(-18 * t * this.direction);
@@ -121,7 +143,7 @@ export class CampaignFinisher {
       playSfx('punchHit', { pitch: .65, volume: .75 });
     }
     if (this.reduced) {
-      const t = (this.age - 132) / (EFFECT_END - 132);
+      const t = (age - 132) / (EFFECT_END - 132);
       const x = this.release.x + this.direction * t * 170;
       const y = this.release.y - Math.sin(t * Math.PI) * 35;
       s.setPosition(x, y).setAlpha(1 - t).setAngle(20 * t * this.direction);
@@ -134,19 +156,19 @@ export class CampaignFinisher {
     const toX = camera.width * (this.impactSide === 1 ? .76 : .24);
     const toY = camera.height * .43;
     const large = Math.min(camera.height * .46 / this.size.h, camera.width * .31 / this.size.w, 2.8);
-    const t = Phaser.Math.Clamp((this.age - 132) / (FLIGHT_END - 132), 0, 1);
+    const t = Phaser.Math.Clamp((age - 132) / (FLIGHT_END - 132), 0, 1);
     s.setScrollFactor(0).setDepth(31).setOrigin(.5);
-    if (this.age < FLIGHT_END) {
-      const growth = Phaser.Math.Linear(Math.min(.85, large * .55), large, t * t);
+    if (age < FLIGHT_END) {
+      const growth = Phaser.Math.Linear(this.throwing ? 1 : Math.min(.85, large * .55), large, t * t);
       s.setPosition(Phaser.Math.Linear(fromX, toX, t), Phaser.Math.Linear(fromY, toY, t) - Math.sin(t * Math.PI) * 35)
-        .setDisplaySize(this.size.w * growth, this.size.h * growth).setAngle(this.direction * (t * 185 - 16));
+        .setDisplaySize(this.size.w * growth, this.size.h * growth).setAngle(this.direction * (this.throwing ? 8 + t * (HEAVY.has(this.kind) ? 7 : 161) : t * 185 - 16));
       return;
     }
     if (!this.impact) {
       this.impact = true;
       playSfx('stomp', { pitch: .8, volume: .65 });
     }
-    const exit = (this.age - FLIGHT_END) / (EFFECT_END - FLIGHT_END);
+    const exit = (age - FLIGHT_END) / (EFFECT_END - FLIGHT_END);
     const heavy = HEAVY.has(this.kind);
     s.setPosition(heavy ? toX + this.direction * 28 * exit : Phaser.Math.Linear(toX, this.impactSide === 1 ? camera.width + 125 : -125, exit),
       heavy ? Phaser.Math.Linear(toY, camera.height + 80, exit * exit) : toY - Math.sin(exit * Math.PI) * 65 + exit * 40)
@@ -176,7 +198,7 @@ export class CampaignFinisher {
 
   read() {
     return this.active ? {
-      kind: this.kind, age: Math.round(this.age), phase: this.age < 132 ? 'grab' : this.age < FLIGHT_END ? 'launch' : 'impact',
+      kind: this.kind, age: Math.round(this.age), phase: this.age < this.releaseAt ? 'grab' : this.age - this.releaseAt + 132 < FLIGHT_END ? 'launch' : 'impact',
       ending: this.reduced ? 'lateral' : HEAVY.has(this.kind) ? 'slide' : 'rebound',
       direction: this.direction, planted: this.planted,
     } : null;

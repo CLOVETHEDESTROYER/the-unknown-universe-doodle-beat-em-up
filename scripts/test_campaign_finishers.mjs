@@ -62,7 +62,15 @@ async function combo(hero, options, ending) {
   for(let index=0;index<3;index++){
     await tap();
     await step(index===2 ? (klause?220:initial.equipment.active==='hands'&&hero==='xgod'?150:107) : klause?410:385);
-    if (index<2) assert.equal((await read()).campaignFinisher,null);
+    if (index<2) {
+      const state=await read();
+      assert.equal(state.campaignFinisher,null);
+      if (hero==='xgod' && ending) {
+        assert(state.holdingEnemy,JSON.stringify({index,attack:state.attack,targets:state.enemies}));
+        assert.equal(state.player.bodyHeight,108);
+        if (!index) await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-hold.png`});
+      }
+    }
   }
   let grab=await read();
   if(!ending){
@@ -80,9 +88,16 @@ async function combo(hero, options, ending) {
   assert.match(grab.player.texture,/campaign_finisher_/);
   assert.equal(grab.player.velocityX,0);
   await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-grab.png`});
-  await step(143);
+  if (hero==='xgod') {
+    await step(78);
+    assert.equal(Number((await read()).player.frame),5);
+    await step(87);
+    assert.equal(Number((await read()).player.frame),2);
+    await step(110);
+  } else await step(143);
   const kick=await read();
   assert.equal(kick.campaignFinisher?.phase,'launch');
+  if (hero==='xgod') assert.equal(Number(kick.player.frame),6);
   assert.match(kick.player.texture,/campaign_finisher_/);
   await page.screenshot({path:`${out}/${profile}-${hero}-${ending}-kick.png`});
   await step(265);
@@ -115,7 +130,7 @@ async function checkBlaster() {
 }
 try {
   await boot('xgod');
-  await combo('xgod',{offsets:[88],hp:4},'rebound');
+  await combo('xgod',{offsets:[100],stationary:false},'rebound');
   await combo('xgod',{offsets:[88],hp:12},null);
   assert.deepEqual((await read()).failedAssets,[]);
   await checkBlaster();

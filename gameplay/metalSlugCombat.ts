@@ -978,7 +978,7 @@ export class MetalSlugBattlefield {
     this.popupCallout(x, y, callout, color);
   }
 
-  update(now: number) {
+  update(now: number, foregroundThrow = false) {
     // Check grenade fuses
     for (const entry of [...this.grenades]) {
       if (!entry.sprite.active) {
@@ -998,7 +998,7 @@ export class MetalSlugBattlefield {
     }
 
     // Flash arcade "GO!!" arrow after clearing a strongpoint
-    if (now < this.goArrowUntil) {
+    if (!foregroundThrow && now < this.goArrowUntil) {
       const blink = Math.floor(now / 190) % 2 === 0;
       if (this.goArrowImage) {
         this.goArrowImage.setVisible(blink).setScale(blink ? 1.05 : 0.96);

@@ -1821,3 +1821,8 @@ Generated `public/platformer/void-regent-pencil-panorama-generated.png` to give 
 - The starting loadout uses the Ink Blaster. Close taps now use the shared 160 ms melee decision with Kai. Holding still fires and charges. Upward aim, bosses alone, and distant shots keep immediate fire.
 - X-God sheet uses heavy, block, tatsu_1 and jab in that order from public/fighters/xgod-sf.webp (288 px cells). Checked desktop grab, kick and impact and iPad heavy impact captures. Production build, typecheck and iPad WebKit simulation passed. Lint reports 30 warnings and no errors.
 - Desktop Chromium production suite passed for all three heroes, including the unarmed reduced-motion X-God finisher and wall fallback.
+
+## X-God movement and close attacks
+- Added original grab, knee and two-handed release artwork. Rebuild with node scripts/pack_xgod_grapple.mjs with sharp installed. A 470 ms hold replaces the usual knockback on the first two close hits. Buffered close taps work with the Ink Blaster. Eligible grounded third hits now deal three damage so a standard 4.6 HP walker can be thrown.
+- Adjusted X-God passing and toe-off timing, matched the moving muzzle to the sprite origin, and shortened moving landings. Suppressed the GO arrow during throws.
+- Production build, run travel and flow models, desktop X-God motion and desktop and simulated iPad finisher tests passed. Lint has 30 warnings and zero errors. Inspected gameplay captures in output/campaign-finishers and output/xgod-preview.gif.
