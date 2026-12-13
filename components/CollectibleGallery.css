@@ -7,3 +7,4 @@
 @media(max-width:760px){.collectible-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.collection-heading{align-items:start}.collection-heading>strong{font-size:25px}.collection-heading>strong span{display:block;font-size:10px}.collection-heading p{font-size:14px}}
 @media(max-width:480px){.collectible-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.collectible-caption h3{font-size:17px}.collection-filters{gap:9px}.collection-filters select{min-width:0;width:100%;max-width:180px}.collection-filters>label:not(.collection-owned-filter){flex:1}.collection-filters .collection-owned-filter{flex-basis:100%}.collection-heading>strong{font-size:23px}.collection-heading h2{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.collectible-gallery .collectible-card{transition:none}.collectible-gallery .collectible-card:hover:not(:disabled){transform:none}}
+.rarity-ultra{--rarity-color:#ce63fa;--rarity-light:#ebd5ff}

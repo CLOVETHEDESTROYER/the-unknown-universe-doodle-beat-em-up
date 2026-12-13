@@ -54,14 +54,22 @@ try{
     throws(()=>m.collectCrateReward(claimed,opened.crateReveal.receipt),'Receipt cannot be claimed twice');
     for(const roll of [NaN,-1,1,Infinity])throws(()=>m.openWorkshopCrate(base,'normal',()=>roll),'Bad random roll must not grant or charge');
     throws(()=>m.openWorkshopCrate({...base,gold:124},'normal'),'Insufficient funds');
-    const counts={common:0,rare:0,epic:0,legendary:0},seen=new Set();let state=72573;
+    const counts={common:0,rare:0,epic:0,legendary:0,ultra:0},seen=new Set();let state=72573;
     const random=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/0x100000000;};
     for(let i=0;i<10000;i++){const next=m.openWorkshopCrate(base,'normal',random);counts[next.crateReveal.reward.rarity]++;seen.add(next.crateReveal.reward.id);}
     for(const [rarity,ratio] of Object.entries({common:.6,rare:.28,epic:.1,legendary:.02}))check(Math.abs(counts[rarity]/10000-ratio)<.02,`Normal odds drift: ${rarity}`);
     check(seen.size===m.LOOT.length,'All rewards must be reachable from normal crates');
-    const legendary={epic:0,legendary:0};
-    for(let i=0;i<2000;i++){const next=m.openWorkshopCrate(base,'legendary',random);check(next.crateReveal.reward.rarity==='epic'||next.crateReveal.reward.rarity==='legendary','Legendary minimum tier');legendary[next.crateReveal.reward.rarity]++;}
+    const legendary={epic:0,legendary:0,ultra:0};
+    for(let i=0;i<2000;i++){const next=m.openWorkshopCrate(base,'legendary',random);check(Object.hasOwn(legendary,next.crateReveal.reward.rarity),'Legendary minimum tier');legendary[next.crateReveal.reward.rarity]++;}
     check(Math.abs(legendary.legendary/2000-.25)<.04,'Legendary odds drift');
+    const ultraId='xgod-zero-g-selfie';
+    for(const [crate,chance] of [['normal',.001],['legendary',.005]]){
+      check(m.lootOdds(base,crate).find(tier=>tier.rarity==='ultra').chance===chance,'ULTRA starting odds');
+      const ultra=m.openWorkshopCrate(base,crate,sequence([1-chance/2,0]));
+      check(ultra.cards.includes(ultraId)&&ultra.crateReveal.reward.rarity==='ultra','ULTRA roll grants the card');
+      check(m.restoreCrateCollection(ultra).crateReveal?.reward.id===ultraId,'ULTRA opening survives reload');
+      check(!m.lootPool(ultra,crate).some(reward=>reward.id===ultraId),'Owned ULTRA card leaves the pool');
+    }
     const discoveries=await import('/gameplay/chestDiscoveries.ts');
     const complete={...base,gold:1e9,gems:1e9,discoveries:Object.fromEntries(discoveries.DISCOVERIES.map(d=>[d.id,99])),journalPages:discoveries.JOURNAL_PAGES.map(p=>p.id),owned:catalog.SHOP_ITEMS.filter(item=>!catalog.isSupply(item.id)).map(item=>item.id),cards:cards.COLLECTIBLE_CARDS.map(card=>card.id)};
     check(m.lootPool(complete,'normal').every(reward=>catalog.isSupply(reward.id)),'Permanent duplicates must leave pool');
@@ -81,7 +89,7 @@ try{
     check(recovered.crateReveal.receipt===opened.crateReveal.receipt&&recovered.inventory.repair===1&&recovered.gold===opened.gold,'Receipt recovery cannot reroll or charge');
     const heroes=characters.CHARACTER_IDS;
     check(heroes.every(hero=>cards.COLLECTIBLE_CARDS.some(card=>card.hero===hero&&card.style==='3D render')),'Every character needs a 3D card');
-    check(cards.COLLECTIBLE_CARDS.length===58&&new Set(m.ALL_LOOT.map(reward=>reward.id)).size===m.ALL_LOOT.length,'Unique catalog IDs');
+    check(cards.COLLECTIBLE_CARDS.length===59&&new Set(m.ALL_LOOT.map(reward=>reward.id)).size===m.ALL_LOOT.length,'Unique catalog IDs');
     const mythic=cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Mythic Legends');
     check(mythic.length===11&&heroes.every(hero=>mythic.some(card=>card.hero===hero)),'Mythic set covers the complete roster');
     check(cards.COLLECTIBLE_CARDS.filter(card=>card.series==='Winter Wonders').length===5,'Five winter illustrations');
@@ -109,7 +117,9 @@ try{
   await seed(oldWallet);await shot('01-crate-shop-desktop');
   assert.equal(await page.locator('.crate-offer').count(),(await read()).christmasAvailable?3:2);
   await page.getByRole('button',{name:'Inspect Legendary Crate',exact:true}).click();
-  await page.locator('.crate-odds summary').click();assert((await page.locator('.crate-odds-tiers').innerText()).includes('25%'));
+  await page.locator('.crate-odds summary').click();
+  assert.equal(await page.locator('.crate-odds-tiers .rarity-legendary strong').innerText(),'24.5%');
+  assert.equal(Number.parseFloat(await page.locator('.crate-odds-tiers .rarity-ultra strong').innerText()),.5);
   await page.locator('.crate-odds summary').click();
   await page.evaluate(()=>{window.__crateSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,...args){if(key==='unknownUniverse.wallet.v1')throw new DOMException('Full','QuotaExceededError');return window.__crateSetItem.call(this,key,...args);};});
   await page.getByRole('button',{name:'Open Normal Crate for 125 Gold',exact:true}).click();assert(await page.getByRole('alert').isVisible());assert.equal((await wallet()).gold,5000);assert(!(await wallet()).crateReveal);
@@ -167,7 +177,10 @@ try{
   // Gallery composition and every generated file are verified using a complete review fixture.
   const fixture=await page.evaluate(async()=>{const c=await import('/gameplay/collectibleCards.ts'),s=await import('/gameplay/shopCatalog.ts'),w=await import('/gameplay/levelRewards.ts');return {...w.emptyWallet(),gold:1500,cards:c.COLLECTIBLE_CARDS.map(card=>card.id),owned:s.SHOP_ITEMS.filter(item=>!s.isSupply(item.id)).map(item=>item.id),inventory:Object.fromEntries(s.SHOP_ITEMS.filter(item=>s.isSupply(item.id)).map(item=>[item.id,2]))};});
   await seed(fixture);await page.getByRole('button',{name:/^Character gallery/}).click();
-  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3],['Mythic Legends',11],['Winter Wonders',5],['Holiday Specials',9]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),12);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),5);await page.getByLabel('Character',{exact:true}).selectOption('all');
+  for(const [series,count] of [['Off Duty',7],['Family Album',4],['Hero Academy',2],['City Legends',3],['Mythic Legends',11],['Winter Wonders',5],['Holiday Specials',9],['Ultra Collection',1]]){await page.getByLabel('Series',{exact:true}).selectOption(series);assert.equal(await page.locator('.collectible-card').count(),count);}
+  await page.locator('.collectible-card.rarity-ultra img').evaluate(image=>image.decode());
+  await shot('ultra-group-selfie');
+  await page.getByLabel('Series',{exact:true}).selectOption('all');await page.getByLabel('Character',{exact:true}).selectOption('xgod');assert.equal(await page.locator('.collectible-card').count(),13);await page.getByLabel('Character',{exact:true}).selectOption('zgod');assert.equal(await page.locator('.collectible-card').count(),5);await page.getByLabel('Character',{exact:true}).selectOption('all');
   await page.locator('.collectible-card img').last().scrollIntoViewIfNeeded();await page.locator('.workshop').evaluate(element=>element.scrollTo(0,0));await page.waitForTimeout(200);await shot('11-character-gallery-desktop');
   for(const button of await page.locator('.collectible-card').all()){
     await button.locator('img').evaluate(image=>image.decode());assert(await button.locator('img').evaluate(image=>image.src.includes('-poster.webp')&&image.naturalWidth<=512));
@@ -183,7 +196,7 @@ try{
     await page.getByRole('button',{name:/^Character gallery/}).click();
   }
   await seed({...oldWallet,gold:100});assert(await page.getByRole('button',{name:'Open Normal Crate for 125 Gold',exact:true}).isDisabled());assert(await page.getByRole('button',{name:'Open Legendary Crate for 400 Gold',exact:true}).isDisabled());assert.equal((await wallet()).gold,100);
-  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,artworkFiles:58,lightweightPosters:58,newArtPurchaseAndReload:true,lockedSeriesLabels:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
+  evidence.ui={atomicStorageFailure:true,doubleClick:true,normalAndLegendaryAnimation:true,reloadBeforeReveal:true,titleGallery:true,fullArtworkAndFilters:true,artworkFiles:fixture.cards.length,lightweightPosters:fixture.cards.length,newArtPurchaseAndReload:true,lockedSeriesLabels:true,supplyCarryover:true,permanentEquip:true,phonePortraitAndLandscape:true,reducedMotion:true,insufficientGold:true};
   assert.deepEqual(errors,[]);await fs.writeFile(`${out}/results.json`,JSON.stringify({passed:true,evidence,errors},null,2));console.log(JSON.stringify({passed:true,evidence,errors}));
 }catch(error){await shot('failure').catch(()=>{});await fs.writeFile(`${out}/failure.json`,JSON.stringify({error:String(error),state:await read(),errors,evidence},null,2));throw error;}
 finally{await browser.close();if(server)await server.close();}

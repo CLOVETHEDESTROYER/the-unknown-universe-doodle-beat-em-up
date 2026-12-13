@@ -59,7 +59,8 @@ export const COLLECTIBLE_CARDS = [
   {"id":"king-feast-carol","hero":"turkey_king","name":"A Royal Holiday Truce","series":"Holiday Specials","style":"Victorian Dickensian etching","value":600,"holidayOnly":true,"description":"The Turkey King raises a warm brass lantern beneath a holly-garlanded snowy streetlamp."},
   {"id":"xgod-rudolph-stopmotion","hero":"xgod","name":"Christmastown Stop-Motion Special","series":"Holiday Specials","style":"1964 Animagic stop-motion puppet","value":950,"holidayOnly":true,"description":"X God, Z-God, and Killer Kai gather as felt-and-wood stop-motion puppets beside a glowing red-nosed reindeer post."},
   {"id":"klause-rudolph-stopmotion","hero":"killer_klause","name":"North Pole Misfit Patrol","series":"Holiday Specials","style":"1964 Animagic stop-motion puppet","value":950,"holidayOnly":true,"description":"Killer Klause and Barrett trek past glittering snowbanks toward Santa’s castle as classic holiday stop-motion puppets."},
-] as const satisfies readonly {id:string;hero:CharacterId;name:string;series:string;style:string;value:number;holidayOnly?:boolean;description:string}[];
+  {id:'xgod-zero-g-selfie',hero:'xgod',name:'Zero-G Group Selfie',series:'Ultra Collection',style:'Anime poster',value:2000,rarity:'ultra',description:'X-God grins for a group selfie while the rest of the crew gets the hang of zero gravity.'},
+] as const satisfies readonly {id:string;hero:CharacterId;name:string;series:string;style:string;value:number;rarity?:'ultra';holidayOnly?:boolean;description:string}[];
 
 export type CollectibleCard = typeof COLLECTIBLE_CARDS[number];
 export type CardId = CollectibleCard['id'];

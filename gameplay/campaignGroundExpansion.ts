@@ -89,7 +89,19 @@ export function expandGroundLevel(level: LevelNumber, plan: LevelPlan) {
     const timedVents: PlatformRoute['timedVents'] = [];
     const conveyors: PlatformRoute['conveyors'] = [];
 
-    if (level === 3 && index < 2) {
+    const rooftopFork = level === 1 && index < 2;
+    if (rooftopFork) {
+      // One-way decks let a missed jump feed back into the street route.
+      platforms.length = 0;
+      if (index === 0) {
+        platforms.push(ledge(50, 72, 110), ledge(856, 165, 186));
+      } else {
+        platforms.push(ledge(100, 100, 190), ledge(465, 150, 180));
+        movingPlatforms.push({ ...ledge(856, 214, 185), travel: 60, period: 3400, axis: 'y', phase: .25 });
+        platforms.push({ ...ledge(1170, 265, 200), railing: true }, ledge(1420, 135, 122));
+      }
+      plan.pickups.push({ kind: 'heart', x: start + 590, y: floor - 48 });
+    } else if (level === 3 && index < 2) {
       const belt = { ...ledge(465, 150, 180), speed: index === 0 ? 65 : -75 };
       platforms[2] = belt;
       conveyors.push(belt);
@@ -106,7 +118,8 @@ export function expandGroundLevel(level: LevelNumber, plan: LevelPlan) {
     }
     const hazards = hasGap ? [{ x: start + gapAt, y: floor + 35, w: gap, h: 35 }] : [];
     const checkpoint = { x: start + length - 165, y: floor - 65, id: `extension-${index}` };
-    const coins = platforms.slice(0, 3).flatMap(p => [p.x + 42, p.x + p.w - 42].map(x => ({ x, y: p.y - 48 })));
+    const coinDecks = rooftopFork ? platforms : platforms.slice(0, 3);
+    const coins = coinDecks.flatMap(p => [p.x + 42, p.x + p.w - 42].map(x => ({ x, y: p.y - 48 })));
     plan.platforms.push(...ground, ...platforms);
     plan.hazards.push(...hazards);
     plan.checkpoints.push(checkpoint);

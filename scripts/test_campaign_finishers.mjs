@@ -129,11 +129,18 @@ async function combo(hero, options, ending) {
   assert.equal(finished.progress.monstersDefeated,initial.progress.monstersDefeated+options.offsets.length);
   assert.equal(finished.progress.score,creditedScore);
 }
-async function checkBlaster() {
+async function checkBlaster(closeMelee = false) {
   await step(450);
   await enemies({offsets:[88],hp:40});
   let before=await read();
   await press('attack',true);
+  if (closeMelee) {
+    await step(600);
+    const close = await read();
+    assert.equal(close.weapon.shotsFired,before.weapon.shotsFired,'Holding fire near an enemy uses melee');
+    assert(close.enemies[0].hp < before.enemies[0].hp,'Holding fire lands close attacks');
+    await press('attack',false);await step(55);
+  } else {
   await step(115);
   assert.equal((await read()).weapon.shotsFired,before.weapon.shotsFired);
   await step(1550);
@@ -142,6 +149,7 @@ async function checkBlaster() {
   assert(charging.weapon.chargeReady);
   await press('attack',false);await step(55);
   assert((await read()).weapon.shotsFired>charging.weapon.shotsFired);
+  }
   await enemies({offsets:[]});await step(450);
   before=await read();await tap();await step(60);
   assert((await read()).weapon.shotsFired>before.weapon.shotsFired);
@@ -171,7 +179,7 @@ try {
   await step(1300);
   await combo('xgod',{offsets:[88],hp:12},null);
   assert.deepEqual((await read()).failedAssets,[]);
-  await checkBlaster();
+  await checkBlaster(true);
   await combo('xgod',{offsets:[-88],hp:4,kind:'giant'},'slide');
   if (!touch) {
     await boot('xgod','reduce');

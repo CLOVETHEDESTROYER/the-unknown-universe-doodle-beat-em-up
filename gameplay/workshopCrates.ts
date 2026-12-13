@@ -1,31 +1,32 @@
 import {kaiPosterPath} from './kaiWorkshopArt';
 import type {Wallet} from './levelRewards';
 import {SHOP_ITEMS,isHolidayShopItem,isSupply,type ShopItemId,type SupplyId} from './shopCatalog';
-import {COLLECTIBLE_CARDS,isCardId,isHolidayCard,type CardId} from './collectibleCards';
+import {COLLECTIBLE_CARDS,isCardId,isHolidayCard,type CardId,type CollectibleCard} from './collectibleCards';
 import {CURRENCY_BONUSES,currencyBonus,type CurrencyBonusId} from './chestBonuses';
 import {DISCOVERIES,isDiscovery,isHolidayDiscovery,discoveryAvailable,restoreDiscoveries,type DiscoveryId} from './chestDiscoveries';
 import {isChristmasAvailable} from './christmasEvent';
 
-export const RARITIES = ['common','rare','epic','legendary'] as const;
+export const RARITIES = ['common','rare','epic','legendary','ultra'] as const;
 export type Rarity = typeof RARITIES[number];
 export type CrateId = 'normal'|'legendary'|'christmas';
 export const CRATES = {
-  normal:{name:'Normal Crate',price:125,description:'Oak, iron, and a little mystery.',weights:{common:60,rare:28,epic:10,legendary:2}},
-  legendary:{name:'Legendary Crate',price:400,description:'Forged in metal. Studded with gems. Epic or better.',weights:{common:0,rare:0,epic:75,legendary:25}},
-  christmas:{name:'Christmas Crate',price:250,description:'Wrapped in crimson, pine, and gold. Two holiday gifts inside — never duplicates.',weights:{common:0,rare:45,epic:40,legendary:15}},
+  normal:{name:'Normal Crate',price:125,description:'Oak, iron, and a little mystery.',weights:{common:60,rare:28,epic:10,legendary:1.9,ultra:.1}},
+  legendary:{name:'Legendary Crate',price:400,description:'Forged in metal. Studded with gems. Epic or better.',weights:{common:0,rare:0,epic:75,legendary:24.5,ultra:.5}},
+  christmas:{name:'Christmas Crate',price:250,description:'Wrapped in crimson, pine, and gold. Two holiday gifts inside — never duplicates.',weights:{common:0,rare:45,epic:40,legendary:15,ultra:0}},
 } as const;
 export interface LootReward {kind:'item'|'card'|'currency'|'discovery';id:ShopItemId|CardId|CurrencyBonusId|DiscoveryId;name:string;value:number;rarity:Rarity;description:string}
 export interface CrateReveal {receipt:string;crate:CrateId;reward:LootReward;rewards?:LootReward[];openedAt:number}
 export const rarityForValue=(value:number):Rarity=>value<=200?'common':value<=400?'rare':value<=650?'epic':'legendary';
+export const cardRarity=(card:CollectibleCard):Rarity=>'rarity' in card?card.rarity:rarityForValue(card.value);
 export const LOOT:LootReward[] = [
   ...SHOP_ITEMS.filter(item=>!isHolidayShopItem(item.id)).map(item=>({kind:'item' as const,id:item.id,name:item.name,value:item.price,rarity:rarityForValue(item.price),description:item.description})),
-  ...COLLECTIBLE_CARDS.filter(card=>!isHolidayCard(card.id)).map(card=>({kind:'card' as const,id:card.id,name:card.name,value:card.value,rarity:rarityForValue(card.value),description:card.description})),
+  ...COLLECTIBLE_CARDS.filter(card=>!isHolidayCard(card.id)).map(card=>({kind:'card' as const,id:card.id,name:card.name,value:card.value,rarity:cardRarity(card),description:card.description})),
   ...CURRENCY_BONUSES.map(b=>({kind:'currency' as const,id:b.id,name:b.name,value:b.value,rarity:rarityForValue(b.value),description:b.description})),
   ...DISCOVERIES.filter(b=>!isHolidayDiscovery(b.id)).map(b=>({kind:'discovery' as const,id:b.id,name:b.name,value:b.value,rarity:rarityForValue(b.value),description:b.description})),
 ];
 export const CHRISTMAS_LOOT:LootReward[] = [
   ...SHOP_ITEMS.filter(item=>isHolidayShopItem(item.id)).map(item=>({kind:'item' as const,id:item.id,name:item.name,value:item.price,rarity:rarityForValue(item.price),description:item.description})),
-  ...COLLECTIBLE_CARDS.filter(card=>isHolidayCard(card.id)).map(card=>({kind:'card' as const,id:card.id,name:card.name,value:card.value,rarity:rarityForValue(card.value),description:card.description})),
+  ...COLLECTIBLE_CARDS.filter(card=>isHolidayCard(card.id)).map(card=>({kind:'card' as const,id:card.id,name:card.name,value:card.value,rarity:cardRarity(card),description:card.description})),
   ...DISCOVERIES.filter(b=>isHolidayDiscovery(b.id)).map(b=>({kind:'discovery' as const,id:b.id,name:b.name,value:b.value,rarity:rarityForValue(b.value),description:b.description})),
 ];
 export const ALL_LOOT:LootReward[] = [...LOOT, ...CHRISTMAS_LOOT];

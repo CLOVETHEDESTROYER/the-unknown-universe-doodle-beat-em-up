@@ -49,6 +49,7 @@ import { FINAL_LEVEL } from "../campaign";
 import { createCrumble, stepCrumble, ventPhase } from "../gameplay/groundObstacles";
 import type { CrumbleState, CrumblingPlatformPlan, TimedVentPlan } from "../gameplay/groundObstacles";
 import { PlatformRouteRuntime } from '../gameplay/platformRouteRuntime';
+import { buildCityRoutes, cityBottom, cityRoutes, graveyardRoutes, type CityRoute } from '../gameplay/cityRoutes';
 import { CHECKPOINT_ART,checkpointSupport } from '../gameplay/checkpointPlacement';
 import { TELEPORT_HELPER,loadTeleportHelper,helperPose,helperAssistFrame } from '../gameplay/teleportHelper';
 import { FLOW_BOSSES,bossFlowFrame } from '../gameplay/bossFlow';
@@ -294,6 +295,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       bossId:thanksgiving&&currentLevel===1&&enemy.bossId==='dark_dragon'?'turkey':enemy.bossId,
       kind:enemy===originalLevel.enemies.find(e=>e.kind==='walker')?'walker':localEnemyKind(currentLevel,replacements.get(enemy)??enemy.kind,index) as EnemyKind}))};
     const encounterPlans = encountersForLevel(currentLevel,level.endX);
+    const branchingRoutes=currentLevel===1?cityRoutes:currentLevel===2?graveyardRoutes:[];
     const combatBeats=encounterPlans.filter(p=>p.kind==='combat');
     if(combatBeats.length){
       level.enemies=level.enemies.filter(e=>e.kind==='boss'||!combatBeats.some(p=>e.x>=p.entry&&e.x<=p.exit));
@@ -363,6 +365,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let platformRoute:PlatformRouteRuntime|null=null;
     const extraPlatformRoutes: PlatformRouteRuntime[] = [];
     let platformRouteCamera=false;
+    let tunnel: CityRoute | undefined;
+    let cityCamera = false;
+    let updateSubway: ReturnType<typeof buildCityRoutes>;
     let regentRifts:RegentRiftEffects|null=null;
     let regentResumePending=false;
     let autumnLeaves:AutumnLeaves|null=null;
@@ -512,6 +517,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     let meleeHintShown = false;
     let meleePoseUntil = -9999;
     let meleeDirection = 1;
+    let unarmedPunchStepUntil = -9999;
+    let unarmedPunchStepDir = 0;
     let clinch: { enemy: Phaser.Physics.Arcade.Sprite; until: number; direction: number } | undefined;
     let pendingMeleeHit = 0;
     let kaiMeleeHits = 0;
@@ -771,6 +778,19 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       loadGameImage(this.load, "gold_pickup", "gold_pickup.png");
       loadGameImage(this.load, "heart", "heart_sprite.png");
       loadForegroundArt(this.load, currentLevel);
+      if(branchingRoutes.length){
+        const district=currentLevel===2?'graveyard':'city';
+        for(const variant of [0,1]){
+          loadGameImage(this.load,'roof-front-'+variant,'platformer/'+district+'-routes/front-'+variant+'.webp');
+        }
+        if(currentLevel===1) loadGameImage(this.load,'subway-car','platformer/city-routes/train.webp');
+      }
+      if(currentLevel===1) cityRoutes.forEach((_,index)=>
+        loadGameImage(this.load,'city-route-wall-'+index,'platformer/city-routes/wall-'+index+'.webp'));
+      if(currentLevel===1) cityRoutes.forEach((_,index)=>
+        loadGameImage(this.load,'city-route-landmark-'+index,'platformer/city-routes/landmark-'+index+'.webp'));
+      if(currentLevel===2) graveyardRoutes.forEach((_,index)=>
+        loadGameImage(this.load,'graveyard-route-wall-'+index,'platformer/graveyard-routes/wall-'+index+'.webp'));
       loadMetalSlugAssets(this.load);
       if (!christmas || currentLevel > 3) loadParallaxScenery(this.load, currentLevel);
       loadGameImage(this.load, "shield_pickup", "ink_shield_power.png");
@@ -930,7 +950,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function create(this: Phaser.Scene) {
       const scene = this;
-      scene.physics.world.setBounds(0, 0, worldWidth, WORLD_HEIGHT);
+      if (branchingRoutes.length) scene.physics.world.setBounds(0,-1150,worldWidth,cityBottom+1150);
+      else scene.physics.world.setBounds(0, 0, worldWidth, WORLD_HEIGHT);
       scene.cameras.main.setBounds(0, 0, worldWidth, SCREEN_HEIGHT);
       scene.cameras.main.setDeadzone(230, 120);
 
@@ -961,6 +982,25 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       archRailGfx = scene.add.graphics().setDepth(0.5);
       terrainDetail = scene.add.graphics().setDepth(2);
       level.platforms.forEach((rect) => addPlatform(scene, rect));
+      const cityObstacleSetup: Array<()=>void> = [];
+      if (branchingRoutes.length) {
+        updateSubway=buildCityRoutes(scene, rect => {
+          const tile = rect.h <= 56 ? 'platform' : 'face';
+          if (hasForegroundArt(scene)) {
+            addForegroundTiles(scene,rect.x,rect.y,rect.w,rect.h,tile,220,Math.min(rect.h,96)).setDepth(1);
+          } else {
+            scene.add.rectangle(rect.x,rect.y,rect.w,rect.h,0x524051).setOrigin(0).setDepth(1);
+          }
+          const surface=scene.add.rectangle(rect.x+rect.w/2,rect.y+rect.h/2,rect.w,rect.h,0,0);
+          scene.physics.add.existing(surface,true);
+          surface.setData('oneWay',rect.h<=56).setData('underground',rect.y>=800);
+          platforms.add(surface); return surface;
+        }, point => addPickup(scene,point), (plan,surface) => addEnemy(scene,plan,surface).setData('cityPatrol',true),{
+          crumble:plan=>cityObstacleSetup.push(()=>addCrumblingPlatform(scene,plan)),
+          lift:plan=>cityObstacleSetup.push(()=>addMovingPlatform(scene,plan)),
+          vent:plan=>cityObstacleSetup.push(()=>addTimedVent(scene,plan)),
+        },currentLevel===2);
+      }
       level.hazards.forEach((rect) => addHazard(scene, rect));
       level.checkpoints.forEach((point, index) => addCheckpoint(scene, point.x, point.y, index));
       level.pickups.filter((pickup) => {
@@ -1154,6 +1194,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       level.movingPlatforms?.forEach(plan => addMovingPlatform(scene, plan));
       level.crumblingPlatforms?.forEach(plan=>addCrumblingPlatform(scene,plan));
       level.timedVents?.forEach(plan=>addTimedVent(scene,plan));
+      cityObstacleSetup.forEach(setup=>setup());
       if(level.platformRoute)platformRoute=new PlatformRouteRuntime(scene,level.platformRoute,player,currentLevel,()=>damagePlayer(scene,12,false));
       for (const route of level.extraPlatformRoutes ?? []) {
         extraPlatformRoutes.push(new PlatformRouteRuntime(scene, route, player, currentLevel, () => damagePlayer(scene, 12, false)));
@@ -1261,6 +1302,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       scene.data.set('msKeys',{aimUpKey,bombKey,bombAltKey,dodgeKey,dodgeAltKey});
 
       scene.physics.add.collider(player, platforms, undefined, (_, platform) => {
+        if ((platform as Phaser.GameObjects.Rectangle).getData('underground') && !tunnel) return false;
         const platformBody = (platform as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
         const body = player.body as Phaser.Physics.Arcade.Body;
         return !(platform as Phaser.GameObjects.Rectangle).getData("oneWay") || (body.velocity.y >= 0 && body.prev.y + body.height <= platformBody.top + 8);
@@ -1727,10 +1769,14 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const course=level.platformRoute;
       const followHeights = !bossArenaCameraLocked && [course, ...(level.extraPlatformRoutes ?? [])]
         .some(route => route && player.x >= route.start - 80 && player.x <= route.start + route.length + 80);
-      if(followHeights!==platformRouteCamera){
+      const aboveCity = !bossArenaCameraLocked && !tunnel &&
+        branchingRoutes.some(route=>player.x>=route.entry-180 && player.x<=route.exit+150);
+      if(!tunnel && (followHeights!==platformRouteCamera || cityCamera!==aboveCity)){
+        cityCamera=aboveCity;
         platformRouteCamera=followHeights;
         // Keep the full hero visible above the high route; the arena retains its fixed frame.
-        scene.cameras.main.setBounds(0,followHeights?-260:0,worldWidth,SCREEN_HEIGHT+(followHeights?260:0));
+        const rise=aboveCity?1150:followHeights?260:0;
+        scene.cameras.main.setBounds(0,-rise,worldWidth,SCREEN_HEIGHT+rise);
         scene.cameras.main.setFollowOffset(0,followHeights?120:45);
       }
 
@@ -1748,6 +1794,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
       updateMovingPlatforms(delta);
       updateGroundObstacles(scene,delta);
+      updateSubway?.(hitStopActive ? 0 : delta,tunnel===cityRoutes[1],player);
       if (isRespawning || !player?.active || !player.body) return;
       latestSceneTime = now;
       const body = player.body as Phaser.Physics.Arcade.Body;
@@ -1822,6 +1869,33 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       const downHeld = cursors.down.isDown || crouchKey.isDown || Boolean(touch.down);
       const downPressed = performance.now()-downQueuedAt < 200 || downHeld && !downWasHeld;
       downQueuedAt = -9999; downWasHeld = downHeld;
+      if (branchingRoutes.length && grounded && !doodleSlug?.isPiloted && !mobility?.busy && !finisher?.planted) {
+        const camera=scene.cameras.main;
+        if (tunnel) {
+          if (body.bottom>=1835 && player.x>=tunnel.exit-90) {
+            const destination=tunnel;
+            tunnel=undefined;
+            placePlayerOnPlatform(destination.exit,destination.street);
+            camera.setBounds(0,0,worldWidth,SCREEN_HEIGHT);
+            camera.centerOn(player.x,SCREEN_HEIGHT/2);
+            playSfx('teleport');
+            return;
+          }
+        } else if (downPressed) {
+          const entrance=branchingRoutes.find(route=>Math.abs(player.x-route.entry)<75 &&
+            Math.abs(body.bottom-(currentLevel===1?480:route.street))<10);
+          if (entrance) {
+            placePlayerOnPlatform(entrance.entry,1200);
+            tunnel=entrance;
+            cityCamera=platformRouteCamera=false;
+            const ceiling=entrance===cityRoutes[1]?700:890;
+            camera.setBounds(0,ceiling,worldWidth,cityBottom-ceiling);
+            camera.centerOn(player.x,1150);
+            playSfx('teleport');
+            return;
+          }
+        }
+      }
       const firingInputNow = attackKey.isDown || shootKey.isDown || Boolean(touch.attack || touch.shoot);
       if (!grounded && downPressed && !firingInputNow && canStandUp() && mobility?.startBomb()) {
         setCrouching(false, now);
@@ -1838,7 +1912,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (bossDefeated || player.x < level.endX - 1080) autoRunDirection = 1;
       const keyboardAxis=Number(cursors.right.isDown)-Number(cursors.left.isDown);
       const touchAxis=touch.axisX??(Number(Boolean(touch.right))-Number(Boolean(touch.left)));
-      const moveAxis = isAutoRun ? autoRunDirection : keyboardAxis || touchAxis;
+      const moveAxis = isAutoRun && !tunnel ? autoRunDirection : keyboardAxis || touchAxis;
       const runSpeed = isXGod && equipment.active==='hands' ? 405 : playFeel.runSpeed;
       const targetVelocity = isCrouching ? 0 : runSpeed * moveAxis;
       if (moveAxis !== 0 && !finisher?.planted) facingDirection = Math.sign(moveAxis);
@@ -1879,7 +1953,12 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         xgodDash?.update(player, grounded, now);
       } else {
         xgodDash?.update(player, grounded, now);
-        if (!finisher?.planted && now >= movementLockedUntil && !mobility?.busy) body.setVelocityX(Math.abs(nextVelocityX) < 1 ? 0 : nextVelocityX);
+        if (!finisher?.planted && !mobility?.busy) {
+          if (now >= movementLockedUntil) body.setVelocityX(Math.abs(nextVelocityX) < 1 ? 0 : nextVelocityX);
+          else if (isXGod && grounded && equipment.active === 'hands') {
+            body.setVelocityX(now < unarmedPunchStepUntil ? unarmedPunchStepDir * 145 : 0);
+          }
+        }
       }
 
       if (finisher?.planted) jumpBufferedAt = -9999;
@@ -2009,14 +2088,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         meleeTargets(TAP_MELEE_REACH, facingDirection).some(enemy => isKai || canLaunchEnemy(String(enemy.getData('kind'))));
       if (closeTarget && !meleeHintShown) {
         meleeHintShown = true;
-        const hint = showCompanionJoinNotice(scene, isKai ? 'TAP: MELEE · HOLD: ARM CANNON' : 'TAP 3×: GRAB + THROW · HOLD: FIRE', '#aeeaff');
+        const hint = showCompanionJoinNotice(scene, isKai ? 'TAP: MELEE · HOLD: ARM CANNON' : 'CLOSE: MELEE · TAP 3×: GRAB + THROW', '#aeeaff');
         const camera = scene.cameras.main;
         hint.setScale(Math.min(1, (camera.width - 32) / hint.width));
         const margin = hint.displayWidth / 2 + 12;
         hint.x = camera.scrollX + Phaser.Math.Clamp(player.x - camera.scrollX, margin, camera.width - margin);
       }
       const attackIntent = tapMeleeEnabled && canAttack && !doodleSlug?.isPiloted
-        ? closeAttack.update(heldAttack, attackQueued, closeTarget, delta) : null;
+        ? isXGod && closeTarget
+          ? { melee: attackQueued || (heldAttack && now >= meleePoseUntil), shot: false, charge: false }
+          : closeAttack.update(heldAttack, attackQueued, closeTarget, delta) : null;
       if (!attackIntent) closeAttack.cancel(heldAttack);
       if (isXGod) {
         if (attackIntent?.shot) clinch = undefined;
@@ -2072,7 +2153,23 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         lastAttackAt = now;
         attackStartedAt = now;
         playSfx(equipment.active==='sword'?'swordSwing':'punchSwing');
-        attackVisualUntil = now + (isShadow&&equipment.active==='hands'?800:selectedCharacterId==='teleportation_c'?420:isXGod && useSideScrollXGodRun ? 430 : attackComboStep === 3 ? 360 : 300);
+        if (isXGod && useSideScrollXGodRun && equipment.active === 'hands') {
+          attackVisualUntil = now + 310;
+          if (grounded) {
+            movementLockedUntil = now + 290;
+            if (moveAxis * facingDirection > 0) {
+              unarmedPunchStepUntil = now + 65;
+              unarmedPunchStepDir = facingDirection;
+              player.setVelocityX(facingDirection * 145);
+              if (!reducedHeroMotion.matches) showTurnSkidDust(scene, facingDirection);
+            } else {
+              unarmedPunchStepUntil = -9999;
+              player.setVelocityX(0);
+            }
+          }
+        } else {
+          attackVisualUntil = now + (isShadow&&equipment.active==='hands'?800:selectedCharacterId==='teleportation_c'?420:isXGod && useSideScrollXGodRun ? 430 : attackComboStep === 3 ? 360 : 300);
+        }
         const combo = attackComboStep;
         const attackEquipment=equipment.active;
         const blinkCounter=selectedCharacterId==='teleportation_c'&&now<teleport.counterUntil;
@@ -2170,7 +2267,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       mobility?.refreshSmashVisibility();
       updateRooftopRush(scene);
 
-      if (player.y > WORLD_HEIGHT + 160) {
+      if (player.y > (tunnel ? cityBottom : WORLD_HEIGHT + 160)) {
         damagePlayer(scene, 35, true);
       }
     }
@@ -2640,6 +2737,10 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
     }
 
     function placePlayerOnPlatform(x: number, preferredY?: number, keepHorizontalVelocity = false) {
+      if (tunnel && (preferredY??480)<890) {
+        tunnel=undefined;
+        player.scene.cameras.main.setBounds(0,0,worldWidth,SCREEN_HEIGHT);
+      }
       mobility?.cancel(true);
       if(!keepHorizontalVelocity) {
         heroMotion.reset();
@@ -3159,7 +3260,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
     }
 
-    function addEnemy(scene: Phaser.Scene, plan: EnemyPlan) {
+    function addEnemy(scene: Phaser.Scene, plan: EnemyPlan, citySurface?: PlatformRect) {
       const boss = plan.bossId ? BOSS_DEFINITIONS[plan.bossId] : null;
       const unique = isUniqueEnemy(plan.kind)?UNIQUE_ENEMIES[plan.kind]:null;
       const restored = isRestoredEnemy(plan.kind) ? RESTORED_ENEMIES[plan.kind] : null;
@@ -3218,7 +3319,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       }
       if (!boss) {
         const margin = enemy.width * ENEMY_BODY_PROFILES[plan.kind as Exclude<EnemyKind,'boss'>].width * enemy.scaleX / 2 + 8;
-        const support = level.platforms.filter((rect) => plan.x >= rect.x && plan.x <= rect.x + rect.w
+        const support = citySurface ?? level.platforms.filter((rect) => plan.x >= rect.x && plan.x <= rect.x + rect.w
           && rect.y >= plan.y && rect.w >= margin * 2)
           .sort((a, b) => a.y - b.y)[0];
         if (support) {
@@ -3278,10 +3379,15 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
           enemy.setVelocityX(pull?Phaser.Math.Clamp((Number(enemy.getData('slamPullX'))-enemy.x)*4,-180,180):0);return;
         }
         const kind = enemy.getData("kind") as EnemyKind;
-        if (enemy.y > WORLD_HEIGHT + 96) {
+        const underground = enemy.getData('cityPatrol') && Number(enemy.getData('spawnY')) >= 890;
+        if (enemy.y > (underground ? cityBottom : WORLD_HEIGHT + 96)) {
           enemy.setPosition(enemy.getData("spawnX") as number, enemy.getData("spawnY") as number);
           enemy.setVelocity(0, 0);
           enemy.setData("direction", -1).setData("attackState", "patrol").clearTint();
+          return;
+        }
+        if (enemy.getData('cityPatrol') && Math.abs(enemy.y-player.y)>220) {
+          enemy.setVelocityX(0);
           return;
         }
         if (kind !== 'boss') {
@@ -4604,7 +4710,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if (!projectile.active) return;
         const sourceBoss=projectile.getData('sourceBoss') as Phaser.Physics.Arcade.Sprite|undefined;
         if(sourceBoss&&!bossProjectileCanDamage(sourceBoss,latestSceneTime)){projectile.destroy();return;}
-        if (projectile.active && (projectile.x < -160 || projectile.x > worldWidth + 160 || projectile.y < -160 || projectile.y > WORLD_HEIGHT + 160 || (projectile.getData("dinioShotExpiresAt") && latestSceneTime > projectile.getData("dinioShotExpiresAt")) || (projectile.getData("playerShotExpiresAt") && latestSceneTime > projectile.getData("playerShotExpiresAt")) || (projectile.getData("bossShotExpiresAt") && latestSceneTime > projectile.getData("bossShotExpiresAt")) || (projectile.getData("companionShotExpiresAt") && latestSceneTime > projectile.getData("companionShotExpiresAt")))) {
+        if (projectile.active && (projectile.x < -160 || projectile.x > worldWidth + 160 || projectile.y < (cityCamera ? -1310 : -160) || projectile.y > (tunnel ? cityBottom : WORLD_HEIGHT + 160) || (projectile.getData("dinioShotExpiresAt") && latestSceneTime > projectile.getData("dinioShotExpiresAt")) || (projectile.getData("playerShotExpiresAt") && latestSceneTime > projectile.getData("playerShotExpiresAt")) || (projectile.getData("bossShotExpiresAt") && latestSceneTime > projectile.getData("bossShotExpiresAt")) || (projectile.getData("companionShotExpiresAt") && latestSceneTime > projectile.getData("companionShotExpiresAt")))) {
           projectile.destroy();
         }
       });
@@ -4673,8 +4779,9 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         player.anims.stop();
         const elapsed = now - attackStartedAt;
         const frame = isXGod
-          ? elapsed < 60 ? (attackComboStep === 1 ? 4 : 5)
-            : elapsed < 155 ? [3, 0, 2][attackComboStep - 1] : 1
+          ? elapsed < 55 ? [5, 1, 5][attackComboStep - 1]
+          : elapsed < 155 ? [0, 3, 7][attackComboStep - 1]
+          : attackComboStep === 2 ? 5 : 1
           : attackComboStep - 1;
         player.setTexture(grabArt.key, frame).setOrigin(.5, grabArt.foot / grabArt.cell)
           .setAngle(0).setFlipX(meleeDirection < 0);
@@ -4986,7 +5093,14 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         if(hasFlameSword){
           const frame=elapsed<48?0:elapsed<104?1:elapsed<164?2:elapsed<226?3:elapsed<318?4:5;
           player.setTexture('xgod_side_scroll_fire_sword_attack_v1',frame);
-        }else player.setTexture(prefix+'attack',elapsed<140?0:elapsed<275?1:2);
+        }else{
+          const frame=elapsed<85?0:elapsed<215?1:2;
+          player.setTexture(prefix+'attack',frame);
+          if(!reducedHeroMotion.matches){
+            player.setAngle((frame===0?-2.2:frame===1?2.4:0)*facingDirection);
+            if(frame===0&&now<unarmedPunchStepUntil)lift=5;
+          }
+        }
       }else if(equipment.active==='blaster'&&!armCannon&&currentAimMode!=='forward'&&scene.textures.exists('runner_blaster-aim-up')){
         const shotAge = now - lastShotAt;
         const aimKey = currentAimMode==='up' ? 'runner_blaster-aim-up' : currentAimMode==='up-diag' ? 'runner_blaster-aim-up-diag' : 'runner_blaster-aim-down';
@@ -5165,12 +5279,16 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
       if (now < meleePoseUntil) return;
       if (isXGod) {
         player.setVelocityX(0);
-        movementLockedUntil = now + 145;
+        movementLockedUntil = now + 205;
+        unarmedPunchStepUntil = -9999;
       }
       attackComboStep = now - lastAttackInputAt > 820 ? 1 : attackComboStep % 3 + 1;
       lastAttackInputAt = lastAttackAt = attackStartedAt = now;
       meleePoseUntil = attackVisualUntil = now + 205;
       meleeDirection = facingDirection;
+      if (isXGod && !reducedHeroMotion.matches && isPlayerGrounded(player.body as Phaser.Physics.Arcade.Body)) {
+        showTurnSkidDust(scene, facingDirection);
+      }
       const combo = attackComboStep, direction = facingDirection, startedWith = equipment.active;
       const cast = ++pendingMeleeHit;
       playSfx('punchSwing', { pitch: combo === 2 ? .94 : 1.11 });

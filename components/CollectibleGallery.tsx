@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {CHARACTER_CONFIGS,CHARACTER_IDS} from '../characters';
 import {COLLECTIBLE_CARDS,cardArt,cardPoster,isHolidayCard,type CardId} from '../gameplay/collectibleCards';
 import {isChristmasAvailable} from '../gameplay/christmasEvent';
-import {rarityForValue} from '../gameplay/workshopCrates';
+import {cardRarity} from '../gameplay/workshopCrates';
 import './CollectibleGallery.css';
 
 export default function CollectibleGallery({owned,christmasAvailable=isChristmasAvailable()}:{owned:readonly CardId[];christmasAvailable?:boolean}){
@@ -21,7 +21,7 @@ export default function CollectibleGallery({owned,christmasAvailable=isChristmas
       <label className="collection-owned-filter"><input type="checkbox" checked={collectedOnly} onChange={event=>setCollectedOnly(event.target.checked)}/> Collected only</label>
     </div>
     <div className="collectible-grid">{visible.map(entry=>{
-      const has=owned.includes(entry.id),rarity=rarityForValue(entry.value);
+      const has=owned.includes(entry.id),rarity=cardRarity(entry);
       return <button type="button" key={entry.id} className={`collectible-card rarity-${rarity} ${has?'is-owned':'is-locked'}`} disabled={!has}
         aria-label={has?`View ${entry.name}`:`Locked: ${entry.name}`} data-card-id={entry.id} onClick={()=>setView(entry.id)}>
         <div className="collectible-art">{has?<img src={cardPoster(entry.id)} alt={entry.description} width={512} height={768} loading="lazy"/>:<div className="collectible-lock" aria-hidden="true"><span>?</span><small>{entry.series.toUpperCase()}</small></div>}
