@@ -74,19 +74,28 @@ const ControlsPreferenceCard: React.FC<ControlsPreferenceCardProps> = ({
       {showQuickReference && (
         <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-slate-300 pt-2 text-xs text-slate-700 sm:text-sm">
           <div>
-            <span className="font-bold text-slate-900">Move / Aim:</span> Arrows / WASD · Stick
+            <span className="font-bold text-slate-900">Move / 8-Way Aim:</span> Arrows / WASD · Stick
           </div>
           <div>
             <span className="font-bold text-slate-900">Jump / Slam:</span> Z / Up · A
           </div>
           <div>
-            <span className="font-bold text-slate-900">{chargeEnabled ? "Fire / Charge:" : "Primary attack:"}</span> Space / C · X / RT
+            <span className="font-bold text-slate-900">{chargeEnabled ? "Fire / Charge:" : "Primary Attack:"}</span> Space / C · X / RT
+          </div>
+          <div>
+            <span className="font-bold text-slate-900">Grab &amp; Throw:</span> Tap Attack 3× up close
           </div>
           <div>
             <span className="font-bold text-slate-900">Ink Grenade:</span> G / E · B / RB
           </div>
           <div>
+            <span className="font-bold text-slate-900">Doodle Slug Mech:</span> E (Board / Mortar / Eject)
+          </div>
+          <div>
             <span className="font-bold text-slate-900">Special:</span> X · Y / LB
+          </div>
+          <div>
+            <span className="font-bold text-slate-900">Underground:</span> ↓ / S on Street Grates
           </div>
           <div>
             <span className="font-bold text-slate-900">Ink Dash (X-God):</span> Shift / Q · LT

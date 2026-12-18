@@ -38,7 +38,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       floor: 480,
       minX: 5820,
       maxX: 6260,
-      hp: 68,
+      hp: 185,
       primaryColor: 0x64748b,
       accentColor: 0xf59e0b,
       weaponDrop: "fan",
@@ -54,7 +54,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       floor: 480,
       minX: 5500,
       maxX: 5980,
-      hp: 76,
+      hp: 215,
       primaryColor: 0x334155,
       accentColor: 0x34d399,
       weaponDrop: "homing",
@@ -70,7 +70,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       floor: 520,
       minX: 3920,
       maxX: 4580,
-      hp: 84,
+      hp: 245,
       primaryColor: 0x7c2d12,
       accentColor: 0xfb923c,
       weaponDrop: "rapid",
@@ -86,7 +86,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       floor: 520,
       minX: 5140,
       maxX: 5580,
-      hp: 90,
+      hp: 275,
       primaryColor: 0x365314,
       accentColor: 0xa3e635,
       weaponDrop: "homing",
@@ -102,7 +102,7 @@ export function miniBossForLevel(level: number): MiniBossPlan | null {
       floor: 520,
       minX: 3960,
       maxX: 4640,
-      hp: 102,
+      hp: 315,
       primaryColor: 0x3b0764,
       accentColor: 0xc084fc,
       weaponDrop: "fan",
@@ -215,6 +215,7 @@ export class MiniBossRuntime {
   private nextAttackAt = 0;
   private nextSmokeAt = 0;
   private flashUntil = 0;
+  private phaseArmorUntil = 0;
   private strobeUntil = 0;
   private strobeStartedAt = 0;
   private lastArmorHintAt = -9999;
@@ -266,10 +267,10 @@ export class MiniBossRuntime {
       .setDepth(20)
       .setVisible(false);
 
-    // Projectile hits on the war-machine (detects Mech AP Vulcan & Charged Shots vs small-arms)
-    scene.physics.add.overlap(host.projectiles, this.sprite, (projObj) => {
-      const proj = projObj as Phaser.Physics.Arcade.Sprite;
-      if (!proj.active || proj.getData("enemyProjectile") || this.defeated) return;
+    // Projectile hits on the war-machine (Sprite first, Group second so Phaser passes (boss, proj))
+    scene.physics.add.overlap(this.sprite, host.projectiles, (bossObj, projObj) => {
+      const proj = (projObj === this.sprite ? bossObj : projObj) as Phaser.Physics.Arcade.Sprite;
+      if (!proj || proj === this.sprite || !proj.active || proj.getData("enemyProjectile") || this.defeated) return;
       const dmg = Number(proj.getData("damage")) || 2;
       const charged = Boolean(proj.getData("chargedShot"));
       const mechVulcan = Boolean(proj.getData("mechVulcan"));
@@ -328,20 +329,26 @@ export class MiniBossRuntime {
     const armorIntact = this.phase === 1;
     let effective = amount;
 
-    if (armorIntact) {
+    if (now < this.phaseArmorUntil) {
+      effective = Math.max(0.5, amount * 0.25);
+    } else if (armorIntact) {
       if (source === "small") {
-        effective = Math.max(0.75, amount * 0.5);
+        effective = Math.max(0.5, amount * 0.35);
+      } else if (source === "ap") {
+        effective = amount * 0.85;
       } else if (source === "mortar") {
-        effective = amount * 1.5;
+        effective = amount * 1.2;
       } else if (source === "kamikaze") {
-        effective = amount * 1.8;
+        effective = amount * 1.5;
       } else if (source === "blast") {
-        effective = amount * 1.35;
+        effective = amount * 1.1;
       }
+    } else if (source === "small") {
+      effective = Math.max(0.6, amount * 0.85);
     } else if (source === "kamikaze") {
-      effective = amount * 1.45;
+      effective = amount * 1.35;
     } else if (source === "mortar") {
-      effective = amount * 1.25;
+      effective = amount * 1.15;
     }
 
     this.hp = Math.max(0, this.hp - effective);
@@ -377,11 +384,14 @@ export class MiniBossRuntime {
 
     if (this.phase === 1 && this.hp > 0 && this.hp <= this.maxHp * 0.5) {
       this.phase = 2;
+      this.phaseArmorUntil = now + 520;
+      this.nextAttackAt = Math.min(this.nextAttackAt, now + 550);
       playSfx("explosion", { volume: 0.8, pitch: 0.88 });
       this.host.onPopupCallout(this.sprite.x, this.sprite.y - 162, "ARMOR BREACHED! OVERDRIVE!", "#fb923c");
       if (this.host.cameraMotion() && !this.reducedMotion.matches) {
         this.scene.cameras.main.shake(190, 0.0075);
       }
+      this.fireOverdriveCounter(now);
     }
 
     if (this.hp <= 0) {
@@ -463,6 +473,31 @@ export class MiniBossRuntime {
     });
   }
 
+  private fireOverdriveCounter(now: number) {
+    if (!this.plan || !this.sprite || this.defeated) return;
+    const tuning = difficultyCombatTuning(this.host.difficulty);
+    const dir = this.host.player.x < this.sprite.x ? -1 : 1;
+    const muzzleX = this.sprite.x + dir * (this.spriteW * 0.4);
+    const muzzleY = this.sprite.y - this.spriteH * 0.62;
+    for (const [vxMul, vy] of [[1.0, -40], [1.18, -170], [0.88, -280]] as const) {
+      const shot = this.host.projectiles.create(
+        muzzleX,
+        muzzleY,
+        "ms_miniboss_shell"
+      ) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+      shot
+        .setDisplaySize(46, 28)
+        .setFlipX(dir < 0)
+        .setDepth(18)
+        .setData("enemyProjectile", true)
+        .setData("damage", 13)
+        .setData("bossShotExpiresAt", now + 2600);
+      shot.body.setAllowGravity(true).setGravityY(-320).setSize(shot.width * 0.65, shot.height * 0.65, true);
+      shot.setVelocity(dir * 420 * vxMul * tuning.projectileSpeedScale, vy);
+    }
+    playSfx("shipMissile", { volume: 0.58, pitch: 0.95 });
+  }
+
   private fireVolley(now: number) {
     if (!this.plan || !this.sprite) return;
     const tuning = difficultyCombatTuning(this.host.difficulty);
@@ -470,34 +505,45 @@ export class MiniBossRuntime {
     const muzzleX = this.sprite.x + dir * (this.spriteW * 0.44);
     const muzzleY = this.sprite.y - this.spriteH * 0.66;
 
-    if (this.pendingAttack === "salvo") {
-      // Heavy multi-round cannon salvo (2 staggered rounds in Phase 1, 3 fanned rounds in Phase 2!)
-      const count = this.phase === 2 ? 3 : 2;
+    const spawnSalvoBurst = (burstOffsetY: number, speedBonus: number) => {
+      if (!this.sprite?.active || this.defeated) return;
+      const curDir = this.host.player.x < this.sprite.x ? -1 : 1;
+      const mx = this.sprite.x + curDir * (this.spriteW * 0.44);
+      const my = this.sprite.y - this.spriteH * 0.66 + burstOffsetY;
+      const count = this.phase === 2 ? 3 : 3;
       for (let i = 0; i < count; i++) {
-        const speed = (375 + i * 65) * tuning.projectileSpeedScale;
-        const vy = count === 3 ? (i - 1) * 56 : i === 0 ? 0 : -44;
+        const speed = (410 + speedBonus + i * 68) * tuning.projectileSpeedScale;
+        const vy = (i - 1) * (this.phase === 2 ? 66 : 48);
         const shot = this.host.projectiles.create(
-          muzzleX,
-          muzzleY + i * 14,
+          mx,
+          my + i * 11,
           "ms_miniboss_shell"
         ) as Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
         shot
           .setDisplaySize(44, 26)
-          .setFlipX(dir < 0)
+          .setFlipX(curDir < 0)
           .setDepth(18)
           .setData("enemyProjectile", true)
           .setData("damage", 12)
-          .setData("bossShotExpiresAt", now + 2600);
+          .setData("bossShotExpiresAt", this.scene.time.now + 2600);
         shot.body.setAllowGravity(false).setSize(shot.width * 0.65, shot.height * 0.65, true);
-        shot.setVelocity(dir * speed, vy);
+        shot.setVelocity(curDir * speed, vy);
       }
       playSfx("explosion", { volume: 0.48, pitch: 1.2 });
+    };
+
+    if (this.pendingAttack === "salvo") {
+      // Heavy multi-round cannon salvo (3 fanned rounds in Phase 1, double-burst 3+2 in Phase 2!)
+      spawnSalvoBurst(0, 0);
+      if (this.phase === 2) {
+        this.scene.time.delayedCall(260, () => spawnSalvoBurst(-8, 45));
+      }
     } else if (this.pendingAttack === "mortar") {
-      // Cluster mortar rain (2 shells in Phase 1, 3 shells in Phase 2 to punish standing still!)
-      const shots = this.phase === 2 ? 3 : 2;
-      const spreads = shots === 3 ? [-120, 0, 125] : [-45, 95];
+      // Cluster mortar rain (3 shells in Phase 1, 4 shells in Phase 2 to punish standing still!)
+      const shots = this.phase === 2 ? 4 : 3;
+      const spreads = shots === 4 ? [-175, -55, 65, 185] : [-115, 10, 130];
       for (let i = 0; i < shots; i++) {
-        const dx = Phaser.Math.Clamp(this.host.player.x - muzzleX + spreads[i], -560, 560);
+        const dx = Phaser.Math.Clamp(this.host.player.x - muzzleX + spreads[i], -620, 620);
         const shot = this.host.projectiles.create(
           muzzleX,
           muzzleY - 12,
@@ -511,7 +557,7 @@ export class MiniBossRuntime {
           .setData("damage", 13)
           .setData("bossShotExpiresAt", now + 2800);
         shot.body.setAllowGravity(true).setGravityY(-310).setSize(shot.width * 0.65, shot.height * 0.65, true);
-        shot.setVelocity(dx * 0.96, -360 - i * 38);
+        shot.setVelocity(dx * 0.98, -370 - i * 32);
       }
       playSfx("shipMissile", { volume: 0.52, pitch: 0.88 });
     }
@@ -520,9 +566,11 @@ export class MiniBossRuntime {
   update(delta: number, now: number) {
     if (!this.plan || !this.sprite || !this.sprite.active || this.defeated) return;
     const dist = Math.abs(this.host.player.x - this.sprite.x);
-    if (!this.engaged && dist < 580) {
+    const yDist = Math.abs(this.host.player.y - this.plan.floor);
+    const onSamePlane = yDist < 260;
+    if (!this.engaged && dist < 460 && onSamePlane) {
       this.engaged = true;
-      this.nextAttackAt = now + 950;
+      this.nextAttackAt = now + 620;
       this.host.onPopupCallout(this.sprite.x, this.sprite.y - 154, `${this.plan.name}!`, "#fde047");
       playSfx("bossWarning", { volume: 0.5 });
     }
@@ -556,30 +604,30 @@ export class MiniBossRuntime {
     }
 
     this.tellGfx?.clear();
-    if (!this.engaged) return;
+    if (!this.engaged || !onSamePlane) return;
 
     // Face player
     const faceRight = this.host.player.x > this.sprite.x + 12;
     this.sprite.setFlipX(faceRight);
 
     const dt = delta / 1000;
-    const speed = this.phase === 2 ? 105 : 68;
+    const speed = this.phase === 2 ? 145 : 95;
     if (this.state === "patrol") {
       this.sprite.x += this.moveDir * speed * dt;
       if (this.sprite.x <= this.plan.minX) this.moveDir = 1;
       else if (this.sprite.x >= this.plan.maxX) this.moveDir = -1;
 
-      if (now >= this.nextAttackAt && dist < 680) {
+      if (now >= this.nextAttackAt && dist < 720) {
         this.attackIndex += 1;
-        if (this.phase === 2 && this.attackIndex % 3 === 0) {
+        if (this.phase === 2 && this.attackIndex % 2 === 0) {
           this.pendingAttack = "charge";
           this.chargeDir = faceRight ? 1 : -1;
-          this.stateUntil = now + 580;
+          this.stateUntil = now + 480;
           this.host.onPopupCallout(this.sprite.x, this.sprite.y - 156, "RAM CHARGE!", "#ef4444");
           playSfx("bossWarning", { volume: 0.45, pitch: 1.25 });
         } else {
           this.pendingAttack = this.attackIndex % 2 === 1 ? "salvo" : "mortar";
-          this.stateUntil = now + (this.phase === 2 ? 440 : 580);
+          this.stateUntil = now + (this.phase === 2 ? 360 : 480);
           playSfx("ventWarning", { volume: 0.35, pitch: 1.15 });
         }
         this.state = "tell";
@@ -614,19 +662,21 @@ export class MiniBossRuntime {
         } else {
           this.fireVolley(now);
           this.state = "patrol";
-          this.nextAttackAt = now + (this.phase === 2 ? 1150 : 1580);
+          this.nextAttackAt = now + (this.phase === 2 ? 860 : 1180);
         }
       }
     } else if (this.state === "charge") {
       // High-speed Phase 2 armored ram surge across the siege courtyard!
-      const chargeSpeed = 290;
+      const chargeSpeed = 360;
       const chargeMin = this.plan.minX - 180;
       const chargeMax = this.plan.maxX + 60;
       this.sprite.x = Phaser.Math.Clamp(this.sprite.x + this.chargeDir * chargeSpeed * dt, chargeMin, chargeMax);
       if (now >= this.stateUntil || this.sprite.x <= chargeMin + 4 || this.sprite.x >= chargeMax - 4) {
+        this.pendingAttack = "salvo";
+        this.fireVolley(now);
         this.state = "patrol";
         this.moveDir = -this.chargeDir;
-        this.nextAttackAt = now + 1150;
+        this.nextAttackAt = now + 900;
       }
     }
 

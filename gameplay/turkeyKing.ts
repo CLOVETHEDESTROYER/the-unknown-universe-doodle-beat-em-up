@@ -6,6 +6,7 @@ interface Hooks{
   player:Sprite;enemies:Phaser.Physics.Arcade.Group;projectiles:Phaser.Physics.Arcade.Group;
   facing:()=>number;canUse:()=>boolean;clearLine:(enemy:Sprite)=>boolean;
   damage:(enemy:Sprite,amount:number,projectile?:boolean)=>boolean;fired:()=>void;
+  melee?:(targets:Sprite[],amount:number,combo:number,facing:number)=>Sprite[];
   floorAt:(x:number)=>number|null;
 }
 export const TURKEY_KING={folder:'/characters/turkey-king-v3/',staffDamage:4,staffRange:145,staffCooldown:550,throwDamage:4,throwCooldown:850,throwSpeed:620};
@@ -22,6 +23,7 @@ export function loadTurkeyKingAssets(load:Phaser.Loader.LoaderPlugin){
 /** Native weapons share the campaign's ordinary damage/guard/projectile paths. */
 export class TurkeyKingCombat{
   private staffAt=-9999;private throwAt=-9999;private staffDone=true;private throwDone=true;
+  private staffCombo=0;
   private direction=1;private readyAt=0;private staffReadyAt=0;
   private lastClockAt=0;private resumed=false;
   private staffBufferedUntil=0;private throwBufferedUntil=0;
@@ -55,7 +57,7 @@ export class TurkeyKingCombat{
     if(!this.casting&&!this.swinging){
       if(special&&this.storm.start()){this.direction=this.hooks.facing();this.staffBufferedUntil=this.throwBufferedUntil=0;}
       else if(now<this.throwBufferedUntil&&now>=this.readyAt){this.staffBufferedUntil=this.throwBufferedUntil=0;this.throwAt=now;this.readyAt=now+TURKEY_KING.throwCooldown;this.throwDone=false;this.direction=this.hooks.facing();}
-      else if(now<this.staffBufferedUntil&&now>=this.staffReadyAt){this.staffBufferedUntil=0;this.staffAt=now;this.staffReadyAt=now+TURKEY_KING.staffCooldown;this.staffDone=false;this.direction=this.hooks.facing();this.staffSwings++;playSfx('swordSwing',{pitch:.75});}
+      else if(now<this.staffBufferedUntil&&now>=this.staffReadyAt){this.staffBufferedUntil=0;this.staffCombo=now-this.staffAt>1150?1:this.staffCombo%3+1;this.staffAt=now;this.staffReadyAt=now+TURKEY_KING.staffCooldown;this.staffDone=false;this.direction=this.hooks.facing();this.staffSwings++;playSfx('swordSwing',{pitch:this.staffCombo===3?.68:.75});}
     }
     if(!this.throwDone&&now-this.throwAt>=195){this.throwDone=true;this.throwTurkey();}
     if(!this.staffDone&&now-this.staffAt>=175){this.staffDone=true;this.strike();}
@@ -63,10 +65,16 @@ export class TurkeyKingCombat{
   private strike(){
     const p=this.hooks.player,d=this.direction;
     const rect=new Phaser.Geom.Rectangle(d>0?p.x-8:p.x-TURKEY_KING.staffRange+8,p.y-145,TURKEY_KING.staffRange,150);
+    const targets: Sprite[] = [];
     for(const enemy of this.hooks.enemies.getChildren() as Sprite[]){
       if(!enemy.active||!this.hooks.clearLine(enemy))continue;
       const b=enemy.body as Phaser.Physics.Arcade.Body;
-      if(Phaser.Geom.Intersects.RectangleToRectangle(rect,new Phaser.Geom.Rectangle(b.x,b.y,b.width,b.height))&&this.hooks.damage(enemy,TURKEY_KING.staffDamage))this.staffHits++;
+      if(Phaser.Geom.Intersects.RectangleToRectangle(rect,new Phaser.Geom.Rectangle(b.x,b.y,b.width,b.height)))targets.push(enemy);
+    }
+    if(this.hooks.melee){
+      this.staffHits+=this.hooks.melee(targets,TURKEY_KING.staffDamage,this.staffCombo,d).length;
+    }else{
+      for(const enemy of targets)if(this.hooks.damage(enemy,TURKEY_KING.staffDamage))this.staffHits++;
     }
   }
   private throwTurkey(){

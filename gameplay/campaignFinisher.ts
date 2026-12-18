@@ -24,6 +24,7 @@ export function finisherArt(hero: CharacterId) {
   if (hero === 'xgod') return { key: 'campaign_finisher_xgod', file: FOLDER + 'xgod-grapple.webp', cell: 288, foot: 274, height: 210 };
   if (hero === 'killer_kai') return { key: 'campaign_finisher_kai', file: FOLDER + 'kai.webp', cell: 384, foot: 350, height: 222 };
   if (hero === 'killer_klause') return { key: 'campaign_finisher_klause', file: FOLDER + 'klause.webp', cell: 640, foot: 600, height: 405 };
+  return { key: `campaign_finisher_${hero}`, file: `${FOLDER}${hero}.webp`, cell: 384, foot: 350, height: 222 };
 }
 
 export class CloseAttackInput {

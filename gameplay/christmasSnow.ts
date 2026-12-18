@@ -13,7 +13,8 @@ export class ChristmasSnow {
     for(let i=0;i<count;i++){
       const x=((i*.618%1)*width+Math.sin(this.elapsed*.3+i)*14+width)%width;
       const y=(i*97+this.elapsed*(16+i%5*4))%600;
-      this.art.fillCircle(x,y,1+i%3*.6);
+      const size=(1+i%3*.6)*2;
+      this.art.fillRect(x-size*.5,y-size*.5,size,size);
     }
   }
   destroy(){this.art.destroy();}

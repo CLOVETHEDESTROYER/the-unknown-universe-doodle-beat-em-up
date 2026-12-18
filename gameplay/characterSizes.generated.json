@@ -24,12 +24,14 @@
       "ember": 319,
       "storm": 346
     },
-    "textures": {},
+    "textures": {
+      "character_hurt": 268
+    },
     "special": 138,
     "victory": 164,
     "mobility": 170,
     "death": 305,
-    "flight": 275,
+    "flight": 305,
     "target": 160
   },
   "nico": {
@@ -42,12 +44,14 @@
       "ember": 280,
       "storm": 288
     },
-    "textures": {},
+    "textures": {
+      "character_hurt": 267
+    },
     "special": 150,
     "victory": 164,
     "mobility": 170,
     "death": 281,
-    "flight": 311,
+    "flight": 281,
     "target": 160
   },
   "ezra": {
@@ -59,12 +63,14 @@
       "ember": 327,
       "storm": 376
     },
-    "textures": {},
+    "textures": {
+      "character_hurt": 318
+    },
     "special": 149,
     "victory": 164,
     "mobility": 170,
     "death": 326,
-    "flight": 325,
+    "flight": 326,
     "target": 160
   },
   "teleportation_c": {
@@ -77,6 +83,7 @@
       "storm": 344
     },
     "textures": {
+      "character_hurt": 309,
       "character_walk": 292,
       "character_attack": 292,
       "teleportation_c_dash": 292,

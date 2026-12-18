@@ -81,8 +81,10 @@ try {
     `Expected hanging crush-crate drop, got ${JSON.stringify(afterCrush.setPieces)}`
   );
 
-  // 3. Sprint across 6-plank Collapsing Trestle Bridge (shifted +660 past l1-bridge-1: x=5600..5924, floor=438)
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(5575, 436));
+  // 3. Sprint across 6-plank Collapsing Trestle Bridge
+  const trestle = initial.setPieces.firstTrestle;
+  assert(trestle, `Expected collapsing trestle telemetry, got ${JSON.stringify(initial.setPieces)}`);
+  await page.evaluate((t) => window.__unknownPlatformerSetPlayerPosition(t.x - 10, t.y - 2), trestle);
   await page.waitForTimeout(80);
   await page.keyboard.down("ArrowRight");
   await page.waitForFunction(
@@ -150,12 +152,25 @@ try {
     `Expected captive ally rescue, got ${JSON.stringify(afterRescue.setPieces)}`
   );
 
-  // 4d. Engage & damage Iron Dozer MK-I mid-level War-Machine Mini-Boss (shifted +660: x=6780)
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(6580, 480));
+  // 4d. Engage & damage Iron Dozer MK-I mid-level War-Machine Mini-Boss
+  await page.evaluate((x) => window.__unknownPlatformerSetPlayerPosition(x - 240, 480), initial.miniBoss.x);
   await page.waitForTimeout(120);
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(60);
+  await page.keyboard.up("ArrowRight");
   await page.keyboard.down("Space");
-  await page.waitForTimeout(650);
+  await page.waitForFunction(
+    () => {
+      try {
+        const mb = JSON.parse(window.render_game_to_text()).miniBoss;
+        return Boolean(mb && mb.engaged && mb.hp < mb.maxHp);
+      } catch {
+        return false;
+      }
+    },
+    {},
+    { timeout: 3000 }
+  );
   await page.keyboard.up("Space");
   const afterMiniBossHit = await read();
   assert(
@@ -216,7 +231,10 @@ try {
   await page.keyboard.down("ArrowRight");
   await page.waitForTimeout(60);
   await page.keyboard.up("ArrowRight");
-  await page.keyboard.down("Space");
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Space", { delay: 60 });
+    await page.waitForTimeout(140);
+  }
   await page.waitForFunction(
     () => {
       try {
@@ -229,7 +247,6 @@ try {
     {},
     { timeout: 6000 }
   );
-  await page.keyboard.up("Space");
   const afterBarrel = await read();
   assert(
     afterBarrel.battlefield.barrelsExploded >= 1,
@@ -271,7 +288,10 @@ try {
     {},
     { timeout: 60000 }
   );
-  await page.evaluate(() => window.__unknownPlatformerSetPlayerPosition(3730, 480));
+  const bridgeState = await read();
+  const bridge = bridgeState.setPieces.firstBridge;
+  assert(bridge, `Expected drawbridge telemetry, got ${JSON.stringify(bridgeState.setPieces)}`);
+  await page.evaluate((b) => window.__unknownPlatformerSetPlayerPosition(b.bridgeX - 110, b.floor), bridge);
   await page.waitForTimeout(120);
   await page.keyboard.down("KeyW");
   await page.keyboard.down("ArrowRight");
@@ -287,18 +307,19 @@ try {
     afterBridge.setPieces.bridgesDropped >= 1,
     `Expected drawbridge drop, got ${JSON.stringify(afterBridge.setPieces)}`
   );
-  // Now sprint across the locked 860px twin-leaf drawbridge onto the far cliff (x >= 4700)
+  // Now sprint across the locked twin-leaf drawbridge onto the far cliff
+  const farCliffX = bridge.bridgeX + bridge.bridgeW + 20;
   await page.keyboard.down("ArrowRight");
   await page.waitForFunction(
-    () => {
+    (targetX) => {
       try {
         const s = JSON.parse(window.render_game_to_text());
-        return s.player?.x >= 4700 && s.player?.y <= 490;
+        return s.player?.x >= targetX && s.player?.y <= 490;
       } catch {
         return false;
       }
     },
-    {},
+    farCliffX,
     { timeout: 10000 }
   );
   await page.keyboard.up("ArrowRight");

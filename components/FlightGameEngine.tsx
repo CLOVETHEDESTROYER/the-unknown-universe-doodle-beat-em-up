@@ -113,7 +113,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     let weaponLabel:Phaser.GameObjects.Text,weaponIcon:Phaser.GameObjects.Image,weaponHud:Phaser.GameObjects.Graphics,speedLines:Phaser.GameObjects.Graphics;
     let comboBurst:Phaser.GameObjects.Image|null=null,comboText:Phaser.GameObjects.Text|null=null,goArrow:Phaser.GameObjects.Image|null=null;
     let flightCombo=0,flightComboUntil=0,flightGoUntil=0,lastKillCount=0,lastFinaleDefeated=false;
-    let atmosphere:Phaser.GameObjects.Graphics;
+    let atmosphere:Phaser.GameObjects.TileSprite;
     let drawOrbitScenery: ReturnType<typeof addOrbitParallaxScenery>;
     let buddyArt:Phaser.GameObjects.Sprite|undefined;
     let nextBuddyAssist=0;
@@ -688,10 +688,13 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
           this.load.multiatlas('flight_hero',ELYTRON_ART.folder+'locomotion.json',ELYTRON_ART.folder);
           this.load.multiatlas('flight_head',ELYTRON_ART.folder+'movement.json',ELYTRON_ART.folder);
         }else{
-        loadGameSheet(this.load, 'flight_hero',kai?'characters/killer-kai-v1/flight-run.webp':zgod?'characters/z-god-v1/hands-run.png':drawnXgod?`characters/xgod/drawn-v1/${initialStats.hasFlameSword?'sword':'blaster'}-run.png`:xgod?initialStats.hasFlameSword?'xgod_side_scroll_fire_sword_run_v1.png':'characters/xgod/motion-v2/blaster-run.png':`characters/${selectedCharacterId}/walk.png`,
-          {frameWidth:kai?384:zgod||drawnXgod?768:xgod?512:256,frameHeight:kai?256:zgod||xgod?512:360});
-        loadGameSheet(this.load, 'flight_head',kai?'characters/killer-kai-v1/flight-idle.webp':zgod?'characters/z-god-v1/hands-idle.png':drawnXgod?'characters/xgod/drawn-v1/idle.png':xgod?'characters/xgod/motion-v2/blaster-idle.png':`characters/${selectedCharacterId}/walk.png`,
-          {frameWidth:kai?384:zgod||drawnXgod?768:xgod?512:256,frameHeight:kai?256:zgod||xgod?512:360});
+        const isNico=selectedCharacterId==='nico';
+        const isPlayableV3=selectedCharacterId==='barrett'||selectedCharacterId==='ezra';
+        const isTeleport=selectedCharacterId==='teleportation_c';
+        loadGameSheet(this.load, 'flight_hero',kai?'characters/killer-kai-v1/flight-run.webp':zgod?'characters/z-god-v1/hands-run.png':drawnXgod?`characters/xgod/drawn-v1/${initialStats.hasFlameSword?'sword':'blaster'}-run.png`:xgod?initialStats.hasFlameSword?'xgod_side_scroll_fire_sword_run_v1.png':'characters/xgod/motion-v2/blaster-run.png':isNico?'characters/equipment-v4/nico-hands-run.png':isPlayableV3?`characters/playable-v3/${selectedCharacterId}-run.png`:`characters/${selectedCharacterId}/walk.png`,
+          {frameWidth:kai?384:zgod||drawnXgod||isNico?768:isPlayableV3?640:xgod?512:256,frameHeight:kai?256:zgod||xgod||isNico||isPlayableV3?512:360});
+        loadGameSheet(this.load, 'flight_head',kai?'characters/killer-kai-v1/flight-idle.webp':zgod?'characters/z-god-v1/hands-idle.png':drawnXgod?'characters/xgod/drawn-v1/idle.png':xgod?'characters/xgod/motion-v2/blaster-idle.png':isNico?'characters/equipment-v4/nico-hands-idle.png':(isPlayableV3||isTeleport)?`characters/playable-v3/${selectedCharacterId}-idle.png`:`characters/${selectedCharacterId}/walk.png`,
+          {frameWidth:kai?384:zgod||drawnXgod||isNico?768:isPlayableV3||isTeleport?640:xgod?512:256,frameHeight:kai?256:zgod||xgod||isNico||isPlayableV3||isTeleport?512:360});
         }
       },create(this:Phaser.Scene){
         makeKaiArtAnimations(this);
@@ -728,16 +731,21 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         if(shadow)pilot.setCrop(180,70,160,150).setScale(.21).setPosition(12,-6);
         if(elytron)pilot.setCrop(225,105,190,180).setScale(.17).setPosition(12,-6);
         if(turkeyKing)pilot.setCrop(klause?265:230,klause?175:130,klause?150:170,klause?155:160).setScale(klause?.21:.19).setPosition(12,-6);
+        if(selectedCharacterId==='barrett')pilot.setCrop(215,165,210,175).setScale(.15).setPosition(12,-6);
+        if(selectedCharacterId==='ezra')pilot.setCrop(220,145,200,175).setScale(.15).setPosition(12,-6);
+        if(selectedCharacterId==='nico')pilot.setCrop(280,185,200,170).setScale(.15).setPosition(12,-6);
+        if(selectedCharacterId==='teleportation_c')pilot.setCrop(235,175,170,165).setScale(.15).setPosition(12,-6);
         const glass=this.add.ellipse(15,-11,54,23,0x92d4ef,.15);
         ship=this.add.container(state.x,state.y,[exhaust,shipHull,pilot,glass]).setDepth(15);
-        walker=this.add.sprite(120,492,'flight_hero',0).setOrigin(.5,(zgod||xgod||kai)?0.9375:1).setScale(kai?.782:xgod?.34:.39).setDepth(16);
+        const modernFlightWalk=selectedCharacterId==='barrett'||selectedCharacterId==='ezra'||selectedCharacterId==='nico';
+        walker=this.add.sprite(120,492,'flight_hero',0).setOrigin(.5,(zgod||xgod||kai||modernFlightWalk)?0.9375:1).setScale(kai?.782:xgod?.34:.39).setDepth(16);
         if(shadow)walker.setOrigin(.5,352/384).setScale(SHADOW_ART.scale);
         if(elytron)walker.setOrigin(.5,ELYTRON_ART.baseline/ELYTRON_ART.height).setScale(ELYTRON_ART.scale);
         this.anims.create({key:'flight_board_walk',frames:elytron||shadow||frostXgod?this.anims.generateFrameNames('flight_hero',{start:0,end:7}):this.anims.generateFrameNumbers('flight_hero'),frameRate:12,repeat:-1});
         sizeCharacter(walker,selectedCharacterId,'flight');
         if(frostXgod)walker.setScale(characterScale('xgod','hero_frost_run'));
         if(turkeyKing)walker.setOrigin(.5,600/640);
-        if(!turkeyKing&&!xgod&&!zgod&&!kai&&!shadow&&!elytron)walker.setOrigin(.5,344/360);
+        if(!turkeyKing&&!xgod&&!zgod&&!kai&&!shadow&&!elytron&&!modernFlightWalk)walker.setOrigin(.5,344/360);
         walker.play('flight_board_walk');
         flightVictory=new HeroCelebration(this,selectedCharacterId);
         const textStyle={fontFamily:'Gochi Hand, sans-serif',fontSize:'28px',color:'#fff1cd',stroke:'#19182e',strokeThickness:5};

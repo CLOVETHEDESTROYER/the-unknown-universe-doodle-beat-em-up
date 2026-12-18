@@ -17,7 +17,7 @@ function grain(seed: number) {
 export function drawTerrainDetail(art: Phaser.GameObjects.Graphics, rect: { x: number; y: number; w: number; h: number }, level: number) {
   const { ink, mineral } = TERRAIN_PALETTES[level];
   const { x, y, w, h } = rect;
-  for (let offset = 12; offset < w - 10; offset += 42) {
+  for (let offset = 16; offset < w - 12; offset += 84) {
     const variation = grain(x + y + offset);
     const px = x + offset + variation * 8;
     const seamY = y + 12 + variation * 12;
@@ -26,10 +26,7 @@ export function drawTerrainDetail(art: Phaser.GameObjects.Graphics, rect: { x: n
     art.lineStyle(2, mineral, .32).lineBetween(px + 11, seamY + 8, px + 20, seamY + 5);
     if (h <= 56 && variation > .32) {
       const edge = y + h - 2;
-      art.fillStyle(ink, .48).fillPoints([
-        { x: px - 7, y: edge }, { x: px + 15, y: edge },
-        { x: px + 9, y: edge + 4 + variation * 4 }, { x: px + 1, y: edge + 5 },
-      ], true);
+      art.fillStyle(ink, .48).fillRect(px - 5, edge, 18, 4 + variation * 3);
     } else if (h > 56 && variation > .36) {
       const py = y + 30 + grain(x + offset * 5) * Math.min(h - 38, 54);
       art.lineStyle(2, ink, .26).lineBetween(px, py, px + 12, py + 6)
@@ -38,19 +35,24 @@ export function drawTerrainDetail(art: Phaser.GameObjects.Graphics, rect: { x: n
   }
 }
 
-/** Distant stipple and haze sit behind actors and scroll with the landscape. */
+/** Distant stipple and haze baked once into a reusable TileSprite (zero per-frame earcut). */
 export function addBackdropDetail(scene: Phaser.Scene, level: number, span: number) {
   const { haze } = TERRAIN_PALETTES[level];
-  const art = scene.add.graphics().setScrollFactor(.44, 0).setDepth(-16);
-  for (let x = 0; x < span; x += 69) {
-    const px = x + grain(x + level) * 42;
-    const py = 215 + grain(x + level * 31) * 285;
-    art.fillStyle(haze, .13).fillCircle(px, py, 1 + grain(x + 32) * 2.5);
-    if (grain(x + 12) > .42) {
-      art.fillStyle(haze, .025).fillEllipse(px, py + 30, 135 + grain(x + 8) * 230, 12 + grain(x + 16) * 28);
+  const key = `backdrop_stipple_l${level}`;
+  if (!scene.textures.exists(key)) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    for (let x = 0; x < 512; x += 64) {
+      const px = (x + grain(x + level) * 40) % 512;
+      const py = 12 + grain(x + level * 31) * 224;
+      g.fillStyle(haze, .13).fillCircle(px, py, 1 + grain(x + 32) * 2.5);
+      if (grain(x + 12) > .42) {
+        g.fillStyle(haze, .025).fillEllipse(px, py + 20, 120 + grain(x + 8) * 160, 10 + grain(x + 16) * 18);
+      }
     }
+    g.generateTexture(key, 512, 256);
+    g.destroy();
   }
-  return art;
+  return scene.add.tileSprite(0, 200, span, 320, key).setTileScale(1, 320 / 256).setOrigin(0, 0).setScrollFactor(.44, 0).setDepth(-16);
 }
 
 /**
@@ -65,8 +67,8 @@ export function addTerrainTiles(
   const source = scene.textures.getFrame(key, frame);
   const repeatWidth = source.width * scaleX;
   const repeatHeight = source.height * scaleY;
-  const patternWidth = Math.max(1, Math.min(512, Math.ceil(repeatWidth)));
-  const patternHeight = Math.max(1, Math.min(512, Math.ceil(repeatHeight)));
+  const patternWidth = Math.min(512, Phaser.Math.Pow2.GetNext(Math.max(16, Math.ceil(repeatWidth))));
+  const patternHeight = Math.min(512, Phaser.Math.Pow2.GetNext(Math.max(16, Math.ceil(repeatHeight))));
   const patternKey = `terrain:${JSON.stringify([key, frame, patternWidth, patternHeight])}`;
 
   if (!scene.textures.exists(patternKey)) {

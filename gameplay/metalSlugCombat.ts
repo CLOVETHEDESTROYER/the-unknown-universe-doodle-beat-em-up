@@ -82,7 +82,7 @@ export function difficultyCombatTuning(difficulty: DifficultyMode): DifficultyCo
   };
 }
 
-export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
+export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin, heroId?: string) {
   loader.image("ms_ammo_crate", "metal-slug-v1/ammo-crate.webp");
   loader.image("ms_grenade", "metal-slug-v1/grenade.webp");
   loader.image("ms_medkit", "metal-slug-v1/medkit.webp");
@@ -108,7 +108,11 @@ export function loadMetalSlugAssets(loader: Phaser.Loader.LoaderPlugin) {
   loader.image("ms_miniboss_shell", "metal-slug-v1/miniboss-shell.webp");
   loader.image("ms_doodle_slug_idle", "metal-slug-v1/doodle-slug-idle.webp");
   loader.image("ms_doodle_slug_piloted", "metal-slug-v1/doodle-slug-piloted.webp?v=2");
-  loader.image("ms_doodle_slug_piloted_kai", "metal-slug-v1/doodle-slug-piloted-kai.webp?v=2");
+  if (!heroId || heroId === "killer_kai") {
+    loader.image("ms_doodle_slug_piloted_kai", "metal-slug-v1/doodle-slug-piloted-kai.webp?v=2");
+  } else if (heroId !== "xgod") {
+    loader.image(`ms_doodle_slug_piloted_${heroId}`, `metal-slug-v1/doodle-slug-piloted-${heroId}.webp`);
+  }
   loader.image("ms_doodle_slug_mortar", "metal-slug-v1/doodle-slug-mortar.webp");
   loader.image("ms_doodle_slug_wreck", "metal-slug-v1/doodle-slug-wreck.webp");
 }

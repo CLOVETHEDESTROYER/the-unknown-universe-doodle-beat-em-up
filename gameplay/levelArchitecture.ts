@@ -348,8 +348,8 @@ export function drawPlatformArchitecture(
         }
       } else {
         for (let sx = x + 12; sx < x + w - 26; sx += 26) {
-          railGfx.fillStyle(0xb99d73, 0.92).fillRoundedRect(sx, y - 13, 24, 13, 6);
-          railGfx.lineStyle(2.5, p.ink, 0.9).strokeRoundedRect(sx, y - 13, 24, 13, 6);
+          railGfx.fillStyle(0xb99d73, 0.92).fillRect(sx, y - 13, 24, 13);
+          railGfx.lineStyle(2.5, p.ink, 0.9).strokeRect(sx, y - 13, 24, 13);
         }
       }
     }

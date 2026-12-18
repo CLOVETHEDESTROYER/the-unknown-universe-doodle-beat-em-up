@@ -37,6 +37,7 @@ export interface DoodleSlugHost {
   platforms: Phaser.Physics.Arcade.StaticGroup;
   isXGod: boolean;
   isKai?: boolean;
+  heroId?: string;
   isMiniBossDefeated?: () => boolean;
   cameraMotion: () => boolean;
   onDamageEnemy: (enemy: Phaser.Physics.Arcade.Sprite, damage: number, isBlast: boolean) => boolean;
@@ -119,8 +120,8 @@ export class DoodleSlugRuntime {
   private destroyed = false;
   private hull = 3;
   private readonly maxHull = 3;
-  private mortarsLeft = 6;
-  private readonly maxMortars = 6;
+  private mortarsLeft = 8;
+  private readonly maxMortars = 8;
   private coreBurnoutAt: number | null = null;
   private facing = 1;
   private lastVulcanAt = -9999;
@@ -215,10 +216,13 @@ export class DoodleSlugRuntime {
     this.boardGraceUntil = now + 360;
     this.host.player.setVisible(false);
 
+    const dedicatedHeroKey = this.host.heroId ? `ms_doodle_slug_piloted_${this.host.heroId}` : "";
     if (this.host.isXGod) {
       this.sprite.setTexture("ms_doodle_slug_piloted").setDisplaySize(156, 134).setDepth(15);
     } else if (this.host.isKai && this.scene.textures.exists("ms_doodle_slug_piloted_kai")) {
       this.sprite.setTexture("ms_doodle_slug_piloted_kai").setDisplaySize(156, 132).setDepth(15);
+    } else if (dedicatedHeroKey && this.scene.textures.exists(dedicatedHeroKey)) {
+      this.sprite.setTexture(dedicatedHeroKey).setDisplaySize(156, 134).setDepth(15);
     } else {
       // Dynamic cockpit portrait for any other playable character!
       this.sprite.setTexture("ms_doodle_slug_idle").setDisplaySize(152, 124).setDepth(15);

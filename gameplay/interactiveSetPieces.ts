@@ -1451,6 +1451,17 @@ export class InteractiveSetPiecesRuntime {
       gatesBreached: this.gatesBreached,
       collapsingPlanksTotal: this.collapsingSegments.length,
       planksCollapsed: this.planksCollapsed,
+      firstTrestle: this.collapsingSegments[0]?.sprite
+        ? { x: Math.round(this.collapsingSegments[0].sprite.x), y: Math.round(this.collapsingSegments[0].sprite.y) }
+        : null,
+      firstBridge: this.drawbridges[0]
+        ? {
+            winchX: Math.round(this.drawbridges[0].plan.switchX),
+            bridgeX: Math.round(this.drawbridges[0].plan.bridgeX),
+            bridgeW: Math.round(this.drawbridges[0].plan.width),
+            floor: Math.round(this.drawbridges[0].plan.floor)
+          }
+        : null,
       ...this.captives.read()
     };
   }
