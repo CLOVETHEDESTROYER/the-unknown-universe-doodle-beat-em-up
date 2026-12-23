@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "name": "unknownuniverse.zip",
+  "items": [
+    "UnknownUniverse.sh",
+    "unknownuniverse/"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "The Unknown Universe",
+    "porter": "Unknown Universe Team",
+    "desc": "Hand-drawn 6-chapter doodle beat 'em up & space shooter featuring 11 playable heroes, boss fights, persistent S/A/B/C stage ranks, and 100% Level Item Sweep achievements. Built natively for RG28XX 640x480 at 60 FPS!",
+    "inst": "Requires PortMaster's love_11.5 runtime. Copy UnknownUniverse.sh and the unknownuniverse/ folder into /userdata/roms/ports/ on your Knulli SD card.",
+    "genres": [
+      "action",
+      "platformer"
+    ],
+    "image": "cover.png",
+    "rtr": true,
+    "runtime": "love_11.5.squashfs",
+    "reqs": [
+      "!lowres"
+    ],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}

@@ -3,6 +3,100 @@ import type { FighterVfxEvent } from './fighterEngine';
 const LANTERNS = [[.107, .348], [.195, .397], [.339, .398], [.451, .42], [.572, .427], [.681, .395], [.812, .392], [.899, .354]];
 const SKYLINE = [[0, 0], [.125, 0], [.221, .188], [.309, .324], [.46, .383], [.60, .389], [.675, .304], [.8, .132], [.884, 0], [1, 0]];
 
+export function drawFurnaceAtmosphere(
+  ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number,
+  tick: number, cameraX: number, reduced: boolean,
+): void {
+  const seconds = reduced ? 0 : tick / 60;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width, height);
+  // Warm molten underglow along the floor
+  const glow = ctx.createLinearGradient(0, .62, 0, 1);
+  glow.addColorStop(0, 'rgba(255, 110, 30, 0)');
+  glow.addColorStop(.65, `rgba(255, 98, 24, ${.16 + .04 * Math.sin(seconds * 2.4)})`);
+  glow.addColorStop(1, 'rgba(255, 170, 50, .34)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, .62, 1, .38);
+  if (!reduced) {
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * .117 + Math.sin(seconds * 1.4 + i * 2.3) * .025 - cameraX * .02) % 1 + 1) % 1;
+      const py = 1.04 - ((seconds * (.12 + (i % 4) * .045) + i * .19) % 1.08);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 210, 90, .82)' : 'rgba(255, 110, 35, .74)';
+      ctx.beginPath();
+      ctx.arc(px, py, .0024 + (i % 3) * .001, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function drawGraveyardAtmosphere(
+  ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number,
+  tick: number, cameraX: number, reduced: boolean,
+): void {
+  const seconds = reduced ? 0 : tick / 60;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width, height);
+  // Drifting cool spectral floor mist
+  for (let i = 0; i < 4; i++) {
+    const cx = ((.15 + i * .28 + seconds * (.012 + i * .003) - cameraX * .02) % 1.3) - .15;
+    const cy = .82 + (i % 2) * .04;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, .22);
+    const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, .24);
+    mist.addColorStop(0, 'rgba(148, 226, 213, .22)');
+    mist.addColorStop(1, 'rgba(148, 226, 213, 0)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(-.24, -.24, .48, .48);
+    ctx.restore();
+  }
+  if (!reduced) {
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 10; i++) {
+      const px = ((i * .163 + Math.sin(seconds * .9 + i) * .03 - cameraX * .018) % 1 + 1) % 1;
+      const py = .35 + (i % 5) * .11 + Math.cos(seconds * 1.4 + i * 1.7) * .025;
+      ctx.fillStyle = 'rgba(167, 243, 208, .65)';
+      ctx.beginPath();
+      ctx.arc(px, py, .0032, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function drawDreadAtmosphere(
+  ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number,
+  tick: number, cameraX: number, reduced: boolean,
+): void {
+  const seconds = reduced ? 0 : tick / 60;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width, height);
+  ctx.globalCompositeOperation = 'screen';
+  const pulse = .18 + .07 * Math.sin(seconds * 2.1);
+  const rift = ctx.createRadialGradient(.5 - cameraX * .012, .34, .02, .5 - cameraX * .012, .34, .34);
+  rift.addColorStop(0, `rgba(192, 132, 252, ${pulse})`);
+  rift.addColorStop(.55, `rgba(99, 102, 241, ${pulse * .45})`);
+  rift.addColorStop(1, 'rgba(99, 102, 241, 0)');
+  ctx.fillStyle = rift;
+  ctx.fillRect(.12, 0, .76, .72);
+  if (!reduced) {
+    for (let i = 0; i < 14; i++) {
+      const px = ((i * .141 + seconds * .022 - cameraX * .024) % 1 + 1) % 1;
+      const py = .18 + (i % 6) * .11 + Math.sin(seconds * 2.2 + i) * .02;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(216, 180, 254, .75)' : 'rgba(56, 189, 248, .68)';
+      ctx.beginPath();
+      ctx.arc(px, py, .0028, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 export function drawRooftopAtmosphere(
   ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number,
   tick: number, cameraX: number, reduced: boolean,

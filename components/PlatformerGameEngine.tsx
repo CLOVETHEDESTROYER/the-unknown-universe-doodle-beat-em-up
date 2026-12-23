@@ -467,6 +467,8 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         const [x, y] = id.split(',').map(Number);
         return `${expandGroundX(currentLevel, x)},${y}`;
       }) : []);
+    const stageGemIds = new Set<string>();
+    let fullSweepAnnounced = false;
     let currentKills = initialMonstersDefeated;
     let checkpoint = { x: level.spawn.x, y: getPlatformStandY(level.spawn.x) ?? level.spawn.y };
     let checkpointIndex = -1;
@@ -617,14 +619,27 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
         selectedCharacterId,
         characterPowerUnlocked,
         equipment:{...equipment,unlocked:[...equipment.unlocked]},
-        stageMetrics:{
-          captivesRescued:setPieces?.read().captivesRescued??0,
-          captivesTotal:setPieces?.read().captivesTotal??0,
-          maxCombo:battlefield?.read().maxCombo??0,
-          structuresDestroyed:(setPieces?.read().towersDestroyed??0)+(setPieces?.read().gatesBreached??0),
-          miniBossDefeated:Boolean(miniBoss?.read()?.defeated),
-          deaths:stageDeaths
-        },
+        stageMetrics:(() => {
+          const crateIds = cratePlans.map((c) => c.id);
+          const collectedCrates = crateIds.filter((id) => supplyCrateState.collected.includes(id)).length;
+          const collectedStageGems = [...stageGemIds].filter((id) => collectedGems.has(id)).length;
+          const itemsTotal = stageGemIds.size + crateIds.length;
+          const itemsCollected = collectedStageGems + collectedCrates;
+          if (!fullSweepAnnounced && itemsTotal > 0 && itemsCollected >= itemsTotal) {
+            fullSweepAnnounced = true;
+            playSfx('powerup', { pitch: 1.25 });
+          }
+          return {
+            captivesRescued:setPieces?.read().captivesRescued??0,
+            captivesTotal:setPieces?.read().captivesTotal??0,
+            maxCombo:battlefield?.read().maxCombo??0,
+            structuresDestroyed:(setPieces?.read().towersDestroyed??0)+(setPieces?.read().gatesBreached??0),
+            miniBossDefeated:Boolean(miniBoss?.read()?.defeated),
+            deaths:stageDeaths,
+            itemsCollected,
+            itemsTotal,
+          };
+        })(),
         ...extra
       });
     };
@@ -3048,6 +3063,7 @@ const PlatformerGameEngine: React.FC<PlatformerGameEngineProps> = ({
 
     function addPickup(scene: Phaser.Scene, pickup: PickupPlan) {
       const gemId=`${pickup.x},${pickup.y}`;
+      if(pickup.kind==='coin')stageGemIds.add(gemId);
       if(pickup.kind==='coin'&&collectedGems.has(gemId))return;
       if(isNativeHero&&!['coin','heart','rush_star'].includes(pickup.kind))return;
       if((pickup.kind==='power'&&!pickup.requiresBossDefeat)||['blaster','sword','frost','ember','storm'].includes(pickup.kind))return;

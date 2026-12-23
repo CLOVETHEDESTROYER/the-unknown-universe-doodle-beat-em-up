@@ -22,6 +22,20 @@ const STYLES: Record<FighterId, FinishStyle> = {
     poses: [[.10, 'tatsu_2'], [.22, 'tatsu_3'], [.34, 'tatsu_4'], [.51, 'heavy'], [.68, 'crouch']] },
   zgod: { ink: '#bb3b9e', light: '#ff7acc', edge: '#ffecaa', shadow: '#30143f', dim: .49,
     poses: [[.09, 'kick'], [.19, 'heavy'], [.29, 'kick'], [.46, 'air_kick'], [.62, 'shoryuken_apex']] },
+  ezra: { ink: '#b91c1c', light: '#f97316', edge: '#fef08a', shadow: '#270c08', dim: .56,
+    poses: [[.24, 'shoryuken_apex'], [.48, 'shoryuken_launch'], [.68, 'heavy']] },
+  elytron: { ink: '#ca8a04', light: '#facc15', edge: '#e0f2fe', shadow: '#0d192e', dim: .58,
+    poses: [[.12, 'tatsu_1'], [.24, 'tatsu_2'], [.36, 'tatsu_3'], [.52, 'tatsu_4'], [.68, 'victory']] },
+  teleportation_c: { ink: '#6b21a8', light: '#a855f7', edge: '#f5d0fe', shadow: '#160926', dim: .58,
+    poses: [[.28, 'hadouken_release'], [.52, 'tatsu_2'], [.7, 'idle_1']] },
+  shadow_kid: { ink: '#4c1d95', light: '#c084fc', edge: '#e0e7ff', shadow: '#0d071d', dim: .62,
+    poses: [[.30, 'hadouken_release'], [.54, 'hadouken_charge'], [.72, 'victory']] },
+  turkey_king: { ink: '#b45309', light: '#f59e0b', edge: '#fef3c7', shadow: '#261306', dim: .52,
+    poses: [[.22, 'shoryuken_apex'], [.46, 'heavy'], [.66, 'victory']] },
+  killer_klause: { ink: '#991b1b', light: '#ef4444', edge: '#fef08a', shadow: '#24090c', dim: .55,
+    poses: [[.28, 'hadouken_release'], [.52, 'heavy'], [.70, 'victory']] },
+  void_regent: { ink: '#581c87', light: '#a855f7', edge: '#fde047', shadow: '#0d051a', dim: .66,
+    poses: [[.30, 'hadouken_release'], [.56, 'shoryuken_apex'], [.74, 'victory']] },
 };
 
 type FinishView = {
@@ -275,7 +289,20 @@ function starlight({ ctx, age, style, fade }: FinishArt) {
   }
 }
 
-const ART = { xgod: flame, killer_kai: plasma, nico: sonic, barrett: lightning, zgod: starlight };
+const ART: Record<FighterId, (art: FinishArt) => void> = {
+  xgod: flame,
+  killer_kai: plasma,
+  nico: sonic,
+  barrett: lightning,
+  zgod: starlight,
+  ezra: flame,
+  elytron: lightning,
+  teleportation_c: plasma,
+  shadow_kid: starlight,
+  turkey_king: sonic,
+  killer_klause: flame,
+  void_regent: plasma,
+};
 
 export function drawSuperFinish(ctx: CanvasRenderingContext2D, view: FinishView): number {
   const { id, age, hitX, hitY, sourceX, groundY, direction, unit, width, height, reduced } = view;

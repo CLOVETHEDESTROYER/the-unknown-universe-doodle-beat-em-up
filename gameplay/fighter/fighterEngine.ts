@@ -24,6 +24,7 @@ export interface FighterInput {
   hk: boolean;
   special: boolean;
   superBtn: boolean;
+  block?: boolean;
 }
 
 export const EMPTY_INPUT: FighterInput = {
@@ -36,6 +37,7 @@ export const EMPTY_INPUT: FighterInput = {
   hk: false,
   special: false,
   superBtn: false,
+  block: false,
 };
 
 export type FighterActionState =
@@ -192,6 +194,13 @@ export interface FighterActor {
   moveHitsDealt: number;
   moveConnected: boolean;
   moveProjectileSpawned: boolean;
+  moveInstanceId: number;
+  lastHitMoveInstanceId: number;
+  juggleCount: number;
+  juggleLocked: boolean;
+  touchedFloorInKnockdown: boolean;
+  guardHoldFrames: number;
+  isManualGuarding: boolean;
   throwDir: 1 | -1;
   stunFrames: number;
   knockdownBounces: number;
@@ -201,6 +210,8 @@ export interface FighterActor {
   comboTimer: number;
   roundWins: number;
   lastInput: FighterInput;
+  /** 6-frame arcade input buffer timestamps (in match ticks) for crisp wakeup/recovery/cancel inputs. */
+  inputBuffer: { lp: number; hp: number; hk: number; special: number; superBtn: number };
   /** Recent relative direction codes (numpad notation: 1..9) for classic SF motion detection! */
   dirHistory: { dir: number; tick: number }[];
   lastFwdTapTick: number;
@@ -294,6 +305,13 @@ function createActor(slot: 0 | 1, fighterId: FighterId, roundWins = 0, superMete
     moveHitsDealt: 0,
     moveConnected: false,
     moveProjectileSpawned: false,
+    moveInstanceId: 0,
+    lastHitMoveInstanceId: -1,
+    juggleCount: 0,
+    juggleLocked: false,
+    touchedFloorInKnockdown: false,
+    guardHoldFrames: 0,
+    isManualGuarding: false,
     throwDir: slot === 0 ? 1 : -1,
     stunFrames: 0,
     knockdownBounces: 0,
@@ -303,6 +321,7 @@ function createActor(slot: 0 | 1, fighterId: FighterId, roundWins = 0, superMete
     comboTimer: 0,
     roundWins,
     lastInput: { ...EMPTY_INPUT },
+    inputBuffer: { lp: -99, hp: -99, hk: -99, special: -99, superBtn: -99 },
     dirHistory: [],
     lastFwdTapTick: -99,
     lastBackTapTick: -99,
@@ -465,20 +484,22 @@ export function getActiveHitbox(actor: FighterActor, move: FighterMoveDef): Rect
 function getFighterVoiceId(
   fighterId: FighterId,
   kind: 'fireball' | 'uppercut' | 'spinkick' | 'super' | 'ko',
-): FighterVoiceId {
+): FighterVoiceId | null {
+  if (fighterId === 'xgod') return `xgod_${kind}`;
   if (fighterId === 'killer_kai') return `kai_${kind}`;
   if (fighterId === 'nico') return `nico_${kind}`;
   if (fighterId === 'barrett') return `barrett_${kind}`;
   if (fighterId === 'zgod') return `zgod_${kind}`;
-  return `xgod_${kind}`;
+  return null;
 }
 
-function getFighterWinVoiceId(fighterId: FighterId): FighterVoiceId {
+function getFighterWinVoiceId(fighterId: FighterId): FighterVoiceId | null {
+  if (fighterId === 'xgod') return 'xgod_wins';
   if (fighterId === 'killer_kai') return 'killer_kai_wins';
   if (fighterId === 'nico') return 'nico_wins';
   if (fighterId === 'barrett') return 'barrett_wins';
   if (fighterId === 'zgod') return 'zgod_wins';
-  return 'xgod_wins';
+  return null;
 }
 
 function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId): void {
@@ -501,11 +522,14 @@ function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId
     state.rumbleQueue.push({ slot: actor.slot, kind: 'super' });
     actor.lastVoiceTick = state.tick;
     actor.lastVoiceMove = moveId;
-    state.voiceQueue.push({
-      id: getFighterVoiceId(actor.fighterId, 'super'),
-      channel: voiceChan,
-      echo: true,
-    });
+    const superVoice = getFighterVoiceId(actor.fighterId, 'super');
+    if (superVoice) {
+      state.voiceQueue.push({
+        id: superVoice,
+        channel: voiceChan,
+        echo: true,
+      });
+    }
     pushVfx(state, {
       kind: 'super_flash',
       x: actor.x,
@@ -520,20 +544,16 @@ function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId
     if (canShoutSpecial) {
       actor.lastVoiceTick = state.tick;
       actor.lastVoiceMove = moveId;
-      state.voiceQueue.push({
-        id: getFighterVoiceId(actor.fighterId, 'fireball'),
-        channel: voiceChan,
-      });
+      const vId = getFighterVoiceId(actor.fighterId, 'fireball');
+      if (vId) state.voiceQueue.push({ id: vId, channel: voiceChan });
     }
   } else if (moveId === 'uppercut') {
     state.audioQueue.push('uppercut');
     if (canShoutSpecial) {
       actor.lastVoiceTick = state.tick;
       actor.lastVoiceMove = moveId;
-      state.voiceQueue.push({
-        id: getFighterVoiceId(actor.fighterId, 'uppercut'),
-        channel: voiceChan,
-      });
+      const vId = getFighterVoiceId(actor.fighterId, 'uppercut');
+      if (vId) state.voiceQueue.push({ id: vId, channel: voiceChan });
     }
     pushVfx(state, {
       kind: 'uppercut_aura',
@@ -549,22 +569,23 @@ function startMove(state: FighterMatchState, actor: FighterActor, moveId: MoveId
     if (canShoutSpecial) {
       actor.lastVoiceTick = state.tick;
       actor.lastVoiceMove = moveId;
-      state.voiceQueue.push({
-        id: getFighterVoiceId(actor.fighterId, 'spinkick'),
-        channel: voiceChan,
-      });
+      const vId = getFighterVoiceId(actor.fighterId, 'spinkick');
+      if (vId) state.voiceQueue.push({ id: vId, channel: voiceChan });
     }
   } else {
     state.audioQueue.push('whiff');
   }
 
   recordChallengeMove(state, actor, moveId);
+  actor.inputBuffer.lp = actor.inputBuffer.hp = actor.inputBuffer.hk = actor.inputBuffer.special = actor.inputBuffer.superBtn = -99;
   actor.state = 'attack';
   actor.stateFrame = 0;
   actor.currentMove = moveId;
   actor.moveHitsDealt = 0;
   actor.moveConnected = false;
   actor.moveProjectileSpawned = false;
+  actor.moveInstanceId = state.nextId++;
+  actor.isManualGuarding = false;
   actor.invulnFrames = Math.max(actor.invulnFrames, move.invulnFrames ?? 0);
   actor.superMeter = clamp(actor.superMeter + move.meterGain * 0.4, 0, 100);
 
@@ -606,8 +627,10 @@ function isBlockingHit(defender: FighterActor, input: FighterInput, hitHeight: F
   ) {
     return false;
   }
+  const manualBlock = Boolean(input.block);
   const holdingBack = defender.facing === 1 ? input.left && !input.right : input.right && !input.left;
-  if (!holdingBack) return false;
+  if (!manualBlock && !holdingBack) return false;
+  // Dedicated Block button (Shift / Q / LT) protects standing mids/highs/overheads and crouching lows (↓ + Block)!
   if (hitHeight === 'low') return input.down;
   if (hitHeight === 'overhead') return !input.down;
   return true;
@@ -620,6 +643,8 @@ function applyHit(
   defenderInput: FighterInput,
   params: {
     move: MoveId;
+    moveInstanceId?: number;
+    isSpecial?: boolean;
     damage: number;
     chipDamage: number;
     hitstunFrames: number;
@@ -644,25 +669,42 @@ function applyHit(
   const blocked = isBlockingHit(defender, defenderInput, params.hitHeight);
   recordChallengeHit(state, attacker, defender, params.move, blocked);
   if (blocked) {
-    const chip = params.chipDamage;
-    defender.health = Math.max(1, defender.health - chip); // chip never KOs in arcade friendly mode unless 1 HP? Actually keep 1 HP guard survive!
+    const isPerfectBlock =
+      defender.state !== 'block' && defender.guardHoldFrames > 0 && defender.guardHoldFrames <= 8;
+    const chip = isPerfectBlock ? 0 : params.chipDamage;
+    defender.health = Math.max(1, defender.health - chip);
     defender.state = 'block';
     defender.stateFrame = 0;
     defender.currentMove = null;
-    defender.stunFrames = params.blockstunFrames;
-    defender.vx = -defender.facing * (params.pushback * 5.2);
-    defender.superMeter = clamp(defender.superMeter + 5, 0, 100);
-    attacker.superMeter = clamp(attacker.superMeter + params.meterGain * 0.4, 0, 100);
-    state.hitstopFrames = Math.max(state.hitstopFrames, Math.max(3, Math.floor(params.hitstopFrames * 0.7)));
+    defender.stunFrames = isPerfectBlock
+      ? Math.max(4, params.blockstunFrames - 4)
+      : params.blockstunFrames;
+    const pushMul = isPerfectBlock ? 6.6 : 5.2;
+    defender.vx = -defender.facing * (params.pushback * pushMul);
+    // Corner pushback relief: push the attacker back when defender is pinned at the wall!
+    if (Math.abs(defender.x) >= STAGE_MAX_X - 0.65 || isPerfectBlock) {
+      attacker.vx = -attacker.facing * Math.max(isPerfectBlock ? 4.8 : 3.6, params.pushback * (isPerfectBlock ? 6.2 : 5.0));
+    }
+    defender.superMeter = clamp(defender.superMeter + (isPerfectBlock ? 10 : 5), 0, 100);
+    attacker.superMeter = clamp(attacker.superMeter + params.meterGain * (isPerfectBlock ? 0.2 : 0.4), 0, 100);
+    state.hitstopFrames = Math.max(
+      state.hitstopFrames,
+      isPerfectBlock ? 7 : Math.max(3, Math.floor(params.hitstopFrames * 0.7)),
+    );
     setClip(defender, 'Block', true);
-    state.audioQueue.push('block');
+    state.audioQueue.push(isPerfectBlock ? 'clash' : 'block');
+    if (isPerfectBlock) {
+      defender.lastMoveLabel = 'PERFECT BLOCK';
+      defender.lastMoveLabelTimer = 34;
+    }
     pushVfx(state, {
       kind: 'block',
       x: params.hitX,
       y: params.hitY,
-      color: '#60a5fa',
-      lifeFrames: 14,
+      color: isPerfectBlock ? '#facc15' : '#60a5fa',
+      lifeFrames: isPerfectBlock ? 18 : 14,
       slot: defender.slot,
+      label: isPerfectBlock ? 'PERFECT BLOCK!' : undefined,
     });
     return;
   }
@@ -679,7 +721,7 @@ function applyHit(
 
   // Combo scaling so multi-hit moves stay exciting & balanced
   const scale = defender.state === 'hitstun' || defender.y > 0.1
-    ? Math.max(0.55, 1.0 - attacker.comboCount * 0.08)
+    ? Math.max(0.5, 1.0 - attacker.comboCount * 0.09)
     : 1.0;
   const finalDamage = Math.max(10, Math.round(params.damage * scale));
 
@@ -723,10 +765,13 @@ function applyHit(
     setClip(defender, 'Knockdown', true);
     state.audioQueue.push('ko');
     state.rumbleQueue.push({ slot: 'both', kind: 'super' });
-    state.voiceQueue.push({
-      id: getFighterVoiceId(defender.fighterId, 'ko'),
-      channel: defender.slot === 0 ? 'p1' : 'p2',
-    });
+    const koVoice = getFighterVoiceId(defender.fighterId, 'ko');
+    if (koVoice) {
+      state.voiceQueue.push({
+        id: koVoice,
+        channel: defender.slot === 0 ? 'p1' : 'p2',
+      });
+    }
     pushVfx(state, {
       kind: 'ko',
       x: params.hitX,
@@ -743,21 +788,46 @@ function applyHit(
 
   state.audioQueue.push(params.isHeavy ? 'hit_heavy' : 'hit_light');
 
-  if (params.knockdown || defender.y > 0.2) {
-    const launchVy = Math.max(params.launchVy, defender.y > 0.2 ? 6.4 : 5.2);
-    const isHighLaunch = launchVy >= 7.2;
+  const moveSeq = params.moveInstanceId ?? -1;
+  const isSameMultiHitMove = moveSeq !== -1 && defender.lastHitMoveInstanceId === moveSeq;
+  const wasAlreadyLaunched = defender.state === 'knockdown';
+  if (moveSeq !== -1) {
+    defender.lastHitMoveInstanceId = moveSeq;
+  }
+
+  if (params.knockdown || defender.y > 0.2 || wasAlreadyLaunched) {
+    // Track distinct juggle extensions so multi-hit specials finish cleanly, but infinite air-juggles are IMPOSSIBLE!
+    if (wasAlreadyLaunched && !isSameMultiHitMove) {
+      defender.juggleCount += 1;
+      // After 1 juggle extension, lock out further juggle hits and cleanly blow the defender away!
+      if (defender.juggleCount >= 1) {
+        defender.juggleLocked = true;
+      }
+    }
+    // Single-hit knockdowns from sweeps or air-to-air hits should flip safely without inviting endless juggles
+    if (!params.isSuper && !params.isSpecial && (wasAlreadyLaunched || defender.y > 0.2)) {
+      defender.juggleLocked = true;
+    }
+
+    const cappedLaunch = defender.juggleLocked
+      ? Math.min(6.4, Math.max(params.launchVy * 0.72, 4.6))
+      : Math.max(params.launchVy, defender.y > 0.2 ? 5.6 : 5.0);
+    const isHighLaunch = cappedLaunch >= 7.2 && !defender.juggleLocked;
     defender.state = 'knockdown';
     defender.stateFrame = 0;
     defender.currentMove = null;
-    defender.stunFrames = isHighLaunch ? 40 : 34;
+    defender.stunFrames = isHighLaunch ? 36 : 30;
     defender.knockdownBounces = isHighLaunch ? 1 : 0;
-    // Push defender cleanly away from attacker in a true Street Fighter launch arc!
+    defender.touchedFloorInKnockdown = false;
+    // Push defender cleanly away from attacker; extra separation on juggle-lock so they land safely out of corner loops!
     const awayDir = defender.x >= attacker.x ? 1 : -1;
-    const horizSpeed = params.pushback < 0.5
-      ? Math.max(1.8, params.pushback * 5.4) // Carry upward alongside rising multi-hit uppercut!
-      : Math.max(4.2, params.pushback * 5.4);
+    const horizSpeed = defender.juggleLocked
+      ? Math.max(6.2, params.pushback * 6.8)
+      : params.pushback < 0.5
+        ? Math.max(2.0, params.pushback * 5.4) // Carry upward alongside rising multi-hit uppercut!
+        : Math.max(4.6, params.pushback * 5.6);
     defender.vx = awayDir * horizSpeed;
-    defender.vy = launchVy;
+    defender.vy = cappedLaunch;
     setClip(defender, 'Knockdown', true);
   } else {
     defender.state = 'hitstun';
@@ -955,10 +1025,13 @@ function executeThrowSlam(
     setClip(defender, 'Knockdown', true);
     state.audioQueue.push('ko');
     state.rumbleQueue.push({ slot: 'both', kind: 'super' });
-    state.voiceQueue.push({
-      id: getFighterVoiceId(defender.fighterId, 'ko'),
-      channel: defender.slot === 0 ? 'p1' : 'p2',
-    });
+    const throwKoVoice = getFighterVoiceId(defender.fighterId, 'ko');
+    if (throwKoVoice) {
+      state.voiceQueue.push({
+        id: throwKoVoice,
+        channel: defender.slot === 0 ? 'p1' : 'p2',
+      });
+    }
     pushVfx(state, {
       kind: 'ko',
       x: defender.x,
@@ -1074,8 +1147,35 @@ function updateActorControl(
     superBtn: input.superBtn && !actor.lastInput.superBtn,
   };
 
+  // Stamp 6-frame arcade input buffer so buttons pressed just before wakeup/recovery/cancel never drop!
+  if (justPressed.lp) actor.inputBuffer.lp = state.tick;
+  if (justPressed.hp) actor.inputBuffer.hp = state.tick;
+  if (justPressed.hk) actor.inputBuffer.hk = state.tick;
+  if (justPressed.special) actor.inputBuffer.special = state.tick;
+  if (justPressed.superBtn) actor.inputBuffer.superBtn = state.tick;
+
+  const INPUT_BUFFER_TICKS = 6;
+  const bufferedPress: FighterInput = {
+    ...justPressed,
+    lp: justPressed.lp || state.tick - actor.inputBuffer.lp <= INPUT_BUFFER_TICKS,
+    hp: justPressed.hp || state.tick - actor.inputBuffer.hp <= INPUT_BUFFER_TICKS,
+    hk: justPressed.hk || state.tick - actor.inputBuffer.hk <= INPUT_BUFFER_TICKS,
+    special: justPressed.special || state.tick - actor.inputBuffer.special <= INPUT_BUFFER_TICKS,
+    superBtn: justPressed.superBtn || state.tick - actor.inputBuffer.superBtn <= INPUT_BUFFER_TICKS,
+  };
+
   const relDir = getRelativeNumpadDir(input, actor.facing);
   recordDirection(actor, relDir, state.tick);
+
+  // Track consecutive frames holding dedicated Block or Back for Perfect Block (8-frame Just-Guard window!)
+  const holdingBackNow = actor.facing === 1 ? input.left && !input.right : input.right && !input.left;
+  const holdingGuardNow = Boolean(input.block) || holdingBackNow;
+  if (holdingGuardNow) {
+    actor.guardHoldFrames = Math.min(999, actor.guardHoldFrames + 1);
+  } else {
+    actor.guardHoldFrames = 0;
+  }
+  actor.isManualGuarding = false;
 
   if (actor.invulnFrames > 0) actor.invulnFrames -= 1;
   if (actor.flashFrames > 0) actor.flashFrames -= 1;
@@ -1172,12 +1272,23 @@ function updateActorControl(
       if (actor.stunFrames <= 0) {
         actor.state = 'idle';
         actor.stateFrame = 0;
-        actor.invulnFrames = 14; // Wakeup grace frames
+        actor.invulnFrames = 18; // Generous wakeup grace frames so you can't be meaty-trapped!
+        actor.juggleCount = 0;
+        actor.juggleLocked = false;
+        actor.touchedFloorInKnockdown = false;
+        actor.lastHitMoveInstanceId = -1;
         setClip(actor, 'Idle');
       }
     }
     actor.lastInput = { ...input };
     return;
+  }
+
+  // Clear any stale juggle counters once back on neutral ground
+  if (actor.y <= 0.02 && (actor.state === 'idle' || actor.state === 'walk_fwd' || actor.state === 'walk_back' || actor.state === 'crouch')) {
+    actor.juggleCount = 0;
+    actor.juggleLocked = false;
+    actor.touchedFloorInKnockdown = false;
   }
 
   // Dash recovery
@@ -1196,7 +1307,7 @@ function updateActorControl(
           actor.lastInput = { ...input };
           return;
         }
-        const dashMove = pickSpecialOrNormal(actor, input, justPressed, state.tick, true);
+        const dashMove = pickSpecialOrNormal(actor, input, bufferedPress, state.tick, true);
         if (dashMove) {
           startMove(state, actor, dashMove);
         }
@@ -1206,12 +1317,16 @@ function updateActorControl(
     return;
   }
 
-  // Attacking state (with classic SF normal -> special 2-in-1 cancel!)
+  // Attacking state (classic SF 2-in-1 normal -> special cancel + LP -> Heavy/Kick/Sweep target combo!)
   if (actor.state === 'attack' && actor.currentMove) {
     const move = actor.def.moves[actor.currentMove];
-    // 2-in-1 Special Cancel on hit/block from grounded normals!
+    // 2-in-1 Special Cancel on hit/block from grounded normals, plus LP target combo chains!
     if (!move.isSpecial && actor.moveConnected && actor.y <= 0.04) {
-      const cancelMove = pickSpecialOrNormal(actor, input, justPressed, state.tick, false);
+      let cancelMove = pickSpecialOrNormal(actor, input, bufferedPress, state.tick, false);
+      if (!cancelMove && actor.currentMove === 'lightPunch') {
+        if (bufferedPress.hk) cancelMove = input.down ? 'lowKick' : 'kick';
+        else if (bufferedPress.hp) cancelMove = 'heavyPunch';
+      }
       if (cancelMove) {
         startMove(state, actor, cancelMove);
         actor.lastInput = { ...input };
@@ -1287,7 +1402,7 @@ function updateActorControl(
     return;
   }
 
-  const chosenMove = pickSpecialOrNormal(actor, input, justPressed, state.tick, true);
+  const chosenMove = pickSpecialOrNormal(actor, input, bufferedPress, state.tick, true);
   if (chosenMove) {
     startMove(state, actor, chosenMove);
     actor.lastInput = { ...input };
@@ -1328,6 +1443,16 @@ function updateActorControl(
       return;
     }
     actor.lastBackTapTick = state.tick;
+  }
+
+  // Dedicated Block button (Shift / Q / LT): plant feet immediately in a clear Guard Stance!
+  if (input.block) {
+    actor.isManualGuarding = true;
+    actor.state = input.down ? 'crouch' : 'idle';
+    actor.vx = 0;
+    setClip(actor, 'Block');
+    actor.lastInput = { ...input };
+    return;
   }
 
   // Jump!
@@ -1375,8 +1500,8 @@ function stepPhysics(state: FighterMatchState, dt: number): void {
       actor.state === 'attack' &&
       (actor.currentMove === 'spinKick' || (actor.fighterId === 'barrett' && actor.currentMove === 'super'));
     const isAirLaunched = actor.state === 'knockdown' || actor.state === 'ko';
-    // Floatier Street Fighter launch arc when knocked skyward so uppercuts look dramatic & readable!
-    const gravityScale = isSpinning ? 0.36 : isAirLaunched ? 0.76 : 1.0;
+    // Juggle-locked launches fall crisply to the floor so infinite juggles cannot happen!
+    const gravityScale = isSpinning ? 0.36 : actor.juggleLocked ? 1.02 : isAirLaunched ? 0.84 : 1.0;
 
     if (actor.y > 0 || actor.vy > 0) {
       const prevVy = actor.vy;
@@ -1385,6 +1510,9 @@ function stepPhysics(state: FighterMatchState, dt: number): void {
       if (actor.y <= 0) {
         actor.y = 0;
         if (isAirLaunched && prevVy < -2.4) {
+          // Once the fighter touches the floor during knockdown, they are 100% OTG/juggle-immune until wakeup!
+          actor.touchedFloorInKnockdown = true;
+          actor.juggleLocked = true;
           // Street Fighter floor impact thud + dust cloud + optional single back-bounce!
           state.audioQueue.push('hit_light');
           state.screenShake = Math.max(state.screenShake, actor.knockdownBounces > 0 ? 0.18 : 0.1);
@@ -1475,9 +1603,16 @@ function resolveMeleeCombat(state: FighterMatchState, inputs: [FighterInput, Fig
       if (attacker.stateFrame < nextHitFrame) continue;
     }
 
-    // Prevent cheap OTG hits on a fighter already lying flat on their back on the floor!
-    if (defender.state === 'knockdown' && defender.y <= 0.05 && defender.knockdownBounces === 0) {
-      continue;
+    // Prevent cheap OTG & infinite air-juggle loops!
+    if (defender.state === 'knockdown') {
+      const sameMove = defender.lastHitMoveInstanceId === attacker.moveInstanceId;
+      if (!sameMove) {
+        // Never hit a fighter who already touched the floor or hit their juggle limit!
+        if (defender.touchedFloorInKnockdown || defender.juggleLocked) continue;
+        if (defender.y <= 0.05 && defender.knockdownBounces === 0) continue;
+        // Normal attacks cannot re-juggle a knocked-down fighter (only a single special/super ender can!)
+        if (!move.isSpecial) continue;
+      }
     }
 
     const hitBox = getActiveHitbox(attacker, move);
@@ -1507,6 +1642,8 @@ function resolveMeleeCombat(state: FighterMatchState, inputs: [FighterInput, Fig
 
     applyHit(state, attacker, defender, defenderInput, {
       move: move.id,
+      moveInstanceId: attacker.moveInstanceId,
+      isSpecial: Boolean(move.isSpecial),
       damage: move.damage,
       chipDamage: move.chipDamage,
       hitstunFrames: move.hitstunFrames,
@@ -1572,18 +1709,23 @@ function stepProjectiles(state: FighterMatchState, dt: number, inputs: [FighterI
     };
     const hurtbox = getHurtbox(defender);
     if (state.challenge) recordChallengeSlide(state, p, hurtbox.y2);
-    const defenderLyingFlat =
-      defender.state === 'knockdown' && defender.y <= 0.05 && defender.knockdownBounces === 0;
+    const defenderDownOrLocked =
+      defender.state === 'knockdown' &&
+      (defender.touchedFloorInKnockdown ||
+        defender.juggleLocked ||
+        (defender.y <= 0.05 && defender.knockdownBounces === 0));
     if (
       boxesOverlap(pBox, hurtbox) &&
       defender.invulnFrames <= 0 &&
       defender.state !== 'ko' &&
-      !defenderLyingFlat
+      !defenderDownOrLocked
     ) {
       p.hitsRemaining -= 1;
       p.hitCooldown = 6;
       applyHit(state, attacker, defender, inputs[defender.slot], {
         move: p.isSuper ? 'super' : 'fireball',
+        moveInstanceId: p.id,
+        isSpecial: true,
         damage: p.damage,
         chipDamage: p.chipDamage,
         hitstunFrames: p.hitstunFrames,
@@ -1661,12 +1803,15 @@ function checkRoundCompletion(state: FighterMatchState): void {
     const champ = state.fighters[state.winnerSlot];
     state.bannerText = `${champ.def.name} WINS!`;
     state.bannerSubtext = perfect ? 'PERFECT K.O.!' : timeUp ? 'TIME OVER!' : 'CHAMPION OF THE ARENA!';
-    state.voiceQueue.push({
-      id: getFighterWinVoiceId(champ.fighterId),
-      channel: 'announcer',
-      delayMs: perfect ? 1650 : 950,
-      echo: true,
-    });
+    const winVoice = getFighterWinVoiceId(champ.fighterId);
+    if (winVoice) {
+      state.voiceQueue.push({
+        id: winVoice,
+        channel: 'announcer',
+        delayMs: perfect ? 1650 : 950,
+        echo: true,
+      });
+    }
   } else {
     state.phase = 'round_end';
     state.phaseFrames = 150;
@@ -1695,9 +1840,10 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
   const dist = Math.abs(dx);
   const towardLeft = dx < 0;
   const towardRight = dx > 0;
-  const isKenStyle = me.fighterId === 'xgod';
-  const isGuileStyle = me.fighterId === 'nico';
-  const isBlankaStyle = me.fighterId === 'barrett';
+  const isKenStyle =
+    me.fighterId === 'xgod' || me.fighterId === 'ezra' || me.fighterId === 'elytron' || me.fighterId === 'teleportation_c';
+  const isGuileStyle = me.fighterId === 'nico' || me.fighterId === 'shadow_kid' || me.fighterId === 'void_regent';
+  const isBlankaStyle = me.fighterId === 'barrett' || me.fighterId === 'killer_klause' || me.fighterId === 'turkey_king';
   const isChunStyle = me.fighterId === 'zgod';
 
   // Deterministic pseudo-random wave per tick for natural human-like pacing
@@ -1717,6 +1863,15 @@ export function computeCpuInput(state: FighterMatchState, slot: 0 | 1): FighterI
       input.hk = true;
       return input;
     }
+  }
+
+  // Respect knockdown wakeup: step back to fair neutral spacing instead of endlessly smothering/juggling!
+  if (opp.state === 'knockdown' && dist < 2.3) {
+    if (dist < 1.65) {
+      input.left = !towardLeft;
+      input.right = !towardRight;
+    }
+    return input;
   }
 
   // 1. Incoming projectile reaction: block, Amazon River Slide under, or jump over!

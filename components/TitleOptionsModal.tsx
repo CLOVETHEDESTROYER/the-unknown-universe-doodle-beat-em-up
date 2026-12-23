@@ -135,8 +135,9 @@ const TitleOptionsModal: React.FC<TitleOptionsModalProps> = ({
             </p>
             <p>
               <span className="font-bold text-slate-900">Current Build:</span>{" "}
-              {useLegacyBrawler ? "Four" : "Six"}-level campaign with persistent power-ups, bosses,
-              pals, and custom music.
+              {useLegacyBrawler ? "Four" : "Six"}-chapter campaign with branching routes, Doodle Slug
+              mechs, Alley Rescue, Kai&apos;s Workshop &amp; Art Gallery, and the 12-fighter Universe
+              Fighter VS arcade arena.
             </p>
           </div>
         </>

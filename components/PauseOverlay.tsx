@@ -20,6 +20,8 @@ interface PauseOverlayProps {
   audioSettings: AudioSettings;
   cameraMotionOption: React.ReactNode;
   onSaveAndQuit: () => void;
+  onRestartLevel: () => void;
+  onReturnToTitle: () => void;
   onResume: () => void;
 }
 
@@ -34,6 +36,8 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
   audioSettings,
   cameraMotionOption,
   onSaveAndQuit,
+  onRestartLevel,
+  onReturnToTitle,
   onResume
 }) => {
   const params = new URLSearchParams(window.location.search);
@@ -61,19 +65,38 @@ const PauseOverlay: React.FC<PauseOverlayProps> = ({
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm pointer-events-auto">
       <div className="pause-dialog mx-3 max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-3xl border-4 border-slate-800 bg-white p-4 text-center font-['Gochi_Hand'] shadow-2xl md:p-8">
         <h2 className="mb-3 text-4xl font-bold text-slate-800 md:text-5xl">Game Paused</h2>
-        {campaignActive && !useLegacyBrawler && !playerSprite && (
-          <div className="mb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+          {campaignActive && !useLegacyBrawler && !playerSprite && (
             <button
+              type="button"
               onClick={onSaveAndQuit}
-              className="rounded-full border-2 border-slate-800 bg-emerald-600 px-6 py-2 text-xl text-white"
+              className="rounded-full border-2 border-slate-800 bg-emerald-600 px-5 py-1.5 text-lg font-bold text-white hover:bg-emerald-700"
             >
               Save &amp; Quit
             </button>
-            <p role="status" className="mt-2 text-sm text-slate-600">
-              {saveError ||
-                "Autosaved in this browser. Continue returns to your last checkpoint; enemies reset."}
-            </p>
-          </div>
+          )}
+          <button
+            type="button"
+            onClick={onRestartLevel}
+            className="rounded-full border-2 border-slate-800 bg-amber-400 px-5 py-1.5 text-lg font-bold text-slate-950 hover:bg-amber-300"
+          >
+            Restart Level
+          </button>
+          {(!campaignActive || useLegacyBrawler || playerSprite) && (
+            <button
+              type="button"
+              onClick={onReturnToTitle}
+              className="rounded-full border-2 border-slate-800 bg-slate-200 px-5 py-1.5 text-lg font-bold text-slate-900 hover:bg-slate-300"
+            >
+              Return to Title
+            </button>
+          )}
+        </div>
+        {campaignActive && !useLegacyBrawler && !playerSprite && (
+          <p role="status" className="mb-3 text-sm text-slate-600">
+            {saveError ||
+              "Autosaved in this browser. Continue returns to your last checkpoint; enemies reset."}
+          </p>
         )}
         {showXGodMobilityHint && (
           <p className="mb-3 text-lg text-slate-700">

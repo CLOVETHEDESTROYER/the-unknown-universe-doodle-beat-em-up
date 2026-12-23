@@ -47,11 +47,15 @@ import {
   shouldUseLegacyDesktopControls,
   supportsLegacyBrawler
 } from './gameplay/appBootstrap';
-import {WALLET_KEY,readWallet,bankLevelResult,acknowledgeResults,unfinishedLevelResult,trackRewardRun,nextRewardLevel,levelResult,type LevelResult,type PendingResult,type Wallet} from './gameplay/levelRewards';
+import {WALLET_KEY,COLLECTOR_SWEEP_GEMS,GRAND_SWEEP_GEMS,GRAND_SWEEP_GOLD,readWallet,bankLevelResult,acknowledgeResults,unfinishedLevelResult,trackRewardRun,nextRewardLevel,levelResult,type LevelResult,type PendingResult,type Wallet} from './gameplay/levelRewards';
+import {CAMPAIGN_CHAPTERS,highestUnlockedChapter,isFullItemSweep,readBestRanks,readClearedHeroes,readLevelSweeps,recordBestRank,recordHeroCampaignClear,recordLevelSweep,type ArcadeRank} from './gameplay/stageRanks';
 import {redeemSupply,equipCosmetic} from './gameplay/workshop';
-import {openWorkshopCrate,collectCrateReward} from './gameplay/workshopCrates';
+import {openWorkshopCrate,collectCrateReward,CRATES} from './gameplay/workshopCrates';
+import {COLLECTIBLE_CARDS} from './gameplay/collectibleCards';
+import {readFighterRecords,type FighterRecords} from './gameplay/fighter/fighterRecords';
+import {GamepadMenuRepeater,pollFighterGamepadMenu} from './gameplay/fighter/fighterGamepad';
 import {exchangeChestGems} from './gameplay/chestBonuses';
-import {equippedSpecial,SPECIALS} from './gameplay/shopCatalog';
+import {equippedSpecial,SPECIALS,SHOP_ITEMS} from './gameplay/shopCatalog';
 import { LEVEL_EXIT_STORIES, STORY_CHAPTERS, type StoryChapterId } from './story/campaignStory';
 import { getAudioSettings, installGameAudio, installAudioDebug, subscribeAudioSettings, setEffectsPaused } from './audio/gameAudio';
 import { getConnectedGamepadName, installGamepadControls, subscribeGamepadStatus } from './gameplay/gamepadControls';
@@ -80,6 +84,14 @@ function isFighterAutoStartRequested(): boolean {
 const App: React.FC = () => {
   const [wallet,setWallet]=useState(()=>readWallet(DEFAULT_STATS));
   const walletRef=React.useRef(wallet);walletRef.current=wallet;
+  useEffect(()=>{
+    const syncWallet=()=>{
+      setWallet(readWallet(DEFAULT_STATS));
+      setFighterRecords(readFighterRecords());
+    };
+    window.addEventListener('unknown-universe:wallet-updated',syncWallet);
+    return ()=>window.removeEventListener('unknown-universe:wallet-updated',syncWallet);
+  },[]);
   const [workshopReturn,setWorkshopReturn]=useState<'start'|'story'>('start');
   const [shopError,setShopError]=useState('');
   const [shopMessage,setShopMessage]=useState('');
@@ -88,6 +100,16 @@ const App: React.FC = () => {
   const initialResults=React.useRef(shouldBypassStartFlow()?null:wallet.pending).current;
   const [results,setResults]=useState<LevelResult|null>(initialResults?.result??null);
   const [resultError,setResultError]=useState('');
+  const [bestRanks,setBestRanks]=useState<Partial<Record<number,ArcadeRank>>>(()=>readBestRanks());
+  const [clearedHeroes,setClearedHeroes]=useState<string[]>(()=>readClearedHeroes());
+  const [levelSweeps,setLevelSweeps]=useState<number[]>(()=>readLevelSweeps());
+  const [fighterRecords,setFighterRecords]=useState<FighterRecords>(()=>readFighterRecords());
+  const [isNewBestRank,setIsNewBestRank]=useState(false);
+  const [isNewSweepAchievement,setIsNewSweepAchievement]=useState(false);
+  const [completedAllSweeps,setCompletedAllSweeps]=useState(false);
+  const [startingChapter,setStartingChapter]=useState<number>(1);
+  const [selectFocusIdx,setSelectFocusIdx]=useState<number>(0);
+  const menuRepeaterRef=React.useRef<GamepadMenuRepeater>(new GamepadMenuRepeater());
   const pendingResult=React.useRef<PendingResult|null>(initialResults);
   const resultsContinuing=React.useRef(false);
   // Read once at startup; engine snapshots drive writes without per-frame polling.
@@ -147,6 +169,8 @@ const App: React.FC = () => {
   const secretCodeProps={enabled:thanksgivingEnabled,onChange:changeThanksgiving,onTurkeyKing:activateTurkeyKing,
     christmasActive:christmasAvailable,christmasPreview,onChristmasPreview:changeChristmasPreview,onSpiritOfChristmas:activateSpiritOfChristmas};
   const [appPhase, setAppPhase] = useState<AppPhase>(() => isFighterQueryRequested() ? "fighter" : initialResults?initialResults.stage==='shop'?'workshop':'results':shouldBypassStartFlow() ? "game" : "start");
+  const appPhaseRef = React.useRef<AppPhase>(appPhase);
+  appPhaseRef.current = appPhase;
   const [storyChapter, setStoryChapter] = useState<StoryChapterId | null>(initialResults?.campaign.story??null);
   const storyTransitionRef = React.useRef(Boolean(initialResults));
   const [loadingProgress, setLoadingProgress] = useState(0);
@@ -327,6 +351,42 @@ const App: React.FC = () => {
     };
   }, [appPhase, titlePanel, savedCampaign, confirmNewRun,workshopOpen]);
 
+  // USB Gamepad menu navigation for Title Screen & Character Select!
+  useEffect(() => {
+    if (appPhase !== "start" && appPhase !== "characterSelect") return;
+    if (titlePanel || confirmNewRun || workshopOpen) return;
+    menuRepeaterRef.current.reset();
+    const visibleHeroes = CHARACTER_IDS.filter((id) => id !== 'killer_klause' || christmasAvailable);
+    let raf = 0;
+    const poll = (now: number) => {
+      const ev = menuRepeaterRef.current.sample(pollFighterGamepadMenu(0), now);
+      if (appPhase === "start") {
+        if (ev.confirm || ev.start) {
+          if (savedCampaign) continueCampaign();
+          else startGameFromTitle();
+          return;
+        }
+      } else if (appPhase === "characterSelect") {
+        if (ev.cancel) {
+          setAppPhase("start");
+          return;
+        }
+        if (ev.left) setSelectFocusIdx((i) => (i - 1 + visibleHeroes.length) % visibleHeroes.length);
+        else if (ev.right) setSelectFocusIdx((i) => (i + 1) % visibleHeroes.length);
+        else if (ev.up) setSelectFocusIdx((i) => (i - 4 + visibleHeroes.length) % visibleHeroes.length);
+        else if (ev.down) setSelectFocusIdx((i) => (i + 4) % visibleHeroes.length);
+        if (ev.confirm || ev.start) {
+          const heroId = visibleHeroes[selectFocusIdx] ?? visibleHeroes[0];
+          if (heroId) beginRunWithCharacter(heroId);
+          return;
+        }
+      }
+      raf = requestAnimationFrame(poll);
+    };
+    raf = requestAnimationFrame(poll);
+    return () => cancelAnimationFrame(raf);
+  }, [appPhase, titlePanel, confirmNewRun, workshopOpen, savedCampaign, christmasAvailable, selectFocusIdx]);
+
   const togglePauseRef = React.useRef<() => void>(() => {});
   const [gamepadToast, setGamepadToast] = useState<string | null>(null);
 
@@ -354,6 +414,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const handleFullscreenToggle = (event: KeyboardEvent) => {
+      if (appPhaseRef.current === "fighter" || appPhaseRef.current === "alleyRescue") return;
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
       if (event.repeat || event.key.toLowerCase() !== "f") {
         return;
@@ -394,10 +455,40 @@ const App: React.FC = () => {
       // cannot mount until the player has reviewed results and finished the story.
       const chapter=finalStory?'level6':exitStory!;
       const updated=nextRewardLevel({...stats,...newStats,activeBossId:null});
-      const result=levelResult(stats,updated);
+      let result=levelResult(stats,updated);
+      let newSweep=false;
+      let allSixSwept=false;
+      if (isFullItemSweep(result.metrics)) {
+        const sweepRes = recordLevelSweep(result.level);
+        setLevelSweeps(sweepRes.sweeps);
+        newSweep = sweepRes.isNewSweep;
+        allSixSwept = sweepRes.completedAllSix;
+        const extraGold = allSixSwept ? GRAND_SWEEP_GOLD : 0;
+        const extraGems = newSweep ? COLLECTOR_SWEEP_GEMS + (allSixSwept ? GRAND_SWEEP_GEMS : 0) : 0;
+        if (extraGold > 0 || extraGems > 0) {
+          result = {
+            ...result,
+            collectorBonusGold: (result.collectorBonusGold ?? 0) + extraGold,
+            earnedGold: result.earnedGold + extraGold,
+            ...(extraGems > 0 ? { collectorBonusGems: extraGems } : {}),
+          };
+        }
+      }
+      setIsNewSweepAchievement(newSweep);
+      setCompletedAllSweeps(allSixSwept);
       const pending:PendingResult={result,campaign:{version:1,savedAt:Date.now(),difficulty,stats:updated,story:chapter}};
       pendingResult.current=pending;resultsContinuing.current=false;
       setResults(result);setResultError('');
+      if (result.rank) {
+        const rankRes = recordBestRank(result.level, result.rank);
+        setBestRanks(rankRes.ranks);
+        setIsNewBestRank(rankRes.isNewBest);
+      } else {
+        setIsNewBestRank(false);
+      }
+      if (finalStory) {
+        setClearedHeroes(recordHeroCampaignClear(selectedCharacterId));
+      }
       if(campaignActive){
         try{setWallet(bankLevelResult(readWallet(DEFAULT_STATS),pending));}
         catch{setResultError('Your reward could not be saved. Free up browser storage, then retry.');}
@@ -515,6 +606,23 @@ const App: React.FC = () => {
     setCampaignActive(false);setIsPaused(false);setAppPhase('start');
   };
 
+  const restartCurrentLevel = () => {
+    setRestoreCheckpoint(undefined);
+    setRunId((n) => n + 1);
+    setStats((prev) => ({
+      ...prev,
+      health: prev.maxHealth,
+      lives: Math.max(prev.lives, prev.maxLives),
+      isGameOver: false,
+      isDying: false,
+      activeBossId: null,
+      campaignCheckpoint: undefined,
+      flightSave: undefined,
+      completedEncounters: [],
+    }));
+    setIsPaused(false);
+  };
+
   const togglePause = () => {
     if (appPhase !== "game") {
       return;
@@ -628,6 +736,7 @@ const App: React.FC = () => {
   const startGameFromTitle = () => {
     if (savedCampaign && !confirmNewRun) {setConfirmNewRun(true);return;}
     setConfirmNewRun(false);
+    setStartingChapter(1);
     setIsPaused(false);
     setTitlePanel(null);
     setAppPhase("characterSelect");
@@ -641,23 +750,44 @@ const App: React.FC = () => {
 
     rememberPlay();
     setRestoreCheckpoint(undefined);setRunId(n=>n+1);
+    const maxChapter = highestUnlockedChapter(bestRanks, isRosterUnlocked);
+    const targetLevel = requestedLegacyBrawler ? 1 : clamp(startingChapter, 1, maxChapter);
+    const isChapterReplay = targetLevel > 1;
     setCampaignActive(!requestedLegacyBrawler && !window.location.search && !playerSprite);
     setSelectedCharacterId(characterId);
     selectTurkeyKing(characterId==='turkey_king');
+    const hasSword = targetLevel >= 2;
+    const hasShield = targetLevel >= 3;
+    const hasDinio = targetLevel >= 2;
+    const hasDoghost = targetLevel >= 3;
+    const hasTeleportationC = targetLevel >= 4;
     setStats({
       ...DEFAULT_STATS,
+      level: targetLevel,
       selectedCharacterId: characterId,
       klauseInvincible:characterId==='killer_klause'&&spiritOfChristmasUnlocked,
       seasonalTheme: newRunTheme(characterId),
-      characterPowerUnlocked: characterId === 'zgod',
-      equipment:createLoadout(characterId==='xgod'||characterId==='killer_kai'?'blaster':'hands')
+      characterPowerUnlocked: characterId === 'zgod' || targetLevel >= 2,
+      swordUnlocked: hasSword,
+      hasFlameSword: hasSword,
+      swordDurability: hasSword ? DEFAULT_STATS.maxSwordDurability : 0,
+      shieldUnlocked: hasShield,
+      inkShieldReady: hasShield,
+      dinioUnlocked: hasDinio,
+      hasDinio,
+      doghostUnlocked: hasDoghost,
+      hasDoghost,
+      teleportationCUnlocked: hasTeleportationC,
+      hasTeleportationC: characterId === 'teleportation_c' ? false : hasTeleportationC,
+      equipment:createLoadout(hasSword?'sword':characterId==='xgod'||characterId==='killer_kai'?'blaster':'hands')
     });
     setIsPaused(false);
     setTitlePanel(null);
     const legacyRun = requestedLegacyBrawler && supportsLegacyBrawler(characterId);
-    storyTransitionRef.current = !legacyRun;
-    setStoryChapter(legacyRun ? null : characterId==='killer_klause'?'christmas':'prologue');
-    setAppPhase(legacyRun ? 'intro' : 'story');
+    const skipStory = legacyRun || isChapterReplay;
+    storyTransitionRef.current = !skipStory;
+    setStoryChapter(skipStory ? null : characterId==='killer_klause'?'christmas':'prologue');
+    setAppPhase(isChapterReplay ? 'game' : legacyRun ? 'intro' : 'story');
   };
 
   const completeStory = () => {
@@ -794,6 +924,7 @@ const App: React.FC = () => {
             isPaused={isPaused}
             useLegacyDesktopControls={useLegacyDesktopControls}
             legacyCampaign={useLegacyBrawler}
+            equippedBuddyName={wallet.equipped.buddy !== 'none' ? SHOP_ITEMS.find((item) => item.id === wallet.equipped.buddy)?.name ?? null : null}
             onTogglePause={togglePause}
             onJumpToLevel={jumpToLevelForTesting}
             onTestCharacterMode={testCharacterMode}
@@ -825,6 +956,8 @@ const App: React.FC = () => {
                 if (window.location.search.includes("mode=fighter")) {
                   window.history.replaceState(null, "", window.location.pathname + window.location.hash);
                 }
+                setWallet(readWallet(DEFAULT_STATS));
+                setFighterRecords(readFighterRecords());
                 setAppPhase("start");
               }}
             />
@@ -840,9 +973,41 @@ const App: React.FC = () => {
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#312e81_0%,#0f172a_55%,#020617_100%)]" />
             <div className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-2 overflow-y-auto p-3 sm:p-5 md:p-8">
-              <div className="title-tools flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-end gap-2"><button id="open-fighter-minigame-button" type="button" onClick={() => setAppPhase("fighter")} className="rounded-full border-2 border-orange-300 bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 px-3 py-1 font-bold text-white shadow-lg transition hover:brightness-110 sm:px-5 sm:py-2">VS Fighter</button><button ref={workshopTriggerRef} type="button" onClick={()=>setWorkshopOpen(true)} className="rounded-full border-2 border-violet-200 bg-slate-950/90 px-3 py-1 font-bold text-violet-100 shadow-lg sm:px-5 sm:py-2">Art Gallery</button><button type="button" onClick={() => {setAlleyCampaign(false);setAlleyCompleted(false);setAppPhase("alleyRescue");}} className="rounded-full border-2 border-amber-200 bg-slate-950/90 px-3 py-1 font-bold text-amber-100 shadow-lg sm:px-5 sm:py-2">Alley Rescue</button><button type="button" className="min-h-11 rounded-xl border-2 border-amber-200/70 bg-slate-950/95 px-3 py-1 text-sm font-['Gochi_Hand'] text-amber-200 sm:text-base md:text-lg" aria-label="Shop wallet" title="Open Kai’s Workshop" onClick={()=>{const saved=readWallet(DEFAULT_STATS);walletRef.current=saved;setWallet(saved);workshopClosing.current=false;setWorkshopReturn('start');setShopError('');setShopMessage('');setAppPhase('workshop');}}>
-                  Wallet: {wallet.gold.toLocaleString()} Gold <span className="block text-xs text-white">Kai’s Workshop →</span>
+              <div className="title-tools flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-end gap-2"><button id="open-fighter-minigame-button" type="button" onClick={() => setAppPhase("fighter")} className="rounded-full border-2 border-orange-300 bg-gradient-to-r from-orange-600 via-red-600 to-amber-500 px-3 py-1 font-bold text-white shadow-lg transition hover:brightness-110 sm:px-5 sm:py-2">VS Fighter{fighterRecords.arcadeClears.length > 0 ? ` · 👑${fighterRecords.arcadeClears.length}/12` : ''}</button><button ref={workshopTriggerRef} type="button" onClick={()=>setWorkshopOpen(true)} className="rounded-full border-2 border-violet-200 bg-slate-950/90 px-3 py-1 font-bold text-violet-100 shadow-lg sm:px-5 sm:py-2">Art Gallery · {wallet.cards.length}/{COLLECTIBLE_CARDS.length}</button><button type="button" onClick={() => {setAlleyCampaign(false);setAlleyCompleted(false);setAppPhase("alleyRescue");}} className="rounded-full border-2 border-amber-200 bg-slate-950/90 px-3 py-1 font-bold text-amber-100 shadow-lg sm:px-5 sm:py-2">Alley Rescue{kaiRescued ? ' ✓' : ''}</button><button type="button" className={`min-h-11 rounded-xl border-2 bg-slate-950/95 px-3 py-1 text-sm font-['Gochi_Hand'] text-amber-200 sm:text-base md:text-lg ${wallet.gold >= CRATES.normal.price ? 'border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.4)]' : 'border-amber-200/70'}`} aria-label="Shop wallet" title="Open Kai’s Workshop" onClick={()=>{const saved=readWallet(DEFAULT_STATS);walletRef.current=saved;setWallet(saved);workshopClosing.current=false;setWorkshopReturn('start');setShopError('');setShopMessage('');setAppPhase('workshop');}}>
+                  Wallet: {wallet.gold.toLocaleString()} Gold{' '}
+                  {wallet.gold >= CRATES.normal.price && <span className="ml-1 rounded-full bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-950">CRATE READY!</span>}
+                  <span className="block text-xs text-white">Kai’s Workshop →</span>
                 </button></div>
+              <div
+                data-testid="universe-progress-bar"
+                className="flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-white/15 bg-slate-950/75 px-4 py-1 text-xs font-['Gochi_Hand'] text-slate-200 backdrop-blur sm:text-sm"
+              >
+                <span className="font-bold text-violet-200">
+                  Chapters: <strong className="text-white">{Object.keys(bestRanks).length}/6</strong>
+                  {Object.values(bestRanks).filter((r) => r === 'S').length > 0 && (
+                    <span className="ml-1 text-amber-300">
+                      ({Object.values(bestRanks).filter((r) => r === 'S').length} S-Rank)
+                    </span>
+                  )}
+                </span>
+                <span className="text-white/30">·</span>
+                <span className="font-bold text-amber-200">
+                  100% Sweeps: <strong className="text-white">{levelSweeps.length}/6 ★</strong>
+                </span>
+                <span className="text-white/30">·</span>
+                <span className="font-bold text-emerald-200">
+                  Heroes: <strong className="text-white">{CHARACTER_IDS.filter((id) => id === 'xgod' || id === 'zgod' || (id === 'killer_kai' && kaiRescued) || (id === 'turkey_king' ? turkeyKingUnlocked : id === 'killer_klause' ? christmasAvailable : isRosterUnlocked)).length}/{CHARACTER_IDS.length}</strong>
+                </span>
+                <span className="text-white/30">·</span>
+                <span className="font-bold text-orange-200">
+                  VS Fighter: <strong className="text-white">{fighterRecords.wins}W–{fighterRecords.losses}L</strong>
+                  {fighterRecords.arcadeClears.length > 0 && <span className="ml-1 text-amber-300">👑 {fighterRecords.arcadeClears.length}/12</span>}
+                </span>
+                <span className="text-white/30">·</span>
+                <span className="font-bold text-sky-200">
+                  Cards: <strong className="text-white">{wallet.cards.length}/{COLLECTIBLE_CARDS.length}</strong>
+                </span>
+              </div>
               <div
                 className="relative max-w-[1700px] shrink-0"
                 style={{
@@ -955,10 +1120,59 @@ const App: React.FC = () => {
 
               <SecretCodeEntry {...secretCodeProps} />
               <BuddyPicker wallet={wallet} christmasAvailable={christmasAvailable} error={shopError} onChoose={id=>shopAction(w=>equipCosmetic(w,'buddy',id),'Buddy selected.')} />
-              <div className="character-roster grid min-h-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-7 md:gap-4" role="group" aria-label="Choose a character" tabIndex={0}>
-                {CHARACTER_IDS.filter(id=>id!=='killer_klause'||christmasAvailable).map((characterId) => {
+              {!requestedLegacyBrawler && (
+                <div data-testid="chapter-select-strip" className="mb-3 rounded-2xl border-2 border-violet-300/40 bg-slate-900/80 px-3 py-2">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <span className="font-bold text-violet-200">STARTING CHAPTER · REPLAY MAP</span>
+                    <span className="text-slate-300">
+                      {startingChapter === 1 ? 'Full Campaign (starts at Prologue)' : `Chapter ${startingChapter} Replay (starts equipped for L${startingChapter})`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                    {CAMPAIGN_CHAPTERS.map((ch) => {
+                      const unlocked = ch.level <= highestUnlockedChapter(bestRanks, isRosterUnlocked);
+                      const rank = bestRanks[ch.level];
+                      const swept = levelSweeps.includes(ch.level);
+                      const active = startingChapter === ch.level;
+                      return (
+                        <button
+                          key={ch.level}
+                          type="button"
+                          disabled={!unlocked}
+                          aria-pressed={active}
+                          data-testid={`chapter-select-${ch.level}`}
+                          onClick={() => setStartingChapter(ch.level)}
+                          className={`rounded-xl border-2 px-2 py-1.5 text-left transition ${
+                            active
+                              ? 'border-amber-300 bg-amber-400/20 text-white shadow-[0_0_12px_rgba(251,191,36,0.35)]'
+                              : unlocked
+                                ? 'border-white/20 bg-slate-950/75 text-slate-200 hover:border-violet-300'
+                                : 'cursor-not-allowed border-slate-800 bg-slate-950/40 text-slate-500 opacity-60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 text-xs font-black">
+                            <span>L{ch.level}{swept ? ' ★' : ''}</span>
+                            {rank ? (
+                              <span className={`rounded px-1 text-[10px] ${rank === 'S' ? 'bg-amber-400 text-slate-950' : rank === 'A' ? 'bg-emerald-400 text-slate-950' : 'bg-sky-400 text-slate-950'}`}>
+                                {rank}
+                              </span>
+                            ) : !unlocked ? (
+                              <span aria-hidden="true">🔒</span>
+                            ) : null}
+                          </div>
+                          <p className="truncate text-xs font-bold leading-tight">{ch.name}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="character-roster grid min-h-0 grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 md:gap-4" role="group" aria-label="Choose a character" tabIndex={0}>
+                {CHARACTER_IDS.filter(id=>id!=='killer_klause'||christmasAvailable).map((characterId, idx) => {
                   const character = CHARACTER_CONFIGS[characterId];
                   const locked = characterId==='killer_klause'?!christmasAvailable:characterId==='turkey_king'?!turkeyKingUnlocked:characterId !== "xgod" && characterId !== "zgod" && !(characterId === "killer_kai" && kaiRescued) && !isRosterUnlocked;
+                  const heroCleared = clearedHeroes.includes(character.id);
+                  const isPadFocused = idx === selectFocusIdx;
                   return (
                     <button
                       key={character.id}
@@ -967,11 +1181,14 @@ const App: React.FC = () => {
                       data-character-id={character.id}
                       autoFocus={character.id === selectedCharacterId}
                       aria-label={`${character.name}: ${locked ? characterId==='turkey_king'?'Locked. Enter his secret code to unlock.':characterId==='killer_kai'?'Locked. Find him in the Alley Rescue level.':'Locked. Beat the game with X God to unlock.' : 'Select character'}`}
+                      onMouseEnter={() => setSelectFocusIdx(idx)}
                       onClick={() => beginRunWithCharacter(character.id)}
                       className={`character-card group relative flex min-h-0 flex-col overflow-hidden rounded-2xl border-4 bg-white text-left shadow-[8px_8px_0_rgba(0,0,0,0.45)] transition ${
                         locked
                           ? "border-slate-700 opacity-55 grayscale"
-                          : "border-amber-200 hover:-translate-y-1 hover:border-white hover:shadow-[10px_12px_0_rgba(0,0,0,0.5)]"
+                          : isPadFocused
+                            ? "border-amber-300 ring-2 ring-amber-300/80 hover:-translate-y-1 hover:border-white hover:shadow-[10px_12px_0_rgba(0,0,0,0.5)]"
+                            : "border-amber-200 hover:-translate-y-1 hover:border-white hover:shadow-[10px_12px_0_rgba(0,0,0,0.5)]"
                       }`}
                     >
                       <div className="character-card-art relative aspect-[2/3] w-full overflow-hidden bg-slate-200">
@@ -981,6 +1198,11 @@ const App: React.FC = () => {
                           alt={`${character.name} character card`}
                           className="h-full w-full object-contain"
                         />
+                        {heroCleared && !locked && (
+                          <span className="absolute right-1.5 top-1.5 rounded-full border border-amber-200 bg-slate-950/90 px-2 py-0.5 text-[11px] font-black text-amber-300 shadow">
+                            👑 CLEARED
+                          </span>
+                        )}
                         {locked && (
                           <div className="absolute inset-0 flex items-center justify-center bg-slate-950/64 px-3 text-center">
                             <p className="rounded-xl border-2 border-white/60 bg-black/70 px-2 py-2 text-base leading-tight text-white sm:px-3 sm:text-xl">
@@ -1007,7 +1229,7 @@ const App: React.FC = () => {
         {appPhase === 'story' && storyChapter && (
           <CutscenePlayer key={storyChapter} chapter={STORY_CHAPTERS[storyChapter]} resumeStats={stats} onComplete={completeStory} />
         )}
-        {appPhase === 'results' && results && <LevelResults result={results} gold={wallet.gold} error={resultError} onContinue={continueResults} nextLabel={results.level<FINAL_LEVEL?'Visit Kai’s Workshop':undefined} />}
+        {appPhase === 'results' && results && <LevelResults result={results} gold={wallet.gold} error={resultError} onContinue={continueResults} nextLabel={results.level<FINAL_LEVEL?'Visit Kai’s Workshop':undefined} isNewBestRank={isNewBestRank} isNewSweepAchievement={isNewSweepAchievement} completedAllSweeps={completedAllSweeps} />}
         {appPhase === 'workshop' && <Workshop wallet={wallet} christmasAvailable={christmasAvailable} error={shopError} message={shopMessage} betweenLevels={Boolean(pendingResult.current)}
           onOpenCrate={id=>shopAction(w=>openWorkshopCrate(w,id),id==='christmas'?'Your two holiday discoveries are saved.':'Your discovery is saved.')}
           onChallengeAction={action=>shopAction(w=>challengeAction(w,action),'Challenge progress saved.')}
@@ -1053,6 +1275,8 @@ const App: React.FC = () => {
             audioSettings={audioSettings}
             cameraMotionOption={cameraMotionOption}
             onSaveAndQuit={saveAndQuit}
+            onRestartLevel={restartCurrentLevel}
+            onReturnToTitle={restartGame}
             onResume={togglePause}
           />
         )}
@@ -1064,6 +1288,20 @@ const App: React.FC = () => {
             selectedCharacterId={selectedCharacterId}
             difficulty={difficulty}
             gold={wallet.gold}
+            bestRanks={bestRanks}
+            onOpenWorkshop={() => {
+              const saved = readWallet(DEFAULT_STATS);
+              walletRef.current = saved;
+              setWallet(saved);
+              workshopClosing.current = false;
+              setWorkshopReturn('start');
+              setShopError('');
+              setShopMessage('');
+              setAppPhase('workshop');
+            }}
+            onOpenFighter={() => {
+              setAppPhase('fighter');
+            }}
             onPlayAgain={restartGame}
           />
         )}
@@ -1083,7 +1321,7 @@ const App: React.FC = () => {
         <div className={`pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 ${useLegacyDesktopControls ? "lg:block" : ""}`}>
           <div className="rounded-full border border-white/10 bg-slate-900/60 px-6 py-2 backdrop-blur">
             <p className="text-sm text-white/60 font-['Indie_Flower']">
-              The Unknown Universe - V1.6 (Leaner Build)
+              The Unknown Universe — Complete Edition
             </p>
           </div>
         </div>

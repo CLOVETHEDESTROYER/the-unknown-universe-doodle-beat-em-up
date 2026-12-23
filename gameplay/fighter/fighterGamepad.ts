@@ -329,9 +329,8 @@ export function pollFighterGamepadCombat(slot: 0 | 1): FighterInput {
   const usedBtns = new Set([map.lp, map.hp, map.hk, map.special, map.superBtn, map.throwMacro]);
   const dir = readPadDirections(pad);
   const throwPressed = isBtnDown(pad, map.throwMacro);
-  const extraSuperTrigger =
-    (!usedBtns.has(7) && isBtnDown(pad, 7, 0.35)) ||
-    (!usedBtns.has(6) && isBtnDown(pad, 6, 0.35));
+  const blockPressed = !usedBtns.has(6) && isBtnDown(pad, 6, 0.35);
+  const extraSuperTrigger = !usedBtns.has(7) && isBtnDown(pad, 7, 0.35);
 
   return {
     left: dir.left,
@@ -343,6 +342,7 @@ export function pollFighterGamepadCombat(slot: 0 | 1): FighterInput {
     hk: isBtnDown(pad, map.hk) || throwPressed,
     special: isBtnDown(pad, map.special),
     superBtn: isBtnDown(pad, map.superBtn) || extraSuperTrigger,
+    block: blockPressed,
   };
 }
 

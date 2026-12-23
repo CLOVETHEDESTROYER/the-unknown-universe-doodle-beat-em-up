@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FINAL_LEVEL } from "../campaign";
 import { CHARACTER_CONFIGS } from "../characters";
+import type { ArcadeRank } from "../gameplay/stageRanks";
 import type { CharacterId, DifficultyMode, GameStats } from "../types";
 import "./VictoryOverlay.css";
 
@@ -10,6 +11,9 @@ interface VictoryOverlayProps {
   selectedCharacterId?: CharacterId;
   difficulty?: DifficultyMode;
   gold?: number;
+  bestRanks?: Partial<Record<number, ArcadeRank>>;
+  onOpenWorkshop?: () => void;
+  onOpenFighter?: () => void;
   onPlayAgain: () => void;
 }
 
@@ -54,6 +58,9 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
   selectedCharacterId,
   difficulty = "NORMAL",
   gold,
+  bestRanks,
+  onOpenWorkshop,
+  onOpenFighter,
   onPlayAgain
 }) => {
   const dialogRef = useRef<HTMLElement>(null);
@@ -199,6 +206,21 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 ))}
               </ul>
             </div>
+            {!useLegacyBrawler && bestRanks && Object.keys(bestRanks).length > 0 && (
+              <div className="mt-2 rounded-xl border-2 border-slate-800/30 bg-amber-50/90 px-3 py-2 text-slate-900">
+                <p className="mb-1 text-xs font-black tracking-wider text-slate-700 uppercase">
+                  Campaign Chapter Ranks · Replay Map Unlocked!
+                </p>
+                <div className="grid grid-cols-6 gap-1 text-center text-xs font-bold">
+                  {[1, 2, 3, 4, 5, 6].map((lv) => (
+                    <div key={lv} className="rounded-lg border border-slate-300 bg-white px-1 py-0.5">
+                      <span className="block text-[10px] text-slate-500">L{lv}</span>
+                      <span className="text-sm font-black text-violet-800">{bestRanks[lv] ?? "—"}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -206,7 +228,25 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
           <p className="victory-signoff">
             ✦ Thanks for playing The Unknown Universe! ✦
           </p>
-          <div className="victory-actions">
+          <div className="victory-actions flex flex-wrap justify-center gap-2">
+            {onOpenWorkshop && (
+              <button
+                type="button"
+                onClick={onOpenWorkshop}
+                className="rounded-full border-2 border-slate-900 bg-amber-300 px-5 py-2 text-lg font-bold text-slate-950 shadow hover:bg-amber-200"
+              >
+                Kai&apos;s Workshop →
+              </button>
+            )}
+            {onOpenFighter && (
+              <button
+                type="button"
+                onClick={onOpenFighter}
+                className="rounded-full border-2 border-slate-900 bg-orange-500 px-5 py-2 text-lg font-bold text-white shadow hover:bg-orange-400"
+              >
+                Rematch in VS Fighter →
+              </button>
+            )}
             <button type="button" onClick={onPlayAgain} className="victory-btn-primary">
               Play Again
             </button>

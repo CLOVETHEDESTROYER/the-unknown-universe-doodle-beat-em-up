@@ -1,13 +1,20 @@
 import type { FighterActor, FighterInput, FighterMatchState, FighterProjectile } from './fighterEngine';
 import type { FighterId, MoveId } from './fighterRoster';
 
-const SPECIALTY = {
+const SPECIALTY: Record<FighterId, { title: string; goal: string; distance: number }> = {
   xgod: { title: 'Jab into flame', goal: 'Step in and land X-Jab. As it connects, use Up + Special to cancel into Flame X-Uppercut.', distance: 2.45 },
   killer_kai: { title: 'Long-range plasma', goal: 'Stay at long range and land Plasma Hadouken with a neutral Special.', distance: 5.6 },
   nico: { title: 'Protect the sky', goal: 'Let the rival jump toward you. Use Up + Special to catch them with Flash Kick.', distance: 3.2 },
   barrett: { title: 'Slide under fire', goal: 'As the blue shot approaches, use Down + Kick to slide beneath it and hit Kai.', distance: 3.5 },
   zgod: { title: 'Tip of the kick', goal: 'Land Lightning Legs with Kick from its outer range. Start with a single tap from here.', distance: 2.3 },
-} as const;
+  ezra: { title: 'Molten boulder', goal: 'Hurl a Magma Boulder with neutral Special to scorch the rival from mid-range.', distance: 4.4 },
+  elytron: { title: 'Pulse rush', goal: 'Launch Pulse Storm with Back + Special to shred the rival across mid-range.', distance: 3.2 },
+  teleportation_c: { title: 'Blink ambush', goal: 'Use Back + Special to close the gap instantly with Blink Cyclone.', distance: 3.4 },
+  shadow_kid: { title: 'Gravity trap', goal: 'Fire a multi-hit Gravity Singularity with neutral Special from long range.', distance: 5.0 },
+  turkey_king: { title: 'Royal staff reach', goal: 'Land Royal Staff Slam with Heavy from mid-range.', distance: 2.4 },
+  killer_klause: { title: 'Gift delivery', goal: 'Fire the Gift Launcher with neutral Special from across the arena.', distance: 4.8 },
+  void_regent: { title: 'Sovereign wave', goal: 'Command the arena by landing Amethyst Wave with neutral Special.', distance: 5.0 },
+};
 
 export const PRACTICE_CHALLENGES = {
   specialty: 'Signature drill',
@@ -122,6 +129,27 @@ export function recordChallengeHit(
       break;
     case 'zgod':
       if (move === 'kick' && distance >= 1.95) clear(challenge, 'Lightning Legs landed at the tip.');
+      break;
+    case 'ezra':
+      if (move === 'fireball') clear(challenge, 'Magma Boulder landed cleanly.');
+      break;
+    case 'elytron':
+      if (move === 'spinKick') clear(challenge, 'Pulse Storm shredded the rival.');
+      break;
+    case 'teleportation_c':
+      if (move === 'spinKick') clear(challenge, 'Blink Cyclone caught the rival.');
+      break;
+    case 'shadow_kid':
+      if (move === 'fireball' && distance >= 3.0) clear(challenge, 'Gravity Singularity trapped the rival.');
+      break;
+    case 'turkey_king':
+      if (move === 'heavyPunch') clear(challenge, 'Royal Staff Slam connected.');
+      break;
+    case 'killer_klause':
+      if (move === 'fireball') clear(challenge, 'Gift Launcher delivered.');
+      break;
+    case 'void_regent':
+      if (move === 'fireball') clear(challenge, 'Amethyst Wave struck true.');
       break;
   }
 }

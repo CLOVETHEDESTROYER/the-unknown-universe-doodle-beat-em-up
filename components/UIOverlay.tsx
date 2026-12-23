@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { CHARACTER_CONFIGS, CHARACTER_IDS } from "../characters";
+import { POWERUPS } from "../gameplay/powerups";
 import { CharacterId, DifficultyMode, GameStats } from "../types";
 import { CAMPAIGN_LEVELS, LEGACY_CAMPAIGN_LEVELS, FLIGHT_LEVEL, FINAL_LEVEL } from "../campaign";
 
@@ -10,12 +11,13 @@ interface UIOverlayProps {
   isPaused: boolean;
   useLegacyDesktopControls?: boolean;
   legacyCampaign?: boolean;
+  equippedBuddyName?: string | null;
   onTogglePause: () => void;
   onJumpToLevel: (level: number) => void;
   onTestCharacterMode: (characterId: CharacterId, powered: boolean) => void;
 }
 
-const UIOverlay: React.FC<UIOverlayProps> = ({ stats, difficulty, selectedCharacterId, isPaused, useLegacyDesktopControls = false, legacyCampaign = false, onTogglePause, onJumpToLevel, onTestCharacterMode }) => {
+const UIOverlay: React.FC<UIOverlayProps> = ({ stats, difficulty, selectedCharacterId, isPaused, useLegacyDesktopControls = false, legacyCampaign = false, equippedBuddyName, onTogglePause, onJumpToLevel, onTestCharacterMode }) => {
   const [isStatsCollapsed, setIsStatsCollapsed] = useState(false);
   const [isObjectiveCollapsed, setIsObjectiveCollapsed] = useState(false);
   const showDevTools = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("devTools") === "1";
@@ -46,12 +48,17 @@ const UIOverlay: React.FC<UIOverlayProps> = ({ stats, difficulty, selectedCharac
       <div className={`game-hud absolute left-0 right-0 top-0 z-30 flex items-center justify-between gap-2 bg-slate-950/58 px-3 py-2 text-white backdrop-blur-sm ${useLegacyDesktopControls ? "lg:hidden" : ""}`}>
         <div className="min-w-0">
           <p className="truncate text-xl font-bold leading-5">{selectedCharacter.name}</p>
-          <p className="text-sm leading-4 text-violet-100">L{stats.level} | {difficulty}</p>
+          <p className="text-sm leading-4 text-violet-100">L{stats.level} · {chapterName} | {difficulty}</p>
         </div>
         <div className="min-w-[8.5rem] flex-1">
-          <div className="mb-1 flex justify-between text-xs">
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
             <span>{selectedCharacterId === 'zgod' ? 'INVINCIBLE' : flightMode ? "SHIP HULL" : "HEALTH"}</span>
-            <span>{selectedCharacterId === 'zgod' ? '∞' : `${Math.ceil(stats.health)}/${stats.maxHealth}`}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="text-rose-300" aria-label={`${stats.lives} lives remaining`}>
+                {'♥'.repeat(Math.max(0, Math.min(5, stats.lives)))}
+              </span>
+              <span>{selectedCharacterId === 'zgod' ? '∞' : `${Math.ceil(stats.health)}/${stats.maxHealth}`}</span>
+            </span>
           </div>
           <div className="h-3 overflow-hidden rounded-full border border-white/70 bg-slate-900">
             <div
@@ -60,9 +67,45 @@ const UIOverlay: React.FC<UIOverlayProps> = ({ stats, difficulty, selectedCharac
             />
           </div>
         </div>
+        {!flightMode && (
+          <div className="hidden items-center gap-1.5 sm:flex" aria-label="Active gear">
+            {stats.equipment && stats.equipment.active !== 'hands' && (
+              <span className="rounded-full border border-amber-300/70 bg-slate-900/80 px-2 py-0.5 text-xs font-bold text-amber-200">
+                {POWERUPS[stats.equipment.active].name} {'●'.repeat(Math.max(0, stats.equipment.hits))}
+              </span>
+            )}
+            {stats.inkShieldReady && (
+              <span className="rounded-full border border-sky-300/70 bg-sky-950/80 px-2 py-0.5 text-xs font-bold text-sky-200" title="Ink Shield ready">
+                🛡 Shield
+              </span>
+            )}
+            {equippedBuddyName && (
+              <span className="hidden rounded-full border border-emerald-300/60 bg-emerald-950/80 px-2 py-0.5 text-xs font-bold text-emerald-200 md:inline">
+                ★ {equippedBuddyName}
+              </span>
+            )}
+          </div>
+        )}
         <div className="text-right text-sm leading-4">
           <p>{stats.score} pts</p>
-          <p className="text-cyan-200" aria-label={`${stats.souls} gems collected`}>◆ {stats.souls} gems</p>
+          <p className="flex items-center justify-end gap-2">
+            {stats.stageMetrics?.itemsTotal ? (
+              <span
+                data-testid="hud-items-counter"
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                  (stats.stageMetrics.itemsCollected ?? 0) >= stats.stageMetrics.itemsTotal
+                    ? 'border border-amber-300 bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(251,191,36,0.6)]'
+                    : 'border border-amber-200/40 bg-slate-900/75 text-amber-200'
+                }`}
+                aria-label={`${stats.stageMetrics.itemsCollected ?? 0} of ${stats.stageMetrics.itemsTotal} level items collected`}
+              >
+                {(stats.stageMetrics.itemsCollected ?? 0) >= stats.stageMetrics.itemsTotal
+                  ? '★ 100% ITEMS!'
+                  : `✦ ${stats.stageMetrics.itemsCollected ?? 0}/${stats.stageMetrics.itemsTotal}`}
+              </span>
+            ) : null}
+            <span className="text-cyan-200" aria-label={`${stats.souls} gems collected`}>◆ {stats.souls} gems</span>
+          </p>
         </div>
         <button
           type="button"

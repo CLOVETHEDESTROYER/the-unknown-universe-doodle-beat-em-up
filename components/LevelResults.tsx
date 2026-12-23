@@ -2,7 +2,7 @@ import React, {useEffect,useRef,useState} from 'react';
 import type {LevelResult} from '../gameplay/levelRewards';
 import './LevelResults.css';
 
-interface Props {result:LevelResult;gold:number;error:string;onContinue:()=>void;outcome?:'cleared'|'defeat';nextLabel?:string;}
+interface Props {result:LevelResult;gold:number;error:string;onContinue:()=>void;outcome?:'cleared'|'defeat';nextLabel?:string;isNewBestRank?:boolean;isNewSweepAchievement?:boolean;completedAllSweeps?:boolean;}
 const number=(value:number)=>value.toLocaleString();
 
 function useTally(receipt:string){
@@ -28,7 +28,7 @@ function useTally(receipt:string){
   return {progress,complete:progress===1,reduced};
 }
 
-export default function LevelResults({result,gold,error,onContinue,outcome='cleared',nextLabel}:Props){
+export default function LevelResults({result,gold,error,onContinue,outcome='cleared',nextLabel,isNewBestRank,isNewSweepAchievement,completedAllSweeps}:Props){
   const defeated=outcome==='defeat';
   const tally=useTally(result.receiptId+outcome);
   const count=(value:number)=>Math.floor(value*tally.progress);
@@ -51,11 +51,38 @@ export default function LevelResults({result,gold,error,onContinue,outcome='clea
     <div className="results-paper">
       <header className="results-header">
         <span className="results-stamp">{defeated?'GAME OVER':`LEVEL ${result.level} COMPLETE`}</span>
-        {!defeated&&result.rank&&<span className={`results-rank rank-${result.rank.toLowerCase()}`} data-testid="result-rank" aria-label={`Stage rank ${result.rank}`}><em>RANK</em>{result.rank}</span>}
+        {!defeated&&result.rank&&<span className={`results-rank rank-${result.rank.toLowerCase()}`} data-testid="result-rank" aria-label={`Stage rank ${result.rank}`}><em>{isNewBestRank?'★ NEW BEST':'RANK'}</em>{result.rank}</span>}
         <h1 id="results-heading">{defeated?'Another draft?':'Nice work!'}</h1>
         <p>{defeated?`Level ${result.level} unfinished. Here’s how far you got.`:'Your haul is in. Take a look before the next adventure.'}</p>
       </header>
+      {!defeated&&result.collectorAchievement&&(
+        <div
+          data-testid="collector-achievement-banner"
+          className="mb-3 rounded-2xl border-2 border-amber-500 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 px-4 py-2.5 text-center text-slate-900 shadow-md"
+        >
+          <p className="text-xs font-black tracking-widest text-amber-800 uppercase">
+            {completedAllSweeps
+              ? '👑 GRAND ACHIEVEMENT UNLOCKED · ALL 6 LEVELS 100% SWEPT!'
+              : isNewSweepAchievement
+                ? '🏆 100% LEVEL SWEEP ACHIEVEMENT UNLOCKED!'
+                : '★ 100% LEVEL ITEM SWEEP COMPLETE!'}
+          </p>
+          <p className="text-xl font-black text-slate-950">
+            {completedAllSweeps ? `${result.collectorAchievement} + Master of the Unknown Universe` : result.collectorAchievement}
+          </p>
+          <p className="text-sm font-bold text-amber-900">
+            Reward: +{result.collectorBonusGold ?? 150} Gold
+            {result.collectorBonusGems ? ` · +${result.collectorBonusGems} Workshop Gems` : ''}
+          </p>
+        </div>
+      )}
       {!defeated&&result.metrics&&<div className="results-highlights" aria-label="Combat highlights">
+        {result.metrics.itemsTotal ? (
+          <span>
+            {(result.metrics.itemsCollected ?? 0) >= result.metrics.itemsTotal ? '★ ' : '✦ '}
+            Items {result.metrics.itemsCollected ?? 0}/{result.metrics.itemsTotal}
+          </span>
+        ) : null}
         {result.metrics.captivesTotal>0&&<span>Rescues {result.metrics.captivesRescued}/{result.metrics.captivesTotal}</span>}
         {result.metrics.maxCombo>=2&&<span>Best Chain {result.metrics.maxCombo}×</span>}
         {result.metrics.miniBossDefeated&&<span>War Machine Destroyed</span>}
@@ -74,6 +101,7 @@ export default function LevelResults({result,gold,error,onContinue,outcome='clea
             <div><dt>Level clear</dt><dd>{defeated?'Not earned':`+${number(count(result.clearGold))}`}</dd></div>
             <div><dt>Performance bonus</dt><dd>{defeated?'Finish to earn':`+${number(count(result.performanceGold))}`}</dd></div>
             {!!result.bonusGold&&<div><dt>Gold Rush</dt><dd>+{number(count(result.bonusGold))}</dd></div>}
+            {!!result.collectorBonusGold&&<div><dt>★ 100% Item Sweep</dt><dd>+{number(count(result.collectorBonusGold))}</dd></div>}
             <div className="results-earned"><dt>{defeated?'Gold banked':'This level'}</dt><dd data-testid="result-earned">+{number(count(result.earnedGold))} Gold</dd></div>
           </dl>
           <p className="results-bonus-note">{defeated?'Clear the level to bank its gems and bonuses. Gold from earlier clears is safe.':'Combat and challenge points earn bonus Gold. Gem points are counted in your haul.'}</p>

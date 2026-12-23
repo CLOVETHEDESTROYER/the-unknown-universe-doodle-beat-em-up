@@ -9,7 +9,8 @@ import {
 } from './fighterEngine';
 import type { FighterId } from './fighterRoster';
 import { FIGHTER_ARENAS, type FighterArenaId } from './fighterArenas';
-import { drawImpactLighting, drawRooftopAtmosphere, drawWitchwoodAtmosphere } from './fighterStageEffects';
+import { mobileImagePath } from '../mobileRuntime';
+import { drawDreadAtmosphere, drawFurnaceAtmosphere, drawGraveyardAtmosphere, drawImpactLighting, drawRooftopAtmosphere, drawWitchwoodAtmosphere } from './fighterStageEffects';
 import { drawSuperFinish, superFinishPose, superFinishTint } from './fighterSuperFinishEffects';
 
 export type SpriteFrameName =
@@ -72,9 +73,13 @@ interface AfterimageGhost {
 const atlasCache = new Map<FighterId, Promise<LoadedFighterAtlas>>();
 const stageImageCache = new Map<FighterArenaId, Promise<HTMLImageElement>>();
 
-// Z-God stays visibly smaller, at 80% of the other arena fighters' size.
+// Z-God & Shadow Kid stay nimble; Bruisers and Void Regent tower with imposing presence.
 function fighterDrawScale(id: FighterId): number {
-  return id === 'zgod' ? 0.8 : 1;
+  if (id === 'zgod') return 0.8;
+  if (id === 'shadow_kid') return 0.9;
+  if (id === 'turkey_king' || id === 'killer_klause') return 1.06;
+  if (id === 'void_regent') return 1.15;
+  return 1;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -105,7 +110,7 @@ function loadFighterAtlas(id: FighterId): Promise<LoadedFighterAtlas> {
 function loadStageImage(arena: FighterArenaId): Promise<HTMLImageElement> {
   let image = stageImageCache.get(arena);
   if (!image) {
-    image = loadImage(FIGHTER_ARENAS[arena].image).catch(error => {
+    image = loadImage(mobileImagePath(FIGHTER_ARENAS[arena].image)).catch(error => {
       stageImageCache.delete(arena);
       throw error;
     });
@@ -124,7 +129,7 @@ export function selectSpriteFrame(actor: FighterActor, tick: number): SpriteFram
   if (actor.state === 'throwing') {
     return actor.stateFrame < 8 ? 'jab' : 'heavy';
   }
-  if (actor.state === 'block') return 'block';
+  if (actor.state === 'block' || actor.isManualGuarding) return 'block';
   if (actor.state === 'crouch') return 'crouch';
 
   if (actor.state === 'attack' && actor.currentMove) {
@@ -149,10 +154,10 @@ export function selectSpriteFrame(actor: FighterActor, tick: number): SpriteFram
         return seq[Math.floor(actor.stateFrame / 3) % seq.length];
       }
       case 'super':
-        if (actor.fighterId === 'xgod') {
+        if (actor.fighterId === 'xgod' || actor.fighterId === 'ezra' || actor.fighterId === 'turkey_king') {
           return actor.stateFrame < 6 ? 'shoryuken_launch' : 'shoryuken_apex';
         }
-        if (actor.fighterId === 'barrett') {
+        if (actor.fighterId === 'barrett' || actor.fighterId === 'elytron') {
           const seq: SpriteFrameName[] = ['tatsu_1', 'tatsu_2', 'tatsu_3', 'tatsu_4'];
           return seq[Math.floor(actor.stateFrame / 2) % seq.length];
         }
@@ -552,11 +557,12 @@ export class FighterCanvas2DStage {
     }
 
     if (ev.kind === 'block') {
-      // Classic Capcom hexagonal guard flash shield!
-      const rad = (0.42 + age * 0.38) * pxPerUnit;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 4;
+      // Classic Capcom hexagonal guard flash shield (golden glow on Perfect Block!)
+      const isPerfect = ev.color === '#facc15';
+      const rad = (isPerfect ? 0.54 + age * 0.56 : 0.42 + age * 0.38) * pxPerUnit;
+      ctx.fillStyle = isPerfect ? 'rgba(250, 204, 21, 0.46)' : 'rgba(56, 189, 248, 0.42)';
+      ctx.strokeStyle = isPerfect ? '#fef08a' : '#e0f2fe';
+      ctx.lineWidth = isPerfect ? 5 : 4;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI / 3) * i - Math.PI / 6;
@@ -649,8 +655,33 @@ export class FighterCanvas2DStage {
       const drawX = (w - drawW) * 0.5 + panPx + shakeX * 0.65;
       const drawY = (h - drawH) * 0.52 + shakeY * 0.65;
       ctx.drawImage(this.stageImg, drawX, drawY, drawW, drawH);
-      const drawAtmosphere = this.arena === 'witchwood' ? drawWitchwoodAtmosphere : drawRooftopAtmosphere;
+      const drawAtmosphere =
+        this.arena === 'witchwood'
+          ? drawWitchwoodAtmosphere
+          : this.arena === 'furnace'
+            ? drawFurnaceAtmosphere
+            : this.arena === 'graveyard'
+              ? drawGraveyardAtmosphere
+              : this.arena === 'dread'
+                ? drawDreadAtmosphere
+                : drawRooftopAtmosphere;
       drawAtmosphere(ctx, drawX, drawY, drawW, drawH, state.tick, this.cameraX, reduced);
+      // Add a crisp fighting-floor apron on panorama backdrops so fighters' feet look grounded!
+      if (this.arena === 'furnace' || this.arena === 'graveyard' || this.arena === 'dread') {
+        const floorTop = h * 0.81;
+        const floorGrad = ctx.createLinearGradient(0, floorTop, 0, h);
+        floorGrad.addColorStop(0, 'rgba(15, 23, 42, 0.0)');
+        floorGrad.addColorStop(0.28, this.arena === 'furnace' ? 'rgba(42, 18, 12, 0.78)' : this.arena === 'graveyard' ? 'rgba(17, 32, 42, 0.76)' : 'rgba(24, 14, 48, 0.80)');
+        floorGrad.addColorStop(1, 'rgba(10, 8, 22, 0.94)');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, floorTop, w, h - floorTop);
+        ctx.strokeStyle = this.arena === 'furnace' ? 'rgba(251, 146, 60, 0.5)' : this.arena === 'graveyard' ? 'rgba(110, 231, 183, 0.4)' : 'rgba(192, 132, 252, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.86);
+        ctx.lineTo(w, h * 0.86);
+        ctx.stroke();
+      }
     }
 
     // Dramatic Super-Freeze Comic Speedlines Overlay!
@@ -807,13 +838,79 @@ export class FighterCanvas2DStage {
         ctx.restore();
       }
 
-      // Draw crisp hand-drawn 2D sprite!
+      // Draw crisp hand-drawn 2D sprite (apply Street Fighter P2 alternate palette on mirror matches!)
+      const isMirrorP2 = actor.slot === 1 && state.fighters[0].fighterId === state.fighters[1].fighterId;
       ctx.save();
       ctx.translate(sx, anchorY);
       const facing = finishing ? finish?.finish?.direction ?? actor.facing : actor.facing;
       ctx.scale(facing, 1);
+      if (isMirrorP2 && 'filter' in ctx) {
+        ctx.filter = 'hue-rotate(155deg) saturate(1.12)';
+      }
       ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, -dw * 0.5, -dh, dw, dh);
       ctx.restore();
+
+      // Active Guard Shield Barrier when holding Block (Shift / Q / LT) or blocking an attack!
+      if (actor.isManualGuarding || actor.state === 'block') {
+        const crouchGuard = actor.state === 'crouch' || (actor.isManualGuarding && actor.lastInput.down);
+        const shieldX = sx + actor.facing * pxPerUnit * (0.56 * drawScale);
+        const shieldY = sy - pxPerUnit * ((crouchGuard ? 0.62 : 0.96) * drawScale);
+        const rx = pxPerUnit * (0.2 * drawScale);
+        const ry = pxPerUnit * ((crouchGuard ? 0.52 : 0.72) * drawScale);
+        ctx.save();
+        ctx.translate(shieldX, shieldY);
+        ctx.fillStyle = actor.state === 'block' ? 'rgba(125, 211, 252, 0.34)' : 'rgba(56, 189, 248, 0.22)';
+        ctx.strokeStyle = actor.state === 'block' ? '#e0f2fe' : 'rgba(125, 211, 252, 0.85)';
+        ctx.lineWidth = actor.state === 'block' ? 3.5 : 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, -Math.PI * 0.48, Math.PI * 0.48, actor.facing === -1);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * 0.85, ry * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtle air-recovery shimmer when juggle-locked so players see knockdown protection clearly!
+      if (actor.state === 'knockdown' && actor.juggleLocked && actor.y > 0.1) {
+        ctx.save();
+        const ringY = sy - pxPerUnit * 0.75 * drawScale;
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(sx, ringY, pxPerUnit * 0.62 * drawScale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Subtle overhead P1 / P2 marker during mirror matches so cross-ups stay 100% readable!
+      if (state.fighters[0].fighterId === state.fighters[1].fighterId && actor.state !== 'ko') {
+        const tagY = sy - pxPerUnit * (1.88 * drawScale) - 10;
+        const tagColor = actor.slot === 0 ? '#a3e635' : '#38bdf8';
+        const tagLabel = actor.slot === 0 ? 'P1' : state.mode === '2p_local' ? 'P2' : 'CPU';
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = tagColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sx - 18, tagY - 18, 36, 17, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = tagColor;
+        ctx.fillText(tagLabel, sx, tagY - 9);
+        // Little downward pointer triangle
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, tagY);
+        ctx.lineTo(sx + 5, tagY);
+        ctx.lineTo(sx, tagY + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Blanka-style crackling Electric Thunder lightning bolts around Barrett!
       if (isBlankaShock && actor.stateFrame >= 4) {

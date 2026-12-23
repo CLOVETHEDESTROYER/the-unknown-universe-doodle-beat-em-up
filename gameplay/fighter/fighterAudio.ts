@@ -53,6 +53,13 @@ class FighterAudioSynth {
   private announcerBus: AudioNode | null = null;
   private announcerEchoBus: AudioNode | null = null;
   private muted = false;
+  private musicMuted = false;
+  private bgmAudio: HTMLAudioElement | null = null;
+  private bgmUrl = '';
+  private bgmDuckTimer: number | null = null;
+  private bgmDucked = false;
+  private bgmPaused = false;
+  private readonly bgmBaseVolume = 0.24;
   private preloadStarted = false;
   private playedVoices: FighterVoiceId[] = [];
 
@@ -134,6 +141,89 @@ class FighterAudioSynth {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     if (muted) this.stopAllVoices();
+    this.syncMusicVolume();
+  }
+
+  public setMusicMuted(muted: boolean): void {
+    this.musicMuted = muted;
+    this.syncMusicVolume();
+  }
+
+  public isMusicMuted(): boolean {
+    return this.musicMuted;
+  }
+
+  public setMusicPaused(paused: boolean): void {
+    this.bgmPaused = paused;
+    this.syncMusicVolume();
+  }
+
+  private syncMusicVolume(): void {
+    if (!this.bgmAudio) return;
+    if (this.muted || this.musicMuted) {
+      this.bgmAudio.volume = 0;
+      return;
+    }
+    const mult = this.bgmPaused ? 0.3 : this.bgmDucked ? 0.35 : 1.0;
+    this.bgmAudio.volume = this.bgmBaseVolume * mult;
+  }
+
+  public playMusic(url: string): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    if (this.bgmAudio && this.bgmUrl === url) {
+      this.syncMusicVolume();
+      if (this.bgmAudio.paused) void this.bgmAudio.play().catch(() => {});
+      return;
+    }
+    this.stopMusic();
+    try {
+      const audio = new Audio(url);
+      audio.loop = true;
+      audio.preload = 'auto';
+      this.bgmAudio = audio;
+      this.bgmUrl = url;
+      this.syncMusicVolume();
+      void audio.play().catch(() => {});
+    } catch {
+      // ignore autoplay blocks until next user gesture
+    }
+  }
+
+  public unlockMusic(): void {
+    if (this.bgmAudio && this.bgmAudio.paused) {
+      this.syncMusicVolume();
+      void this.bgmAudio.play().catch(() => {});
+    }
+  }
+
+  public duckMusic(durationMs = 950): void {
+    if (typeof window === 'undefined') return;
+    this.bgmDucked = true;
+    this.syncMusicVolume();
+    if (this.bgmDuckTimer !== null) window.clearTimeout(this.bgmDuckTimer);
+    this.bgmDuckTimer = window.setTimeout(() => {
+      this.bgmDucked = false;
+      this.bgmDuckTimer = null;
+      this.syncMusicVolume();
+    }, durationMs);
+  }
+
+  public stopMusic(): void {
+    if (this.bgmDuckTimer !== null) {
+      window.clearTimeout(this.bgmDuckTimer);
+      this.bgmDuckTimer = null;
+    }
+    this.bgmDucked = false;
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.pause();
+        this.bgmAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.bgmAudio = null;
+    }
+    this.bgmUrl = '';
   }
 
   public isMuted(): boolean {
@@ -207,6 +297,7 @@ class FighterAudioSynth {
     this.playedVoices.push(cue.id);
     if (this.playedVoices.length > 40) this.playedVoices.shift();
     if (this.muted) return;
+    if (cue.channel === 'announcer') this.duckMusic(1050);
 
     const run = () => {
       if (this.muted) return;

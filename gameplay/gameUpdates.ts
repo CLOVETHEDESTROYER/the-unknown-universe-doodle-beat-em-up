@@ -1,5 +1,14 @@
 export const GAME_UPDATES = [
   {
+    id: 20261220,
+    title: 'Universe Fighter VS, Chapter Replay & Holiday Crates',
+    changes: [
+      'Universe Fighter VS now features all 12 playable fighters (including Ezra, Kaden, Teleportation C., Shadow Kid, Turkey King, Killer Klause & Final Boss Void Regent) across 5 animated arenas, Dedicated Block + Perfect Block parries, target combos, and Workshop Gold rewards.',
+      'Persistent S/A/B/C Stage Ranks & a 6-chapter Replay Map are now live in Character Select alongside hero clear crowns and the unified Title Screen Universe Progress bar.',
+      'Main campaign upgrades: branching underground/transit routes in Levels 3, 4 & 6, Iron Dozer Mk-1 tank-vs-tank showdown, X-God 1-2-3 punch combo, 11 Doodle Slug mech pilots & screen-throw finishers, plus the seasonal Santa Crate & Frosty Flurry buddy in Kai’s Workshop.',
+    ],
+  },
+  {
     id: 20261113,
     title: 'Alley Rescue and new audio',
     changes: [

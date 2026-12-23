@@ -3,13 +3,18 @@ import { parseCampaignSave, type CampaignSave } from './campaignSave';
 import {DEFAULT_COSMETICS,isPermanentShopItem,isSupply,restoreCosmetics,type CosmeticLoadout,type ShopItemId,type SupplyId} from './shopCatalog';
 import {restoreCrateCollection,type CrateReveal} from './workshopCrates';
 import type {CardId} from './collectibleCards';
-import {computeArcadeRank,recordBestRank,type ArcadeRank,type StageClearMetrics} from './stageRanks';
+import {computeArcadeRank,isFullItemSweep,recordBestRank,sweepAchievementTitle,type ArcadeRank,type StageClearMetrics} from './stageRanks';
 
 export const WALLET_KEY = 'unknownUniverse.wallet.v1';
+export const COLLECTOR_SWEEP_GOLD = 150;
+export const COLLECTOR_SWEEP_GEMS = 2;
+export const GRAND_SWEEP_GOLD = 500;
+export const GRAND_SWEEP_GEMS = 5;
 export interface LevelResult {
   receiptId: string; level: number; points: number; totalPoints: number; gems: number; monsters: number;
   pickupGold: number; clearGold: number; performanceGold: number; earnedGold: number;
-  bonusGold?:number;rank?: ArcadeRank; metrics?: StageClearMetrics;
+  bonusGold?:number;collectorBonusGold?:number;collectorAchievement?:string;collectorBonusGems?:number;
+  rank?: ArcadeRank; metrics?: StageClearMetrics;
 }
 export interface PendingResult { result: LevelResult; campaign: CampaignSave;stage?:'results'|'shop';purchases?:SupplyId[] }
 export interface Wallet { chestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>;enabledChestStyles?:Partial<Record<import('./chestDiscoveries').GroundChestStyle,boolean>>; chestChallenge?:import('./chestChallenges').ChestChallenge; discoveries?:Partial<Record<import('./chestDiscoveries').DiscoveryId,number>>;journalPages?:string[];holidayGifts?:string[]; version: 1; gold: number; receipts: string[]; pending: PendingResult | null;owned:ShopItemId[];equipped:CosmeticLoadout;
@@ -36,10 +41,15 @@ export function levelResult(before: GameStats, after: GameStats): LevelResult {
   const performanceGold=Math.min(150,Math.floor(Math.max(0,points-gems*100-900)/1000)*10);
   const bonusGold=before.chestBoosts?.level===before.level&&before.chestBoosts.active.includes('gold-rush')?pickupGold:0;
   const metrics=after.stageMetrics;
+  const allItems=isFullItemSweep(metrics);
+  const collectorBonusGold=allItems?COLLECTOR_SWEEP_GOLD:0;
   const rank=computeArcadeRank({points,metrics});
   return {receiptId:`${start.runId}:${before.level}`,level:before.level,points,totalPoints:after.score,gems,
     monsters:Math.max(0,after.monstersDefeated-start.startMonsters),pickupGold,clearGold,performanceGold,
-    earnedGold:pickupGold+clearGold+performanceGold+bonusGold,...(bonusGold?{bonusGold}:{}),rank,...(metrics?{metrics}:{})};
+    earnedGold:pickupGold+clearGold+performanceGold+bonusGold+collectorBonusGold,
+    ...(bonusGold?{bonusGold}:{}),
+    ...(collectorBonusGold?{collectorBonusGold,collectorAchievement:sweepAchievementTitle(before.level)}:{}),
+    rank,...(metrics?{metrics}:{})};
 }
 
 /** An unfinished attempt can show its tally without crediting completion rewards. */
@@ -66,7 +76,8 @@ export function readWallet(defaults: GameStats): Wallet {
         // A new workshop activation replaces the previous stage's boost metadata.
         // Validate the banked payout itself so that replacement cannot invalidate the wallet.
         ||(r.bonusGold!==undefined&&(!Number.isSafeInteger(r.bonusGold)||r.bonusGold!==r.pickupGold))
-        ||r.earnedGold!==r.pickupGold+r.clearGold+r.performanceGold+(r.bonusGold??0)||r.totalPoints!==campaign.stats.score) return emptyWallet();
+        ||(r.collectorBonusGold!==undefined&&(!Number.isSafeInteger(r.collectorBonusGold)||r.collectorBonusGold<0||r.collectorBonusGold>COLLECTOR_SWEEP_GOLD+GRAND_SWEEP_GOLD))
+        ||r.earnedGold!==r.pickupGold+r.clearGold+r.performanceGold+(r.bonusGold??0)+(r.collectorBonusGold??0)||r.totalPoints!==campaign.stats.score) return emptyWallet();
       if(w.pending.stage!==undefined&&!['results','shop'].includes(w.pending.stage))return emptyWallet();
       if(w.pending.purchases!==undefined&&(!Array.isArray(w.pending.purchases)||!w.pending.purchases.every(isSupply)))return emptyWallet();
       pending={result:r,campaign,stage:w.pending.stage??'results',purchases:[...new Set<SupplyId>(w.pending.purchases??[])]};
@@ -80,7 +91,9 @@ export function readWallet(defaults: GameStats): Wallet {
 export function bankLevelResult(wallet: Wallet, pending: PendingResult): Wallet {
   const claimed=wallet.receipts.includes(pending.result.receiptId);
   if(pending.result.rank)recordBestRank(pending.result.level,pending.result.rank);
-  const next:Wallet={...wallet,version:1,gold:wallet.gold+(claimed?0:pending.result.earnedGold),
+  const bonusGems = claimed ? 0 : (pending.result.collectorBonusGems ?? 0);
+  const next:Wallet={...wallet,version:1,gold:Math.min(1e9,wallet.gold+(claimed?0:pending.result.earnedGold)),
+    gems:Math.min(1e9,(wallet.gems??0)+bonusGems),
     receipts:claimed?wallet.receipts:[...wallet.receipts,pending.result.receiptId],pending};
   localStorage.setItem(WALLET_KEY,JSON.stringify(next));
   return next;

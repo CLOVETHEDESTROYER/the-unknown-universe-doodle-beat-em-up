@@ -28,7 +28,7 @@ import {sizeCharacter,characterScale} from '../gameplay/characterSizing';
 import {XGOD_FROST_FOLDER} from '../gameplay/xgodFrost';
 import {SHADOW_ART} from '../gameplay/shadowKid';
 import {ELYTRON_ART} from '../gameplay/elytron';
-import {FlightSupplyCrates} from '../gameplay/flightSupplyCrates';
+import {FLIGHT_SUPPLY_PLANS, FlightSupplyCrates} from '../gameplay/flightSupplyCrates';
 import { readVirtualControls } from '../gameplay/controlPreferences';
 
 const WEAPON_HUD_TOP = 44;
@@ -103,7 +103,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
     let keys:Record<string,Phaser.Input.Keyboard.Key>;
     let ready=false,disposed=false,advanced=false,manualStepping=false,lastSync='',lastImpact=0,lastCheckpoint=0,checkpointNotice=0,impactUntil=0;
     let flightVictory:HeroCelebration|null=null,flightVictoryStarted=false;
-    let audioShots=0,audioEnemyShots=0,audioImpacts=0,audioDeathId:number|null=null,audioPickups=0,audioBeacons=0;
+    let audioShots=0,audioEnemyShots=0,audioImpacts=0,audioDeathId:number|null=null,audioPickups=0,audioBeacons=0,flightSweepAnnounced=false;
     let previousFlightPhase=state.phase;
     let previousPursuerPhase: string | undefined;
     const heardEffects=new Set<number>();
@@ -142,15 +142,37 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
         y:(Number(Boolean(keys?.down.isDown||keys?.s.isDown))-Number(Boolean(keys?.up.isDown||keys?.w.isDown))) || touch.axisY || Number(Boolean(touch.down))-Number(Boolean(touch.up)),
         fire:Boolean(keys?.fire.isDown||keys?.alternate.isDown||touch.attack||touch.shoot)};
     };
+    function buildFlightMetrics(){
+      const crateIds=FLIGHT_SUPPLY_PLANS.map(c=>c.id);
+      const collectedCrates=crateIds.filter(id=>Boolean(supplyCrateState?.collected.includes(id))).length;
+      const itemsTotal=FLIGHT_BEACONS.length+crateIds.length;
+      const itemsCollected=state.collected.length+collectedCrates;
+      if(!flightSweepAnnounced&&itemsTotal>0&&itemsCollected>=itemsTotal){
+        flightSweepAnnounced=true;
+        playSfx('powerup',{pitch:1.25});
+      }
+      return {
+        captivesRescued:0,
+        captivesTotal:0,
+        maxCombo:0,
+        structuresDestroyed:0,
+        miniBossDefeated:Boolean(state.combat.finaleDefeated),
+        deaths:Math.max(0,initialStats.lives-state.lives),
+        itemsCollected,
+        itemsTotal,
+      };
+    }
     function sync(){
       const activeBossId=state.phase==='flight'&&state.combat.enemies.some(e=>e.kind==='pursuer'&&e.phase!=='dying')?'void-pursuer':null;
-      const signature=`${state.hull}/${state.lives}/${state.score}/${state.phase}/${state.checkpoint}/${state.combat.weapon}/${state.weaponHits}/${state.collectedWeapons.join()}/${activeBossId}/${JSON.stringify(supplyCrateState)}`;
+      const signature=`${state.hull}/${state.lives}/${state.score}/${state.phase}/${state.checkpoint}/${state.combat.weapon}/${state.weaponHits}/${state.collectedWeapons.join()}/${state.collected.length}/${activeBossId}/${JSON.stringify(supplyCrateState)}`;
       if(signature===lastSync)return;
       lastSync=signature;
       callbacks.current.onStatsUpdate({activeBossId,isDying:state.phase==='respawn'||state.phase==='dying',
         supplyCrates:supplyCrateState,
         flightSave:{checkpoint:state.checkpoint,layoutVersion:CAMPAIGN_LAYOUT_VERSION,weapon:state.combat.weapon,hits:state.weaponHits,collectedWeapons:[...state.collectedWeapons],collected:[...state.collected],seed:state.asteroidSeed},health:state.hull,lives:state.lives,score:state.score,
-        monstersDefeated:initialStats.monstersDefeated+state.combat.defeated.length,isGameOver:state.phase==='gameover'});
+        monstersDefeated:initialStats.monstersDefeated+state.combat.defeated.length,
+        stageMetrics:buildFlightMetrics(),
+        isGameOver:state.phase==='gameover'});
     }
     function tick(ms:number){
       if(!ready || disposed || paused.current)return;
@@ -217,7 +239,7 @@ const FlightGameEngine: React.FC<Props> = ({isPaused,selectedCharacterId,difficu
       sync();
       if(state.phase==='complete' && !advanced){
         advanced=true;
-        callbacks.current.onStatsUpdate({level:FINAL_LEVEL,score:state.score,lives:state.lives,health:100,isVictory:false,isGameOver:false});
+        callbacks.current.onStatsUpdate({level:FINAL_LEVEL,score:state.score,lives:state.lives,health:100,stageMetrics:buildFlightMetrics(),isVictory:false,isGameOver:false});
       }
     }
     function syncFlightSounds(){

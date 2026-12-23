@@ -1,0 +1,6 @@
+# Preserve Unix LF endings for RG28XX Knulli / PortMaster scripts and configs
+*.sh text eol=lf
+*.gptk text eol=lf
+rg28xx-port/**/*.lua text eol=lf
+rg28xx-port/**/port.json text eol=lf
+*.love binary
